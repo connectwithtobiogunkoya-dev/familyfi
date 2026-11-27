@@ -125,8 +125,19 @@ describe("the payment tables migration", () => {
     assert.match(body, /old\.status = 'failed'\s+and new\.status in \('succeeded', 'held'\)/);
     assert.match(body, /old\.status = 'held'\s+and new\.status = 'succeeded'/);
     assert.ok(!/old\.status = 'succeeded'/.test(body), "success must be final");
-    assert.match(body, /t\.idempotency_key = new\.ledger_key/);
+    assert.match(body, /t\.idempotency_key = 'pay:' \|\| new\.reference/);
     assert.match(body, /t\.household_id = new\.household_id/);
+  });
+
+  it("no BEFORE trigger on payment_intents reads new.ledger_key", () => {
+    // ledger_key is a stored generated column. Postgres computes it only
+    // after the BEFORE triggers have run, so new.ledger_key is null inside
+    // them, and any check against it would refuse every genuine booking.
+    // These triggers must work the key out themselves, as 'pay:' ||
+    // new.reference (the reference never changes, so it is the same value).
+    for (const name of ["payment_intent_changes_are_limited", "payment_intent_starts_pending"]) {
+      assert.ok(!/new\.ledger_key/.test(bodyOf(name)), `${name} reads new.ledger_key`);
+    }
   });
 
   it("webhook events: a unique event id, the two types, one change of outcome", () => {

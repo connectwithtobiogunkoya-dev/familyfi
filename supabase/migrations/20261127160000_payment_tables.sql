@@ -276,7 +276,11 @@ begin
   end if;
 
   -- The ledger transaction: set once, to a transaction of the same
-  -- household with this payment's own ledger key.
+  -- household with this payment's own ledger key. The key is worked out
+  -- here as 'pay:' || new.reference, not read from new.ledger_key:
+  -- ledger_key is a stored generated column, and Postgres has not
+  -- computed it yet when a BEFORE trigger runs, so new.ledger_key is null
+  -- here. The reference can never change, so this is the same value.
   if old.transaction_id is not null and new.transaction_id is distinct from old.transaction_id then
     raise exception
       'A payment''s ledger transaction is set once and never changed.'
@@ -287,7 +291,7 @@ begin
     from public.transactions t
     where t.id = new.transaction_id
       and t.household_id = new.household_id
-      and t.idempotency_key = new.ledger_key
+      and t.idempotency_key = 'pay:' || new.reference
   ) then
     raise exception
       'A payment can only be booked by a transaction of its own household with its own ledger key.'

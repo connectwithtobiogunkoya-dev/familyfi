@@ -75,6 +75,13 @@ Pinned down while writing step 2 (the tables):
 - Like `auth_attempts`, refused-webhook rows may be deleted once they are
   older than 7 days, and never otherwise.
 
+Lesson from testing step 2 on real Postgres:
+
+- A BEFORE trigger cannot read a stored generated column from NEW (Postgres
+  computes it only after the BEFORE triggers run, so NEW.ledger_key is
+  null there); `settle_payment` and any later function or trigger must
+  compute `'pay:' || reference` itself.
+
 ## What exists today that this slice builds on or changes
 
 - Add money: `app/app/add-money/page.tsx` and `actions.ts`, through
