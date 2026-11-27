@@ -297,8 +297,11 @@ member making the transaction, refuses anyone who is not a member of that
 household (not_member), records the member as created_by, and then calls
 post_transaction unchanged for every other rule. From step 8 the app calls
 post_transaction_by only (a test fails if any non-test app file names
-post_transaction). post_transaction is kept only for the live code until
-the Slice 6 push; a later migration after the push retires it. Statements
+post_transaction). After the Slice 6 push, migration 20261127150000 takes
+from service_role the right to call post_transaction directly, so money
+can be posted only through post_transaction_by. post_transaction itself
+stays, unchanged, because post_transaction_by calls it; the revoke can be
+undone with one grant. Statements
 show "by <full name>" from the view's made_by_name, and nothing for older
 lines or the bank side.
 
@@ -407,7 +410,8 @@ build` both pass in the same session. Nothing is pushed until you say so.
    its grants (*run by Tobi*), adding post_transaction_by with
    post_transaction left unchanged; the app passing the session's customer
    id to post_transaction_by; statements showing "by <full name>". Built in
-   steps 7 and 8. A later migration after the push retires post_transaction.
+   steps 7 and 8. After the push, step 11's migration (20261127150000) takes
+   the direct right to call post_transaction from service_role.
 10. **Final checks** (the same as Slice 5 step 13), then push when you say,
     with SIGNUPS_ENABLED still off until you decide.
 

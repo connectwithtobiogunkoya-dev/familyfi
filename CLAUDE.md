@@ -6,7 +6,7 @@ FamilyFi is a family finance app. Couples send money into a shared family wallet
 - Money is stored as whole kobo (integers, never decimals).
 - Balances are calculated from ledger entries, never stored.
 - Every transfer is double-entry, so its entries sum to zero.
-- The app posts every transaction through post_transaction_by, which records the member who made it (transactions.created_by) and refuses anyone outside the household. post_transaction is kept only for the live site's older code until the Slice 6 push; a later migration after the push retires it. No app code may call post_transaction.
+- The app posts every transaction through post_transaction_by, which records the member who made it (transactions.created_by) and refuses anyone outside the household. post_transaction stays only because post_transaction_by calls it for every posting rule; migration 20261127150000 takes from service_role the right to call it directly, so the app can post money only through post_transaction_by. No app code may call post_transaction.
 
 ## How we work
 - Show a plan before any code.

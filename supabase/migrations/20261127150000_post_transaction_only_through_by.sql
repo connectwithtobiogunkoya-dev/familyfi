@@ -1,0 +1,31 @@
+-- FamilyFi: money is posted only through post_transaction_by (Slice 6, migration 6)
+--
+-- SUPABASE ONLY. It names Supabase's role service_role, the secret key held
+-- only by FamilyFi's server code, which does not exist in an ordinary
+-- Postgres.
+--
+-- It needs 20261127140000_transaction_made_by.sql and its grants file to
+-- have been run first, and the app code that calls post_transaction_by
+-- (Slice 6, step 8) to be live. That code is live since the Slice 6 push.
+--
+-- What it does: takes from service_role the right to run the old
+-- post_transaction directly. public, anon and authenticated already have
+-- no right to run it (20261112120100_post_transaction.sql took it from
+-- them). After this, no role the app or a visitor can use may call it.
+--
+-- What it means:
+--   * The app can post money only through post_transaction_by, which
+--     always records the member who made the transaction (created_by) and
+--     refuses anyone who is not a member of the household.
+--   * post_transaction itself stays, with its body unchanged, only because
+--     post_transaction_by calls it for every posting rule. That still works:
+--     post_transaction_by is security definer, so it runs as its owner,
+--     who owns post_transaction too and may always run it.
+--   * Nothing else changes: not post_transaction's body, not
+--     post_transaction_by, and not any grant on post_transaction_by.
+--
+-- It is reversible with one statement, if ever needed:
+--   grant execute on function public.post_transaction(uuid, text, text, jsonb) to service_role;
+
+revoke execute on function public.post_transaction(uuid, text, text, jsonb)
+  from service_role;
