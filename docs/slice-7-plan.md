@@ -1,0 +1,628 @@
+# Slice 7 plan: Add money through a simulated payment gateway
+
+Status: proposal for the owner to decide. No code, no migration and no
+push until the questions in section P are answered.
+
+## Goal
+
+Add money works the way a real wallet is funded through a payment
+company such as Paystack or Flutterwave:
+
+1. FamilyFi creates a payment and sends the person to the payment
+   company's page.
+2. The person pays (here: chooses an outcome on a simulated page).
+3. The payment company tells FamilyFi what happened by sending a signed
+   message to FamilyFi's server (a webhook).
+4. Only a genuine, signed "payment succeeded" message makes FamilyFi
+   post money into the ledger, in the same save that marks the payment
+   paid.
+5. A reconciliation report compares the payment company's records with
+   the ledger, the way a finance team checks that every naira that came in
+   was booked once, and only once.
+
+Every piece below is meant to be explainable in an interview in a sentence
+or two. Each design section (A to I) ends with that sentence, marked **In
+plain words**.
+
+## Decisions already made (not reopened)
+
+- The simulated payment page offers three outcomes: Success (signed
+  "succeeded" message), Declined (signed "failed" message), Abandoned
+  (nothing is sent; the payment stays pending).
+- The gateway lives inside FamilyFi but strictly apart: its own routes,
+  its own tables (clearly prefixed), its own signing secret, and code that
+  never reads the ledger. FamilyFi talks to it only the way it would talk
+  to a real gateway.
+- Limits per top-up are today's Add money rules: ₦1,000,000 at most per
+  payment, and the ₦2,000,000 household ceiling. No new money numbers.
+- The instant Add money is replaced by the checkout. There is no instant
+  path any more.
+- No card numbers or personal payment details are ever collected, stored
+  or shown. The simulated page has no card fields at all.
+
+## What exists today that this slice builds on or changes
+
+- Add money: `app/app/add-money/page.tsx` and `actions.ts`, through
+  `runAddMoneyAction` (`lib/money-actions-core.ts`), `runAddMoney`
+  (`lib/moves-core.ts`) and `addMoney` (`lib/moves.ts`). It checks the
+  write switch, the session, the amount (₦1,000,000 at most,
+  `MAX_AMOUNT_KOBO`), then the ceiling (`HOUSEHOLD_CEILING_KOBO`, ₦2,000,000,
+  checked in the app), then posts bank to wallet with
+  `post_transaction_by`, idempotency key `add:<form key>`.
+- The ledger: `post_transaction` (all posting rules, overdraft lock,
+  idempotency by key per household) and `post_transaction_by` (records the
+  member, refuses non-members). Since step 11 of Slice 6, only
+  `post_transaction_by` may be called by the app.
+- Patterns to copy: security definer functions with `search_path = ''`,
+  advisory locks with fixed numbers, refusals as `code: sentence`,
+  statuses returned (not raised) when a counting row must survive, a
+  separate Supabase-only grants file, and source checks on every migration.
+
+---
+
+## A. Two sides, kept apart
+
+| | FamilyFi (the merchant) | The simulated gateway (another company) |
+|---|---|---|
+| Tables | `payment_intents`, `payment_webhook_events`, `payment_webhook_rejections` | `gw_payments`, `gw_events`, `gw_deliveries` |
+| Code | `lib/payments*.ts`, the Add money pages, the webhook route | `lib/gateway/*.ts`, the `/gateway/...` pages |
+| Secret | knows `GATEWAY_WEBHOOK_SECRET` to check signatures | knows the same secret to sign (as a real gateway shares it with its merchant) |
+| Reads | its own tables and the ledger | only its own tables |
+
+The rule, enforced by source tests: gateway code never imports anything
+from the ledger, the money code, the session or FamilyFi's payment tables;
+FamilyFi code reaches the gateway only through one file,
+`lib/gateway/client.ts`, which offers exactly what a real gateway's
+library offers: create a payment (get back a checkout address) and ask for
+a payment's status. The webhook is a real HTTP request (section G).
+
+Recommendation for "create a payment": an in-process call through
+`lib/gateway/client.ts` (like using a gateway's SDK), not an HTTP call to
+our own server. It is simpler, cannot fail half-way across the network,
+and keeps the part that matters (the signed webhook) over real HTTP. The
+boundary is kept honest by the source tests. (Question P6.)
+
+**In plain words:** the gateway is a separate company that happens to run
+on the same server; FamilyFi only uses its public door and its signed
+messages, never its database.
+
+## B. The payment record (FamilyFi side)
+
+### `payment_intents`
+
+| Column | Notes |
+|---|---|
+| id | uuid primary key |
+| reference | text, unique, made on the server: `fp_` plus 26 Crockford base-32 characters from 16 random bytes (128 bits), so it cannot be guessed |
+| household_id | from the session, never the form |
+| created_by | the member who started it, from the session; must be a member of the household (trigger, as for transactions) |
+| amount_kobo | bigint, 1 to 100,000,000 (₦1,000,000) |
+| currency | text, always `NGN` (check) |
+| status | `pending`, `succeeded`, `failed`, `abandoned`, `held` |
+| held_reason | null, or `ceiling`, `writes_off`, `amount_mismatch` (only with `held`) |
+| gateway_payment_id | the gateway's own id for it, set once when the checkout is created |
+| transaction_id | the ledger transaction, set exactly when status is `succeeded` |
+| created_at, succeeded_at, failed_at, abandoned_at, held_at | each set once |
+
+Rules (constraints and triggers, in the Slice 5 and 6 style):
+
+- No delete, no truncate. Nothing about the payment (reference, household,
+  person, amount, currency, created_at) can change.
+- Status can change only along the arrows in section E, and only through
+  the functions in section C. Each `*_at` is set once.
+- `transaction_id` is not null exactly when status is `succeeded`, and it
+  must be a transaction of the same household.
+
+### `payment_webhook_events`
+
+One row per webhook event that passed the signature check: `event_id`
+(unique), `reference`, `type`, `received_at`, and `outcome` (what FamilyFi
+did with it: `settled`, `held`, `failed`, `ignored_late`, `duplicate` is
+never stored because a duplicate is refused by the unique id,
+`unknown_reference`, `amount_mismatch`). Append-only.
+
+### `payment_webhook_rejections`
+
+One row per webhook request refused before any change (bad signature, too
+old, malformed): `visitor_hash` (the same HMAC fingerprint of the address
+as sign-in uses), `reason`, `created_at`. Cleared after 7 days, like
+`auth_attempts`. Used for the limit in section L.
+
+**In plain words:** every attempt to pay is a row FamilyFi made itself,
+with a reference nobody can guess; the database decides how that row may
+change, and never lets it be edited or deleted.
+
+## C. FamilyFi's database functions
+
+All security definer, `search_path = ''`, service_role only, none taking
+a household id: the household comes from the person, inside the database.
+
+### `create_payment_intent(p_customer_id, p_amount_kobo, p_reference, p_ceiling_kobo, p_max_per_payment_kobo, p_max_attempts_per_day, p_max_pending)`
+
+1. Checks the values (`bad_request`).
+2. Finds the person's household (`not_member` if none).
+3. Takes the household lock (a new number, 42073).
+4. Refuses `limit_attempts` if the household started that many payments in
+   24 hours, and `too_many_pending` if that many are still pending.
+5. Refuses `ceiling` if the wallet and pots now hold so much that this
+   amount, plus every other pending payment, would go over the ceiling.
+   (Pending payments are counted so two open checkouts cannot together
+   overshoot; the ceiling is checked again at settlement.)
+6. Inserts the pending row. Gives back `{reference, amount_kobo}`.
+
+### `attach_gateway_payment(p_customer_id, p_reference, p_gateway_payment_id)`
+
+Records the gateway's id once the checkout has been created. Refuses if
+the payment is not the person's household's, or already has one.
+
+### `settle_payment(...)`: the webhook's one save
+
+Arguments: `p_event_id, p_event_type, p_reference, p_amount_kobo,
+p_currency, p_writes_enabled, p_ceiling_kobo`.
+
+In ONE save, in this order:
+
+1. Insert the event into `payment_webhook_events`. If `event_id` is already
+   there: give back `{"status": "duplicate"}` and change nothing.
+2. Find the payment by reference and lock its row (`for update`), then
+   take its household lock (42073, the same order as create, so the two
+   can never wait for each other). Unknown reference: record the event's
+   outcome `unknown_reference`, give back that status, change nothing else.
+3. Apply the rules in section E for the event type and the current status.
+4. For a success that can be booked:
+   - compare `p_amount_kobo` and `p_currency` with the stored payment;
+     a difference makes it `held` with reason `amount_mismatch`;
+   - if `p_writes_enabled` is false: `held`, reason `writes_off`;
+   - compute the wallet and pots total from the ledger, under the lock; if
+     the stored amount would take it over `p_ceiling_kobo`: `held`, reason
+     `ceiling`;
+   - otherwise call `post_transaction_by(household, 'Add money to the
+     wallet', 'pay:' || reference, bank to wallet for the STORED amount,
+     the stored created_by)`, then mark the payment `succeeded` with its
+     `transaction_id`.
+5. Give back `{"status": "settled" | "held" | "failed" | "ignored" |
+   "unknown_reference" | "duplicate"}`.
+
+Outcomes are returned, not raised, so the event row is always kept. Only
+`bad_request` (values the server made are malformed) is raised. If
+`post_transaction_by` itself refuses (for example the overdraft or
+household rules, which should never trigger for bank to wallet), the whole
+save is thrown away and the webhook answers 503, so the gateway tries
+again later; nothing is half-done.
+
+Because the ledger key is `pay:<reference>` and the key is unique per
+household, the same payment can never be posted twice, even if every other
+check failed.
+
+### `release_held_payment(p_reference, p_writes_enabled, p_ceiling_kobo)`
+
+For held payments (section D). Run by Tobi from the SQL editor (service
+role only, never from a page). Tries the booking again with the same
+checks; on success the payment becomes `succeeded`; otherwise it stays
+`held` with the current reason.
+
+### `expire_pending_payments(p_older_than_hours)`
+
+Marks `pending` payments older than the given hours as `abandoned`. Called
+by the return page and the reconciliation report (no scheduler needed).
+Proposed: 24 hours.
+
+**In plain words:** the webhook calls one database function that records
+the message, checks the amount against FamilyFi's own record, and either
+books the money and marks the payment paid in the same save, or parks it
+safely; the payment reference is also the ledger's idempotency key, so a
+payment can never be booked twice.
+
+## D. Money that arrived but cannot be booked (the exception state)
+
+Real banks never lose money that has arrived. When a genuine success
+arrives but the ledger cannot take it, the payment becomes **`held`**, with
+one reason:
+
+| Reason | When | What resolves it |
+|---|---|---|
+| `ceiling` | booking would take the wallet and pots over ₦2,000,000 (for example, money was moved in between, or another payment settled first) | once there is room, `release_held_payment` books it |
+| `writes_off` | money movement was switched off between starting the payment and its success | once writes are on, `release_held_payment` books it |
+| `amount_mismatch` | the gateway says a different amount or currency from what FamilyFi asked for | never booked automatically; it needs a person to look; it shows in reconciliation |
+
+- Nothing is posted for a held payment, so the ledger never holds money it
+  should not. The money is still visible: the payment row, the gateway's
+  record and the reconciliation report all show it.
+- The person sees (on the return page and in a small list on Add money)
+  the held sentences in section K.
+- Reconciliation lists every held payment as an exception ("paid but not
+  booked"), with its reason and age.
+- A real company would also offer a refund. This slice proposes only the
+  release; a simulated refund can follow later (question P3).
+
+**In plain words:** if money arrives but cannot be booked, FamilyFi never
+drops it or books it half-way; it parks the payment as "held" with a
+reason, tells the person, and shows it on the reconciliation report until
+someone releases it.
+
+## E. Out-of-order and repeated messages
+
+| Current status | `payment.succeeded` | `payment.failed` |
+|---|---|---|
+| `pending` | book it (or `held`) | `failed` |
+| `abandoned` | book it (or `held`): money arrived late, so it is still taken; shown in reconciliation as "late success" | `failed` |
+| `failed` | book it (or `held`): a success after a failure means money did arrive; shown in reconciliation as "success after failure" | ignored (outcome `ignored`) |
+| `succeeded` | ignored: already booked (and the ledger key would refuse a second booking anyway) | ignored, and shown in reconciliation as "failure after success" for a person to check; the booking is never reversed automatically |
+| `held` | ignored (already held; release decides) | ignored, shown in reconciliation |
+
+- The same event twice: the unique `event_id` makes the second a
+  `duplicate`; nothing changes.
+- A different event with the same meaning (a resend under a new id): the
+  table above makes it change nothing.
+- An unknown reference with a valid signature: recorded as
+  `unknown_reference`, nothing else, answered 200 so the gateway stops
+  retrying, and listed in reconciliation.
+
+**In plain words:** every message is judged against what FamilyFi already
+knows; repeats change nothing, and a surprising order is never hidden: it
+is either applied safely or flagged for a person.
+
+## F. The webhook
+
+Route: `POST /api/payments/webhook` (a Next.js route handler, never
+cached).
+
+The gateway's message:
+
+- Header `FamilyFi-Gateway-Signature: t=<unix seconds>,v1=<64 hex>`
+- Body (JSON): `{"id": "evt_...", "type": "payment.succeeded" or
+  "payment.failed", "created": <unix seconds>, "data": {"reference":
+  "fp_...", "amount_kobo": 500000, "currency": "NGN"}}`
+
+The order of checks:
+
+1. Over the rejection limit for this sender (section L): 429, nothing
+   else done.
+2. Read the raw body as text, at most 10 KB.
+3. Signature FIRST: `v1` must equal HMAC-SHA256(secret, `<t>.<raw body>`),
+   compared in constant time (`timingSafeEqual` on equal-length bytes).
+   `t` must be within 5 minutes of now. Unsigned, wrongly signed, too old
+   or too far in the future: 401, one rejection row, nothing else.
+4. Only now parse the JSON and check its shape: `id`, `type` (one of the
+   two), `data.reference`, `data.amount_kobo` (whole number),
+   `data.currency`. Anything wrong: 400, one rejection row.
+5. Call `settle_payment` with exactly those five fields, plus the write
+   switch and the ceiling from FamilyFi's own settings. Who and which
+   household come from the stored payment only, never from the message.
+6. Answer 200 for every outcome (`settled`, `held`, `failed`, `ignored`,
+   `duplicate`, `unknown_reference`) so the gateway stops retrying; 503 if
+   the database could not be reached, so it tries again.
+
+The answer body is a fixed word (`ok`), never the outcome, an id or a
+message. Nothing from the request is logged except the event id and the
+fixed outcome word.
+
+**In plain words:** the webhook trusts nothing until the signature over
+the exact bytes checks out within five minutes; after that it uses the
+message only to say which payment and what happened, and takes the
+amount, household and person from FamilyFi's own record.
+
+## G. How the simulated gateway sends the webhook
+
+- When the tester presses Success or Declined, the gateway (a server
+  action on its own page) records the outcome and an event in `gw_events`,
+  signs it, and sends it with `fetch` as a real `POST` to the webhook
+  address, with a 5 second timeout.
+- The address comes from one new setting, `APP_BASE_URL` (not a secret):
+  `https://familyfi-eight.vercel.app` on Vercel, `http://localhost:3000` on
+  a computer. The webhook address is `APP_BASE_URL` +
+  `/api/payments/webhook`. It is never taken from the request's own host
+  header.
+- Every attempt is recorded in `gw_deliveries`: the time, the HTTP status
+  (or "no answer"), and whether it counts as delivered (2xx).
+- If delivery fails (timeout, 5xx, no answer), the payment stays pending at
+  FamilyFi and the gateway's page offers "Send the message again". A real
+  gateway retries on a schedule; on Vercel there is no background worker,
+  so the retry is a button (and reconciliation lists long-pending
+  payments, section I).
+- For showing how it behaves, the gateway's finished page always offers "Send the
+  message again", which sends the SAME event (same id) again: the way to
+  show a duplicate delivery being refused. A delayed delivery is shown by
+  choosing Success with "send later" (question P7), then pressing the
+  button.
+- On Vercel, a server action calling the same deployment over HTTPS
+  works for production. Preview deployments behind Vercel's login would
+  block it; this slice uses production and localhost only.
+
+**In plain words:** the simulated gateway sends a real signed HTTP request
+to FamilyFi's webhook, records every delivery attempt, and can send the
+same message again on demand, which is how a duplicate is shown being
+ignored.
+
+## H. The return page
+
+`/app/add-money/return?reference=fp_...`
+
+- Calls `requireSession()` first. Reads the payment by reference AND the
+  session's household; a reference of another household, or unknown,
+  gives the standard "not found". The address only says which of the
+  person's own payments to look at; nothing else in it is trusted.
+- Calls `expire_pending_payments` first, so a very old pending payment
+  shows as abandoned.
+- Shows FamilyFi's own record:
+  - succeeded: the amount and "added" sentence, and a link to the wallet's
+    statement
+  - pending: a calm sentence and a "Check again" button that reloads the
+    page (no automatic polling)
+  - failed, abandoned, held: their sentences (section K)
+- Never cached.
+
+**In plain words:** coming back from the payment page proves nothing; the
+return page simply reads FamilyFi's own record of the payment, which only
+the signed webhook can change.
+
+## I. Reconciliation
+
+Read-only, written for the Supabase SQL editor first.
+
+### `reconciliation_exceptions` (a view)
+
+One row per problem, with a `kind`, the payment reference, household,
+amount, age and a short plain note:
+
+| kind | meaning |
+|---|---|
+| `paid_not_booked` | the gateway says succeeded, FamilyFi has no booking (held, or pending, or missing) |
+| `booked_not_paid` | a ledger Add money transaction with key `pay:<reference>` whose gateway payment is not succeeded, or has no payment at all |
+| `amount_mismatch` | the booking, FamilyFi's record and the gateway's record do not all have the same amount |
+| `duplicate_booking` | more than one ledger transaction for one payment (should be impossible, because of the key) |
+| `long_pending` | pending for more than 1 hour |
+| `late_success`, `success_after_failure`, `failure_after_success` | the out-of-order cases in section E |
+| `unknown_reference` | a signed event for a payment FamilyFi never created |
+| `untraced_add_money` | a ledger bank-to-wallet posting made after the switch that is not from a payment |
+
+Add money postings from before the switch (key `add:...`) are listed in a
+separate "legacy" count, not as exceptions.
+
+### `reconciliation_totals(p_day date)` (a function)
+
+For one Lagos calendar day:
+
+- the sum of every ledger entry (must be exactly 0, because every
+  transaction balances)
+- the total booked into wallets from payments that day
+- the total of payments the gateway marked succeeded that day
+- the difference between those two (should be 0 or explained by held
+  payments)
+- counts per payment status
+
+A small page (`/app/reconciliation` or similar) is NOT proposed now: the
+report can contain other households' data, so it belongs in the SQL editor
+only, unless a later slice adds an operator role (question P8).
+
+**In plain words:** reconciliation is the daily check that the gateway's
+list of successful payments and the ledger's list of bookings match one to
+one, with the same amounts, and that the whole ledger still adds up to
+zero; anything that does not match is listed, never hidden.
+
+## J. Signing secret and settings
+
+- `GATEWAY_WEBHOOK_SECRET`: 32 random bytes as 64 hex characters. Read
+  only by a server-only reader; never printed, logged, returned or put in
+  an address. Missing or malformed: the webhook answers 503 and the
+  gateway page refuses to send, with a plain sentence (fail closed).
+- `APP_BASE_URL`: not a secret; the address the gateway sends to and
+  returns the person to.
+- `.env.example` gains both names, with no values.
+- Leak checks (Slice 6 step 9) gain `GATEWAY_WEBHOOK_SECRET`.
+- What Tobi does on Vercel: make the secret on his own computer with a
+  one-line command (given at the step), add it and `APP_BASE_URL` to
+  Production, and redeploy. I never see the value.
+
+## K. Screens and every new visitor sentence (for approval)
+
+All screens: the 480 px column, 52 px tap targets, mobile first, never
+cached.
+
+### Add money (`/app/add-money`), changed
+
+- The form keeps the amount box and "Up to ₦1,000,000 at a time".
+- Button: "Continue to payment" (replaces "Add money"), "Starting
+  payment..." while sending.
+- Note under the button: "You will go to a simulated test payment page. No
+  real money moves."
+- Refusals before the checkout, as fixed codes:
+  - `limit_attempts`: "You have started too many payments today. Please
+    try again tomorrow."
+  - `too_many_pending`: "You already have payments waiting. Finish or
+    close one before starting another."
+  - `ceiling`: the existing "This wallet has reached its limit, so no more
+    money can be added."
+  - amount problems, writes off and unknown: the existing sentences.
+- A short list "Recent payments" (the household's last 5), each with its
+  amount and one status word: "Added", "Waiting", "Declined", "Not
+  completed", "Held".
+
+### The simulated gateway page (`/gateway/checkout/<token>`)
+
+- Name at the top: "Hearth Pay (simulated test payments)" (question P1).
+- "This is a simulated payment company for testing. No real money moves,
+  and no card details are asked for."
+- "Pay FamilyFi" and the amount.
+- Three buttons: "Pay (success)", "Decline the payment", "Close without
+  paying".
+- After a choice: "Payment succeeded." / "Payment declined." / "You closed
+  the payment without paying.", then "Return to FamilyFi" and "Send the
+  message again" (not shown after closing).
+- If the message could not be delivered: "The message to FamilyFi could not
+  be delivered. You can send it again."
+- If the secret is missing: "This test payment company is not set up right
+  now."
+
+### The return page (`/app/add-money/return`)
+
+- Succeeded: "Payment received. ₦<amount> has been added to your wallet."
+- Pending: "We are waiting for the payment company to confirm. This can
+  take a moment." with a "Check again" button.
+- Failed: "The payment was declined. No money was added."
+- Abandoned: "The payment was not completed. No money was added."
+- Held, ceiling: "Your payment arrived, but your wallet is at its limit, so
+  it has not been added yet. It is safe and will be added when there is
+  room."
+- Held, writes off: "Your payment arrived, but money movement is paused, so
+  it has not been added yet. It is safe and will be added later."
+- Held, amount mismatch: "Your payment arrived, but it needs checking
+  before it can be added. It is safe."
+- Not found: the standard not-found page.
+- Link: "Back to my household".
+
+## L. Security, privacy and limits (numbers for approval)
+
+- The household and the person come only from the session, as everywhere.
+  A payment is only ever read together with the session's household.
+- The gateway page's address carries a random checkout token (128 bits),
+  not FamilyFi's reference, household or person. The gateway page shows
+  the merchant name and amount only.
+- The webhook answers only fixed words; no ids or messages.
+- No secret in any address; payment pages and the webhook are never cached.
+- Proposed limits:
+  - **20 payment attempts per household per 24 hours.** Enough to try
+    every outcome several times while testing; small enough that the
+    tables cannot be flooded.
+  - **3 pending payments per household at once.** Stops a pile of open
+    checkouts from blocking the ceiling check, and matches how a person
+    uses it.
+  - **30 refused webhook requests per sender per 15 minutes**, then 429
+    without checking. A genuine gateway is never refused, so any refusal
+    is a fault or an attack; this stops a flood from using the server's
+    time to check signatures.
+  - Pending payments become abandoned after **24 hours**; the gateway's
+    checkout page stops accepting a choice after **30 minutes**.
+  - Webhook time window **5 minutes**; webhook body at most **10 KB**;
+    delivery timeout **5 seconds**.
+  - "Long pending" in reconciliation: older than **1 hour**.
+
+## M. Removing today's instant Add money safely
+
+- The Add money action starts a checkout instead of posting. `runAddMoney`
+  and `addMoney` are removed from `lib/moves-core.ts` and `lib/moves.ts`;
+  Move money and `post_transaction_by` are unchanged.
+- Tests that change: the Add money parts of `lib/moves.test.ts`,
+  `lib/money-actions-core.test.ts`, `lib/made-by.test.ts` and
+  `lib/redirects.test.ts` move to the new payment tests; the ceiling and
+  amount tests stay (the same helpers are reused at checkout).
+- `pathAfterAddMoney` and the notices `added` and `replayed` change to the
+  return page.
+- CLAUDE.md's journey line "posts a ledger transaction ... through
+  post_transaction_by" becomes "through the simulated payment gateway's
+  signed webhook".
+- Optional extra wall (question P5): a database rule that bank-to-wallet
+  postings may only come from `settle_payment` or `release_held_payment`.
+  Without it, reconciliation's `untraced_add_money` still catches any.
+- Live compatibility: until the step that switches Add money is pushed,
+  the live site keeps the instant path; every migration before it is
+  additive and does not touch `post_transaction_by`.
+
+## N. Tests
+
+### Real database (a self-checking file you run, ending in a deliberate error so everything is discarded)
+
+1. create_payment_intent: pending row with the session's household and
+   person; refusals for not a member, over the attempt limit, too many
+   pending, over the ceiling (counting pending), bad amount.
+2. settle_payment success: one ledger transaction, key `pay:<reference>`,
+   bank to wallet, the stored amount, `created_by` the starter; payment
+   `succeeded` with that transaction; all in one save.
+3. The same event id twice: second is `duplicate`, nothing changes.
+4. A second success event with a new id: ignored; still one booking.
+5. Amount mismatch: `held`, nothing posted.
+6. Writes off: `held` (`writes_off`), nothing posted; release with writes
+   on books it once.
+7. Ceiling: two pending payments that together fit, then money moved in so
+   the second no longer fits: second becomes `held` (`ceiling`); release
+   after moving money out books it.
+8. failed then succeeded; succeeded then failed; abandoned then succeeded:
+   as section E.
+9. Unknown reference: `unknown_reference`, nothing else.
+10. A partner's payment records the partner as maker.
+11. No update or delete on the new tables; status changes only through the
+    functions.
+12. The reconciliation view: each kind appears for a made-up case and
+    disappears when fixed; `reconciliation_totals` sums to 0.
+13. anon and authenticated cannot run any new function or read any new
+    table.
+
+### Stand-ins (node --test)
+
+- Signature: fixed test vectors (a known secret, timestamp and body give a
+  pinned signature); wrong secret, changed body, changed timestamp, old
+  and future timestamps, missing header, odd header formats all refused;
+  comparison is constant time (source check for `timingSafeEqual`).
+- Webhook route core: signature before parsing; refusals counted and
+  change nothing; only the five fields are passed on; the answer body is a
+  fixed word.
+- Checkout start: session first, write switch, amount, limits; nothing
+  from the form decides the household or person.
+- Return page: reads by reference AND the session's household only.
+- Gateway: never imports ledger, money, session or payment-table code;
+  sends to `APP_BASE_URL` only; records each delivery.
+- Source checks: no console calls, no forbidden words, server-only guards,
+  no secret in any address.
+
+### By hand (Tobi)
+
+1. Success: the wallet goes up once; the statement shows "by <name>"; the
+   return page says added.
+2. Declined: nothing added; the return page says declined.
+3. Abandoned: stays waiting; after 24 hours (or by running
+   `expire_pending_payments(0)` in the SQL editor) shows not completed.
+4. Repeated webhook: "Send the message again" changes nothing.
+5. Forged webhook: a request with a made-up signature (a curl command given
+   at that step) gets 401 and changes nothing.
+6. Reconciliation in the SQL editor shows no exceptions after 1 to 4.
+
+## O. Build order
+
+Commit rule for every step: commit only after `npm test` and then `npm run
+build` both pass in the same session. Nothing is pushed until you say so.
+
+1. **This plan.** Commit.
+2. **Migration 1: tables** for both sides (`payment_intents`,
+   `payment_webhook_events`, `payment_webhook_rejections`, `gw_payments`,
+   `gw_events`, `gw_deliveries`) and their rules, plus grants. *Run by
+   Tobi.* Live: unaffected (new tables only).
+3. **Migration 2: FamilyFi's functions** (create, attach, settle, release,
+   expire) and grants. *Run by Tobi*, then the real-database test file.
+   Live: unaffected.
+4. **Migration 3: reconciliation** view and totals function. *Run by
+   Tobi.* Live: unaffected.
+5. **Signing and the gateway library** (`lib/gateway/*`, the signature
+   helpers, settings readers, the new secret's reader). Stand-in tests and
+   fixed vectors. No routes yet.
+6. **The webhook route** and its core. Live: not pushed yet.
+7. **The simulated gateway pages.** Live: not pushed yet.
+8. **Add money switch and the return page**; the instant path removed;
+   tests moved. Live: not pushed yet.
+9. **Docs and checks**: CLAUDE.md, `.env.example`, leak checks extended,
+   Tobi adds the secret and `APP_BASE_URL` on Vercel.
+10. **Hand checks locally**, then the pre-push checks (as Slice 6 step 9),
+    then push when you say. From the push, live Add money goes through the
+    gateway.
+
+## P. Questions
+
+1. **The gateway's name**: "Hearth Pay (simulated test payments)", or
+   another? It must not look like a real company.
+2. **A lost webhook**: should FamilyFi's "Check again" also ask the gateway
+   for the payment's status and settle from that answer (as real
+   integrations do), or should money be booked ONLY from a webhook, with
+   "Send the message again" as the only recovery? I recommend webhook only,
+   to match your decision.
+3. **Held payments**: release only (from the SQL editor), or also a
+   simulated refund now?
+4. **Times**: 24 hours to abandoned, 30 minutes for the gateway page, 1
+   hour for "long pending": approved?
+5. **The extra wall**: should the database forbid bank-to-wallet postings
+   that do not come from settlement?
+6. **Create a payment**: in-process through `lib/gateway/client.ts`
+   (recommended), or over HTTP like the webhook?
+7. **Showing a delayed delivery**: add a "Pay, send the message later" choice,
+   or leave delayed delivery to the "Send the message again" button?
+8. **A reconciliation page**: SQL editor only for now (recommended), or a
+   small page for a future operator role?
+9. **The limits in section L**: approved as proposed?
