@@ -1,7 +1,8 @@
 # Slice 7 plan: Add money through a simulated payment gateway
 
-Status: proposal for the owner to decide. No code, no migration and no
-push until the questions in section P are answered.
+Status: approved, with the answers recorded below and in section P.
+Building step by step in the order of section O; nothing is pushed until
+the owner says so.
 
 ## Goal
 
@@ -39,6 +40,40 @@ plain words**.
   path any more.
 - No card numbers or personal payment details are ever collected, stored
   or shown. The simulated page has no card fields at all.
+
+## Decisions made after the first draft
+
+1. The gateway's name: "Hearth Pay (simulated test payments)".
+2. Money is booked ONLY from a webhook. "Check again" on the return page
+   just reads FamilyFi's own record again; it never asks the gateway to
+   settle.
+3. Held payments: release only, from the SQL editor. No simulated refund
+   in this slice.
+4. Times approved: 24 hours to abandoned, 30 minutes on the gateway page,
+   1 hour for "long pending".
+5. No extra database wall on bank-to-wallet postings now. Noted as
+   hardening for a later slice (section M); reconciliation's
+   `untraced_add_money` catches any such posting meanwhile.
+6. Creating a payment is an in-process call through
+   `lib/gateway/client.ts`.
+7. A delayed delivery is shown only through "Send the message again". No
+   "send later" choice.
+8. Reconciliation is in the SQL editor only. No page.
+9. The limits in section L are approved as proposed.
+10. Every proposed visitor sentence in section K is approved unchanged.
+
+Pinned down while writing step 2 (the tables):
+
+- The per-payment maximum (₦1,000,000) is passed to
+  `create_payment_intent` as a number, like every other limit, and
+  checked there. The table itself only requires whole kobo above zero, so
+  the number can change without a migration.
+- A webhook event row is written first with the outcome `received`, and
+  given its final outcome once, in the same save. Writing it first is what
+  lets the unique event id stop a duplicate safely even when two arrive at
+  the same moment.
+- Like `auth_attempts`, refused-webhook rows may be deleted once they are
+  older than 7 days, and never otherwise.
 
 ## What exists today that this slice builds on or changes
 
@@ -96,7 +131,7 @@ messages, never its database.
 | reference | text, unique, made on the server: `fp_` plus 26 Crockford base-32 characters from 16 random bytes (128 bits), so it cannot be guessed |
 | household_id | from the session, never the form |
 | created_by | the member who started it, from the session; must be a member of the household (trigger, as for transactions) |
-| amount_kobo | bigint, 1 to 100,000,000 (₦1,000,000) |
+| amount_kobo | bigint, whole kobo above zero; the ₦1,000,000 maximum is checked by `create_payment_intent` with the number passed in |
 | currency | text, always `NGN` (check) |
 | status | `pending`, `succeeded`, `failed`, `abandoned`, `held` |
 | held_reason | null, or `ceiling`, `writes_off`, `amount_mismatch` (only with `held`) |
@@ -117,9 +152,10 @@ Rules (constraints and triggers, in the Slice 5 and 6 style):
 
 One row per webhook event that passed the signature check: `event_id`
 (unique), `reference`, `type`, `received_at`, and `outcome` (what FamilyFi
-did with it: `settled`, `held`, `failed`, `ignored_late`, `duplicate` is
-never stored because a duplicate is refused by the unique id,
-`unknown_reference`, `amount_mismatch`). Append-only.
+did with it: written first as `received`, then set once to `settled`,
+`held`, `failed`, `ignored` or `unknown_reference`; an amount mismatch is
+`held`, and a duplicate is never stored because the unique id refuses
+it). Nothing else about a row ever changes.
 
 ### `payment_webhook_rejections`
 
@@ -511,9 +547,10 @@ cached.
 - CLAUDE.md's journey line "posts a ledger transaction ... through
   post_transaction_by" becomes "through the simulated payment gateway's
   signed webhook".
-- Optional extra wall (question P5): a database rule that bank-to-wallet
-  postings may only come from `settle_payment` or `release_held_payment`.
-  Without it, reconciliation's `untraced_add_money` still catches any.
+- Hardening for a later slice (decided against for now, answer 5): a
+  database rule that bank-to-wallet postings may only come from
+  `settle_payment` or `release_held_payment`. Until then, reconciliation's
+  `untraced_add_money` catches any such posting.
 - Live compatibility: until the step that switches Add money is pushed,
   the live site keeps the instant path; every migration before it is
   additive and does not touch `post_transaction_by`.
@@ -604,25 +641,34 @@ build` both pass in the same session. Nothing is pushed until you say so.
     then push when you say. From the push, live Add money goes through the
     gateway.
 
-## P. Questions
+## P. Questions and answers
 
 1. **The gateway's name**: "Hearth Pay (simulated test payments)", or
    another? It must not look like a real company.
+   **Answer: approved.**
 2. **A lost webhook**: should FamilyFi's "Check again" also ask the gateway
    for the payment's status and settle from that answer (as real
    integrations do), or should money be booked ONLY from a webhook, with
    "Send the message again" as the only recovery? I recommend webhook only,
    to match your decision.
+   **Answer: webhook only.**
 3. **Held payments**: release only (from the SQL editor), or also a
    simulated refund now?
+   **Answer: release only, from the SQL editor; no refund now.**
 4. **Times**: 24 hours to abandoned, 30 minutes for the gateway page, 1
    hour for "long pending": approved?
+   **Answer: approved.**
 5. **The extra wall**: should the database forbid bank-to-wallet postings
    that do not come from settlement?
+   **Answer: not now; hardening for a later slice.**
 6. **Create a payment**: in-process through `lib/gateway/client.ts`
    (recommended), or over HTTP like the webhook?
+   **Answer: in-process through `lib/gateway/client.ts`.**
 7. **Showing a delayed delivery**: add a "Pay, send the message later" choice,
    or leave delayed delivery to the "Send the message again" button?
+   **Answer: only through "Send the message again".**
 8. **A reconciliation page**: SQL editor only for now (recommended), or a
    small page for a future operator role?
+   **Answer: SQL editor only.**
 9. **The limits in section L**: approved as proposed?
+   **Answer: approved.**
