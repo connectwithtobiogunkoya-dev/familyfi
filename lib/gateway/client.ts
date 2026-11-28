@@ -9,33 +9,33 @@
 //   * verifyWebhook     check a signed message's header against its exact
 //                       raw body (the secret stays in lib/gateway/signing.ts)
 //
-// The calls are in-process (no network request), like a library. The
-// payment company's store is passed in for now; the real store, which
-// writes gw_payments, comes in step 7 with the payment company's pages.
+// The calls are in-process (no network request), like a library. This
+// file plugs in the payment company's own store (lib/gateway/store.ts), so
+// FamilyFi never sees or passes one.
 import "server-only";
 
 import { randomBytes } from "node:crypto";
 
 import { readAppBaseUrl } from "../app-base-url.ts";
+import { gatewayStore } from "./store.ts";
 import {
   createPayment as createPaymentWith,
   getPaymentStatus as getPaymentStatusWith,
   type CreatePaymentRequest,
   type CreatePaymentResult,
-  type GatewayStore,
   type PaymentStatusResult,
 } from "./client-core.ts";
 
-export type { CreatePaymentRequest, CreatePaymentResult, GatewayPayment, GatewayPaymentStatus, GatewayStore, PaymentStatusResult } from "./client-core.ts";
+export type { CreatePaymentRequest, CreatePaymentResult, GatewayPayment, GatewayPaymentStatus, PaymentStatusResult } from "./client-core.ts";
 export { verifyWebhook, type VerifyResult } from "./signing.ts";
 export type { SignatureRefusal } from "./signing-core.ts";
 
 /** Start a payment at the payment company. */
-export function createPayment(request: CreatePaymentRequest, store: GatewayStore): Promise<CreatePaymentResult> {
-  return createPaymentWith(request, store, { appBaseUrl: readAppBaseUrl(), random: randomBytes });
+export function createPayment(request: CreatePaymentRequest): Promise<CreatePaymentResult> {
+  return createPaymentWith(request, gatewayStore, { appBaseUrl: readAppBaseUrl(), random: randomBytes });
 }
 
 /** Ask the payment company what happened to one of its payments. */
-export function getPaymentStatus(gatewayPaymentId: string, store: GatewayStore): Promise<PaymentStatusResult> {
-  return getPaymentStatusWith(gatewayPaymentId, store);
+export function getPaymentStatus(gatewayPaymentId: string): Promise<PaymentStatusResult> {
+  return getPaymentStatusWith(gatewayPaymentId, gatewayStore);
 }

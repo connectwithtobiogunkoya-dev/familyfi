@@ -8,8 +8,7 @@
 //
 // It is given its store (where the payment company keeps its gw_payments
 // rows) and its other needs as arguments, so tests hand it stand-ins. The
-// real store, which writes gw_payments, comes in step 7 with the payment
-// company's pages.
+// real store is lib/gateway/store.ts, plugged in by lib/gateway/client.ts.
 //
 // It imports nothing from FamilyFi: no ledger, money, session or
 // payment-table code. It never sees FamilyFi's household or person; the
@@ -89,8 +88,8 @@ export type PaymentStatusResult =
   | { status: "not_found" }
   | { status: "unavailable" };
 
-/** A new checkout token: "ct_" and 26 Crockford base-32 characters (130 random bits). */
-export function newCheckoutToken(random: (size: number) => Uint8Array = randomBytes): string {
+// 26 Crockford base-32 characters from 17 secure random bytes (130 bits).
+function crockford26(random: (size: number) => Uint8Array): string {
   const bytes = random(17);
   if (bytes.length !== 17) {
     throw new Error("The random source gave the wrong number of bytes.");
@@ -107,7 +106,17 @@ export function newCheckoutToken(random: (size: number) => Uint8Array = randomBy
     }
     buffer &= (1 << bitsInBuffer) - 1;
   }
-  return `ct_${characters}`;
+  return characters;
+}
+
+/** A new checkout token: "ct_" and 26 Crockford base-32 characters (130 random bits). */
+export function newCheckoutToken(random: (size: number) => Uint8Array = randomBytes): string {
+  return `ct_${crockford26(random)}`;
+}
+
+/** A new message id: "evt_" and 26 Crockford base-32 characters (130 random bits). */
+export function newEventId(random: (size: number) => Uint8Array = randomBytes): string {
+  return `evt_${crockford26(random)}`;
 }
 
 function isAmount(value: unknown): value is number {

@@ -492,6 +492,60 @@ by Tobi on a copy. Two presses at the same instant cannot be proved there
 including one that fills in the SQL message template and gives it to the
 webhook's own reader.
 
+### As built (step 7b): the store, the checkout page and deliveries
+
+The payment company's code, all in `lib/gateway/` and `app/gateway/`:
+
+- `store-core.ts` turns the six gw_ functions into the payment company's
+  store and checks every answer (anything odd is `unavailable`).
+  `store.ts` (server-only) plugs in the real database with a 10 second
+  timeout; it is the only payment company file that names the database
+  library. `client.ts` plugs the store in itself, so FamilyFi calls
+  `createPayment(request)` and `getPaymentStatus(id)` with no store.
+- `client-core.ts` also makes message ids (`evt_` and 26 Crockford
+  characters), next to the checkout tokens.
+- `delivery-core.ts`: one delivery. It signs the exact stored text with
+  `signWebhook` (a fresh time on every send), POSTs it to
+  `APP_BASE_URL` + `/api/payments/webhook` with a 5 second limit, follows
+  no redirect (a 3xx simply counts as not delivered), never caches and
+  never reads the answer's body, then records the attempt with
+  `gw_record_delivery` (null for no answer or a timeout).
+- `checkout-core.ts`: the page's logic and its sentences. `checkout.ts`
+  (server-only) plugs in the store, `signWebhook`, the real `fetch`,
+  `APP_BASE_URL` and new message ids.
+- `app/gateway/checkout/[token]/`: `page.tsx` (never cached, no FamilyFi
+  session), `actions.ts` (Pay, Decline, Close, Send again; each redirects
+  back to the page outside any try block), `pending-button.tsx` (switches a
+  button off while its form is sent; its words never change) and
+  `page.module.css` (480 px column, 52 px buttons and links).
+
+What the page shows, in order:
+
+1. A token not in the expected form, or unknown: the not-found page.
+2. Signing not set up, or `APP_BASE_URL` missing or bad: "This test payment
+   company is not set up right now.", no buttons, nothing read or saved.
+3. The store unreachable: "The test payment company could not be reached
+   right now. Please try again." (approved at step 7b), no buttons.
+4. Waiting: "Pay FamilyFi", the amount and the three buttons.
+5. Waiting but expired: the expired sentence, "Return to FamilyFi" to
+   `/app/add-money` with no reference, and "Close without paying".
+6. Finished: the outcome sentence, "Return to FamilyFi" to
+   `/app/add-money/return?reference=<reference>`, and "Send the message
+   again" while the message has fewer than 10 sends (never after closing).
+
+After a press the page is shown again, with at most one fixed word in its
+address: `?result=not_delivered` adds "The message to FamilyFi could not be
+delivered. You can send it again."; `?result=unavailable` adds the
+unreachable sentence. Any 2xx counts as delivered; 401, 429, 503, any other
+code, no answer and a timeout count as not delivered. The page never shows
+a status code, a reason, a message or the reference as text.
+
+Neither `WRITES_ENABLED` nor `SIGNUPS_ENABLED` is read anywhere in the
+payment company's code. Tests: `lib/gateway-checkout.test.ts` (stand-ins
+only: store, signer, sender, database call and fetch) and
+`lib/gateway-checkout-source.test.ts`, with `lib/payments-source.test.ts`
+extended to the new files.
+
 ## H. The return page
 
 `/app/add-money/return?reference=fp_...`

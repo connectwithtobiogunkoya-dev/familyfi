@@ -1,0 +1,138 @@
+/* Styles for the simulated payment company's checkout page.
+ *
+ * Mobile first: one column for a phone about 400 px wide, centred and
+ * never wider than 480 px. Every button and link is at least 52 px tall.
+ * The colours are the payment company's own (a deep blue), so it does not
+ * look like a FamilyFi screen.
+ */
+
+.screen {
+  max-width: 480px;
+  margin: 0 auto;
+  color: #111827;
+}
+
+.brand {
+  margin: 0 0 8px;
+  font-size: 1.125rem;
+  line-height: 1.4;
+  font-weight: 700;
+  color: #1e3a8a;
+}
+
+.intro {
+  margin: 0 0 20px;
+  font-size: 1rem;
+  line-height: 1.5;
+  color: #374151;
+}
+
+.amountCard {
+  padding: 20px;
+  border-radius: 16px;
+  background: #1e3a8a;
+  color: #ffffff;
+}
+
+.payee {
+  margin: 0 0 6px;
+  font-size: 1rem;
+  line-height: 1.4;
+  font-weight: 600;
+}
+
+.amount {
+  margin: 0;
+  font-size: 2rem;
+  line-height: 1.2;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.outcome {
+  margin: 20px 0 0;
+  font-size: 1.25rem;
+  line-height: 1.4;
+  font-weight: 700;
+}
+
+/* A calm sentence: not set up, unreachable, or expired. */
+.notice {
+  margin: 20px 0 0;
+  padding: 16px 20px;
+  border: 1px solid #d1d5db;
+  border-radius: 12px;
+  background: #f9fafb;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+/* The message could not be delivered, or a press could not be saved. */
+.alert {
+  margin: 16px 0 0;
+  padding: 14px 16px;
+  border: 1px solid #9a3412;
+  border-radius: 12px;
+  background: #ffffff;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.actions {
+  margin: 20px 0 0;
+  display: grid;
+  gap: 12px;
+}
+
+.actions .actions {
+  margin: 0;
+}
+
+.primary,
+.secondary,
+.link {
+  box-sizing: border-box;
+  min-height: 52px;
+  padding: 12px 20px;
+  border-radius: 12px;
+  font-size: 1.125rem;
+  font-weight: 700;
+  font-family: inherit;
+  line-height: 1.5;
+  text-align: center;
+  cursor: pointer;
+}
+
+.primary {
+  border: 0;
+  background: #1e3a8a;
+  color: #ffffff;
+}
+
+.secondary {
+  border: 2px solid #1e3a8a;
+  background: #ffffff;
+  color: #1e3a8a;
+}
+
+.link {
+  display: block;
+  border: 0;
+  background: #1e3a8a;
+  color: #ffffff;
+  text-decoration: none;
+}
+
+.primary:disabled,
+.secondary:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.primary:focus-visible,
+.secondary:focus-visible,
+.link:focus-visible {
+  outline: 3px solid #2563eb;
+  outline-offset: 2px;
+}
