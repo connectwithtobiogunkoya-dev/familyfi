@@ -2,7 +2,7 @@
 --
 -- A self-checking test file, in the same style as ledger_tests.sql. Run it
 -- once in the Supabase SQL editor, after every migration up to and
--- including 20261128140100_webhook_rejection_functions_grants.sql.
+-- including 20261128160100_member_payment_reads_grants.sql.
 --
 -- IT LEAVES NO TRACE. Everything below happens inside one database
 -- transaction, and the file ends with a deliberate error that carries the
@@ -793,6 +793,225 @@ end $$;
 
 
 -- ---------------------------------------------------------------------
+-- A member reads their own household's payments (step 8a)
+-- ---------------------------------------------------------------------
+-- These come after check 39 because they never read the day's totals.
+-- By now household A's payment 2 is held (amount_mismatch, 100,000 kobo).
+-- Household C is new here, with three payments started 3, 2 and 1 hours
+-- ago, so the list's order is known.
+--   Household C   f1000000-0000-4000-8000-000000000003
+--     owner C1    f2000000-0000-4000-8000-000000000005
+
+insert into public.households (id, name) values
+  ('f1000000-0000-4000-8000-000000000003', 'Payment Test Household C');
+
+insert into public.customers (
+  id, full_name, phone, date_of_birth, role, nin, bvn,
+  verification_status, verification_method, verified_at, test_terms_accepted_at
+) values
+  ('f2000000-0000-4000-8000-000000000005', 'Test Owner C', '00090000005', '1990-01-01', 'wife', '00090000015', '00090000025', 'verified', 'simulated', now(), now());
+
+insert into public.household_members (household_id, customer_id, member_role) values
+  ('f1000000-0000-4000-8000-000000000003', 'f2000000-0000-4000-8000-000000000005', 'owner');
+
+insert into public.payment_intents (reference, household_id, created_by, amount_kobo, created_at) values
+  (pg_temp.ref(60), 'f1000000-0000-4000-8000-000000000003', 'f2000000-0000-4000-8000-000000000005', 60000, now() - interval '3 hours'),
+  (pg_temp.ref(61), 'f1000000-0000-4000-8000-000000000003', 'f2000000-0000-4000-8000-000000000005', 61000, now() - interval '2 hours'),
+  (pg_temp.ref(62), 'f1000000-0000-4000-8000-000000000003', 'f2000000-0000-4000-8000-000000000005', 62000, now() - interval '1 hour');
+
+-- How many rows every table these reads could touch holds, to show at the
+-- end that the reads wrote nothing.
+create function pg_temp.table_counts() returns jsonb language sql as $$
+  select jsonb_build_object(
+    'households',                 (select count(*) from public.households),
+    'customers',                  (select count(*) from public.customers),
+    'household_members',          (select count(*) from public.household_members),
+    'accounts',                   (select count(*) from public.accounts),
+    'transactions',               (select count(*) from public.transactions),
+    'entries',                    (select count(*) from public.entries),
+    'payment_intents',            (select count(*) from public.payment_intents),
+    -- Every payment's status and held reason, as one fingerprint, so a
+    -- change to any row shows too.
+    'payment_states',             (select md5(coalesce(string_agg(p.reference || ':' || p.status || ':' || coalesce(p.held_reason, ''), ',' order by p.reference), ''))
+                                   from public.payment_intents p),
+    'payment_webhook_events',     (select count(*) from public.payment_webhook_events),
+    'payment_webhook_rejections', (select count(*) from public.payment_webhook_rejections),
+    'gw_payments',                (select count(*) from public.gw_payments),
+    'gw_events',                  (select count(*) from public.gw_events),
+    'gw_deliveries',              (select count(*) from public.gw_deliveries)
+  );
+$$;
+
+create temporary table reads_before on commit drop as
+  select pg_temp.table_counts() as counts;
+
+do $$
+declare
+  v_owner jsonb;
+  v_partner jsonb;
+begin
+  v_owner := public.get_member_payment('f2000000-0000-4000-8000-000000000001', pg_temp.ref(2));
+  v_partner := public.get_member_payment('f2000000-0000-4000-8000-000000000002', pg_temp.ref(2));
+  perform pg_temp.record('48. member read: the owner and the partner each find their household''s payment, with its held reason',
+    v_owner = jsonb_build_object('status', 'found', 'payment_status', 'held',
+                                 'held_reason', 'amount_mismatch', 'amount_kobo', 100000)
+      and v_partner = v_owner,
+    v_owner::text);
+exception when others then
+  perform pg_temp.record('48. member read: the owner and the partner each find their household''s payment, with its held reason', false, sqlerrm);
+end $$;
+
+do $$
+declare
+  v_result jsonb;
+begin
+  v_result := public.get_member_payment('f2000000-0000-4000-8000-000000000005', pg_temp.ref(62));
+  perform pg_temp.record('49. member read: a waiting payment is found with no held reason',
+    v_result = jsonb_build_object('status', 'found', 'payment_status', 'pending',
+                                  'held_reason', null, 'amount_kobo', 62000),
+    v_result::text);
+exception when others then
+  perform pg_temp.record('49. member read: a waiting payment is found with no held reason', false, sqlerrm);
+end $$;
+
+do $$
+declare
+  v_other jsonb;
+  v_c jsonb;
+begin
+  v_other := public.get_member_payment('f2000000-0000-4000-8000-000000000003', pg_temp.ref(2));
+  v_c := public.get_member_payment('f2000000-0000-4000-8000-000000000005', pg_temp.ref(2));
+  perform pg_temp.record('50. member read: another household''s payment gives not_found',
+    v_other = jsonb_build_object('status', 'not_found')
+      and v_c = jsonb_build_object('status', 'not_found'),
+    v_other::text || ' ' || v_c::text);
+exception when others then
+  perform pg_temp.record('50. member read: another household''s payment gives not_found', false, sqlerrm);
+end $$;
+
+do $$
+declare
+  v_result jsonb;
+begin
+  v_result := public.get_member_payment('f2000000-0000-4000-8000-000000000001', pg_temp.ref(999));
+  perform pg_temp.record('51. member read: an unknown reference gives not_found',
+    v_result = jsonb_build_object('status', 'not_found'), v_result::text);
+exception when others then
+  perform pg_temp.record('51. member read: an unknown reference gives not_found', false, sqlerrm);
+end $$;
+
+do $$
+declare
+  v_one jsonb;
+  v_list jsonb;
+begin
+  v_one := public.get_member_payment('f2000000-0000-4000-8000-000000000004', pg_temp.ref(2));
+  v_list := public.recent_member_payments('f2000000-0000-4000-8000-000000000004', 20);
+  perform pg_temp.record('52. member read: a person with no household gets not_found and an empty list',
+    v_one = jsonb_build_object('status', 'not_found')
+      and v_list = '[]'::jsonb,
+    v_one::text || ' ' || v_list::text);
+exception when others then
+  perform pg_temp.record('52. member read: a person with no household gets not_found and an empty list', false, sqlerrm);
+end $$;
+
+do $$
+declare
+  v_list jsonb;
+begin
+  v_list := public.recent_member_payments('f2000000-0000-4000-8000-000000000005', 2);
+  perform pg_temp.record('53. recent: the limit is kept, newest first, each with exactly reference, amount and status',
+    v_list = jsonb_build_array(
+      jsonb_build_object('reference', pg_temp.ref(62), 'amount_kobo', 62000, 'status', 'pending'),
+      jsonb_build_object('reference', pg_temp.ref(61), 'amount_kobo', 61000, 'status', 'pending')),
+    v_list::text);
+exception when others then
+  perform pg_temp.record('53. recent: the limit is kept, newest first, each with exactly reference, amount and status', false, sqlerrm);
+end $$;
+
+do $$
+declare
+  v_list jsonb;
+begin
+  v_list := public.recent_member_payments('f2000000-0000-4000-8000-000000000005', 20);
+  perform pg_temp.record('54. recent: only the person''s own household''s payments, all of them below the limit',
+    jsonb_array_length(v_list) = 3
+      and (select array_agg(item ->> 'reference' order by ord)
+           from jsonb_array_elements(v_list) with ordinality as t(item, ord))
+          = array[pg_temp.ref(62), pg_temp.ref(61), pg_temp.ref(60)],
+    v_list::text);
+exception when others then
+  perform pg_temp.record('54. recent: only the person''s own household''s payments, all of them below the limit', false, sqlerrm);
+end $$;
+
+do $$
+declare
+  v_list jsonb;
+  v_item jsonb;
+begin
+  v_list := public.recent_member_payments('f2000000-0000-4000-8000-000000000001', 20);
+  select item into v_item
+  from jsonb_array_elements(v_list) as t(item)
+  where item ->> 'reference' = pg_temp.ref(2);
+  perform pg_temp.record('55. recent: a held payment shows as held, with no held reason (only the single read gives it)',
+    v_item = jsonb_build_object('reference', pg_temp.ref(2), 'amount_kobo', 100000, 'status', 'held')
+      and not exists (select 1 from jsonb_array_elements(v_list) as t(item)
+                      where item ? 'held_reason' or item ->> 'reference' like 'fp_0000000000000000000000006%'),
+    coalesce(v_item::text, 'not in the list'));
+exception when others then
+  perform pg_temp.record('55. recent: a held payment shows as held, with no held reason (only the single read gives it)', false, sqlerrm);
+end $$;
+
+select pg_temp.expect_refusal('56. recent: a limit of 0 is refused (bad_request)',
+  $q$select public.recent_member_payments('f2000000-0000-4000-8000-000000000001', 0)$q$,
+  'bad_request');
+select pg_temp.expect_refusal('57. recent: a limit of 21 is refused (bad_request)',
+  $q$select public.recent_member_payments('f2000000-0000-4000-8000-000000000001', 21)$q$,
+  'bad_request');
+select pg_temp.expect_refusal('58. member read: a reference not in the expected form is refused (bad_request)',
+  $q$select public.get_member_payment('f2000000-0000-4000-8000-000000000001', 'fp_short')$q$,
+  'bad_request');
+
+do $$
+declare
+  v_wrong text;
+begin
+  select string_agg(s, ', ') into v_wrong
+  from unnest(array['public.get_member_payment(uuid, text)', 'public.recent_member_payments(uuid, integer)']) s
+  where has_function_privilege('anon', s, 'execute')
+     or has_function_privilege('authenticated', s, 'execute')
+     or not has_function_privilege('service_role', s, 'execute');
+  perform pg_temp.record('59. member read: only service_role may run the two reads; anon and authenticated may not',
+    v_wrong is null, coalesce(v_wrong, 'both as expected'));
+exception when others then
+  perform pg_temp.record('59. member read: only service_role may run the two reads; anon and authenticated may not', false, sqlerrm);
+end $$;
+
+do $$
+declare
+  v_shaped bigint;
+  v_before jsonb;
+  v_after jsonb;
+begin
+  select count(*) into v_shaped
+  from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+  where n.nspname = 'public'
+    and p.proname in ('get_member_payment', 'recent_member_payments')
+    and p.provolatile = 's'
+    and p.prosecdef
+    and exists (select 1 from unnest(p.proconfig) c where c in ('search_path=""', 'search_path='''''))
+    and p.prosrc !~* 'advisory|insert|update|delete';
+  select counts into v_before from reads_before;
+  v_after := pg_temp.table_counts();
+  perform pg_temp.record('60. member read: both reads are stable and write nothing; every table holds the same rows',
+    v_shaped = 2 and v_after = v_before,
+    format('shaped %s; %s', v_shaped, v_after::text));
+exception when others then
+  perform pg_temp.record('60. member read: both reads are stable and write nothing; every table holds the same rows', false, sqlerrm);
+end $$;
+
+
+-- ---------------------------------------------------------------------
 -- RESULTS
 -- ---------------------------------------------------------------------
 -- The SQL editor shows only the LAST thing a file does, so the report is
@@ -817,7 +1036,7 @@ begin
     into v_report
   from test_results;
 
-  raise exception E'TEST REPORT: % (% passed, % failed, % recorded, 47 expected). Nothing was saved.\n%',
-    case when v_failed = 0 and v_total = 47 then 'ALL PASSED' else 'NOT ALL PASSED' end,
+  raise exception E'TEST REPORT: % (% passed, % failed, % recorded, 60 expected). Nothing was saved.\n%',
+    case when v_failed = 0 and v_total = 60 then 'ALL PASSED' else 'NOT ALL PASSED' end,
     v_passed, v_failed, v_total, v_report;
 end $$;

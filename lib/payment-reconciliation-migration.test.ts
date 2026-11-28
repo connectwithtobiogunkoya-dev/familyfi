@@ -168,8 +168,8 @@ describe("the real-database checks for reconciliation", () => {
     assert.ok(!afterwards.includes("reconciliation_exceptions"), "no later check reads the view");
   });
 
-  it("the report expects 47 tests", () => {
-    assert.match(TESTS, /% recorded, 47 expected\)/);
-    assert.match(TESTS, /v_total = 47 then/);
+  it("the report expects 60 tests (the step 8a checks are 48 to 60)", () => {
+    assert.match(TESTS, /% recorded, 60 expected\)/);
+    assert.match(TESTS, /v_total = 60 then/);
   });
 });

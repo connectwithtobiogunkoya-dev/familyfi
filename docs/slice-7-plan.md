@@ -568,6 +568,35 @@ extended to the new files.
 return page simply reads FamilyFi's own record of the payment, which only
 the signed webhook can change.
 
+### As built (step 8a): the member reads
+
+Migration `20261128160000_member_payment_reads.sql` (grants in
+`20261128160100_member_payment_reads_grants.sql`, service_role only). The
+app never reads `payment_intents` directly; it uses these two. Both are
+stable security definer functions with an empty search_path: they write
+nothing, take no lock, touch no gw_ table and take no household id (each
+finds the person's household inside the database).
+
+| Function | Gives back | Refuses (raised, "code: sentence") |
+|---|---|---|
+| `get_member_payment(p_customer_id, p_reference)` | `{status: found, payment_status, held_reason, amount_kobo}`, or `{status: not_found}` for a person with no household, an unknown reference or another household's (one answer for all three) | `bad_request` (no person, or a reference not in the `fp_` form) |
+| `recent_member_payments(p_customer_id, p_limit)` | a list, newest first (by when each was started, the reference breaking a tie), each item exactly `{reference, amount_kobo, status}`; an empty list for a person with no household. The held reason is never in the list. | `bad_request` (no person, or a limit not 1 to 20) |
+
+Real-database checks 48 to 60 are appended to
+`supabase/tests/payment_tests.sql` (60 expected), after check 39 so they
+never read the day's totals. Source checks:
+`lib/member-payment-reads-migration.test.ts`.
+
+The step 8 answers, for the app (step 8b): no one-time form key (a double
+tap may start two payments); a payment saved with no checkout simply
+waits 24 hours; if attaching the payment company's id fails, the person is
+still sent to the checkout; an empty Recent payments list is hidden; each
+line links to its return page; the list shows even when writes are off;
+Add money runs `expire_pending_payments` before the list and carries on if
+it fails; signed out goes to `/sign-in`, and not-found is only for a
+signed-in person outside the payment's household; the `added` notice is
+removed; CLAUDE.md changes in step 9.
+
 ## I. Reconciliation
 
 Read-only, written for the Supabase SQL editor first.

@@ -144,9 +144,9 @@ describe("the real-database checks for the sender limit", () => {
     }
   });
 
-  it("the report expects 47 tests, and the file names the new grants as its last migration", () => {
-    assert.match(TESTS, /% recorded, 47 expected\)/);
-    assert.match(TESTS, /v_total = 47 then/);
-    assert.match(TESTS, /including 20261128140100_webhook_rejection_functions_grants\.sql/);
+  it("the report expects 60 tests, and the file names the latest grants it needs", () => {
+    assert.match(TESTS, /% recorded, 60 expected\)/);
+    assert.match(TESTS, /v_total = 60 then/);
+    assert.match(TESTS, /including 20261128160100_member_payment_reads_grants\.sql/);
   });
 });

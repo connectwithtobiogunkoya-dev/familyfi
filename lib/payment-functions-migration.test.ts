@@ -247,13 +247,13 @@ describe("the real-database test file", () => {
   it("runs in one transaction and ends with the report that throws everything away", () => {
     assert.match(TESTS, /^begin;$/m);
     assert.match(TESTS, /raise exception E'TEST REPORT: %/);
-    assert.match(TESTS, /47 expected/);
-    assert.match(TESTS, /v_total = 47 then/);
+    assert.match(TESTS, /60 expected/);
+    assert.match(TESTS, /v_total = 60 then/);
   });
 
-  it("numbers its 47 tests 1 to 47", () => {
+  it("numbers its 60 tests 1 to 60", () => {
     const numbers = [...TESTS.matchAll(/'(\d+)\. [a-z]/g)].map((m) => Number(m[1]));
-    assert.deepEqual([...new Set(numbers)].sort((a, b) => a - b), Array.from({ length: 47 }, (_, i) => i + 1));
+    assert.deepEqual([...new Set(numbers)].sort((a, b) => a - b), Array.from({ length: 60 }, (_, i) => i + 1));
   });
 
   // A block opened with "do $" or closed with "end $;" (one dollar sign)
