@@ -267,13 +267,13 @@ nobody, service_role included, may call them directly.
 
 | Function | Gives back | Refuses (raised, "code: sentence") |
 |---|---|---|
-| `create_payment_intent(p_customer_id, p_amount_kobo, p_reference, p_ceiling_kobo, p_max_per_payment_kobo, p_max_attempts_per_day, p_max_pending)` | `{reference, amount_kobo}` | `bad_request` (including an amount outside 1 kobo to the maximum), `not_member`, `limit_attempts`, `too_many_pending`, `ceiling` |
+| `create_payment_intent(p_customer_id, p_amount_kobo, p_reference, p_ceiling_kobo, p_max_per_payment_kobo, p_max_attempts_per_day, p_max_pending, p_expire_after_hours)` | `{reference, amount_kobo}`. Under the household lock and in the same save, it first turns this household's own pending payments older than `p_expire_after_hours` (the app passes 24) into abandoned, then counts attempts, pending and the ceiling. A row a webhook is settling at that moment is skipped, not waited for. The attempts window stays `interval '24 hours'`. | `bad_request` (including an amount outside 1 kobo to the maximum), `not_member`, `limit_attempts`, `too_many_pending`, `ceiling` |
 | `attach_gateway_payment(p_customer_id, p_reference, p_gateway_payment_id)` | `{status: attached}`, or `unchanged` for the same id again | `bad_request`, `not_found`, `not_pending`, `gateway_id_differs` |
 | `settle_payment(p_event_id, p_event_type, p_reference, p_amount_kobo, p_currency, p_writes_enabled, p_ceiling_kobo)` | `{status: settled \| held \| failed \| ignored \| duplicate \| unknown_reference}` | only `bad_request` (values not in the expected form); a refusal by the ledger throws the whole save away |
 | `release_held_payment(p_reference, p_writes_enabled, p_ceiling_kobo)` | `{status: settled \| held \| not_held \| unknown_reference}` | only `bad_request` |
 | `expire_pending_payments(p_older_than_hours)` | how many became abandoned | only `bad_request` |
 
-The real-database checks are in `supabase/tests/payment_tests.sql` (25
+The real-database checks are in `supabase/tests/payment_tests.sql` (29
 tests, in the style of `ledger_tests.sql`).
 
 ## D. Money that arrived but cannot be booked (the exception state)

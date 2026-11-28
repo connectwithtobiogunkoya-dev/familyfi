@@ -20,9 +20,9 @@
 -- create_payment_intent
 -- ---------------------------------------------------------------------
 
-revoke execute on function public.create_payment_intent(uuid, bigint, text, bigint, bigint, integer, integer)
+revoke execute on function public.create_payment_intent(uuid, bigint, text, bigint, bigint, integer, integer, integer)
   from public, anon, authenticated;
-grant execute on function public.create_payment_intent(uuid, bigint, text, bigint, bigint, integer, integer)
+grant execute on function public.create_payment_intent(uuid, bigint, text, bigint, bigint, integer, integer, integer)
   to service_role;
 
 

@@ -93,7 +93,37 @@ describe("the payment functions migration", () => {
       ["p_max_per_payment_kobo", "bigint"],
       ["p_max_attempts_per_day", "integer"],
       ["p_max_pending", "integer"],
+      ["p_expire_after_hours", "integer"],
     ]);
+  });
+
+  it("create_payment_intent first abandons only this household's stale pending payments, under the lock", () => {
+    const body = bodyOf("create_payment_intent");
+    const expiry = body.match(/update public\.payment_intents p\s+set status = 'abandoned',\s+abandoned_at = now\(\)\s+where p\.id in \(([\s\S]*?)\);/);
+    assert.ok(expiry, "the expiry update");
+    assert.match(expiry[1], /s\.household_id = v_household_id/);
+    assert.match(expiry[1], /s\.status = 'pending'/);
+    assert.match(expiry[1], /s\.created_at < now\(\) - make_interval\(hours => p_expire_after_hours\)/);
+    assert.match(expiry[1], /for update skip locked/);
+    assert.equal([...body.matchAll(/update public\.payment_intents/g)].length, 1, "one update");
+    const lockAt = body.indexOf("pg_advisory_xact_lock(42073");
+    const expiryAt = body.indexOf("set status = 'abandoned'");
+    assert.ok(lockAt !== -1 && expiryAt > lockAt, "after the household lock");
+    assert.ok(expiryAt < body.indexOf("limit_attempts"), "before the attempts count");
+    assert.ok(expiryAt < body.indexOf("too_many_pending"), "before the pending count");
+    assert.ok(expiryAt < body.indexOf("'ceiling: "), "before the ceiling");
+  });
+
+  it("no hours number is written into the SQL for the expiry", () => {
+    for (const name of ["create_payment_intent", "expire_pending_payments"]) {
+      const body = bodyOf(name);
+      assert.ok(!/make_interval\(hours => \d/.test(body), name);
+      // "24 hours" is allowed only as the attempt limit's window and its sentence.
+      const withoutAttemptWindow = body
+        .replace("interval '24 hours'", "")
+        .replace("too many payments in the last 24 hours", "");
+      assert.ok(!/\b(24|25|48)\b/.test(withoutAttemptWindow), `${name}: an hours number`);
+    }
   });
 
   it("create_payment_intent raises the plan's refusals and counts pending payments in the ceiling", () => {
@@ -217,11 +247,29 @@ describe("the real-database test file", () => {
   it("runs in one transaction and ends with the report that throws everything away", () => {
     assert.match(TESTS, /^begin;$/m);
     assert.match(TESTS, /raise exception E'TEST REPORT: %/);
-    assert.match(TESTS, /25 expected/);
+    assert.match(TESTS, /29 expected/);
+    assert.match(TESTS, /v_total = 29 then/);
   });
 
-  it("numbers its 25 tests 1 to 25", () => {
+  it("numbers its 29 tests 1 to 29", () => {
     const numbers = [...TESTS.matchAll(/'(\d+)\. [a-z]/g)].map((m) => Number(m[1]));
-    assert.deepEqual([...new Set(numbers)].sort((a, b) => a - b), Array.from({ length: 25 }, (_, i) => i + 1));
+    assert.deepEqual([...new Set(numbers)].sort((a, b) => a - b), Array.from({ length: 29 }, (_, i) => i + 1));
+  });
+
+  it("passes the expiry hours to every create_payment_intent call", () => {
+    const calls = [...TESTS.matchAll(/create_payment_intent\(([^)]*\))?[^)]*\)/g)].map((m) => m[0]);
+    assert.ok(calls.length >= 15, `${calls.length} calls`);
+    for (const call of calls) assert.ok(/, 24\)$/.test(call.replace(/\s+/g, " ")), call);
+  });
+
+  it("checks the stale-payment expiry inside create_payment_intent", () => {
+    for (const name of [
+      "26. create: a stale pending payment is abandoned first",
+      "27. create: a fresh pending payment still counts",
+      "28. create: another household''s stale payment is untouched",
+      "29. create: the expiry and the new payment are one save",
+    ]) {
+      assert.ok(TESTS.includes(name), name);
+    }
   });
 });

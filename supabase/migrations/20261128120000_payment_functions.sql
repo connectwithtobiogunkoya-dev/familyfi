@@ -186,10 +186,21 @@ $$;
 --   p_max_per_payment_kobo   the most one payment may be
 --   p_max_attempts_per_day   payments one household may start in 24 hours
 --   p_max_pending            payments one household may have waiting
+--   p_expire_after_hours     how old a waiting payment of this household
+--                            must be to be turned into abandoned first
 --
 -- In this order: the values are checked; the household is found from the
--- member's own membership; the household lock is taken; then the limits
--- and the ceiling are checked, and the payment is added as pending.
+-- member's own membership; the household lock is taken; this household's
+-- own pending payments older than p_expire_after_hours become abandoned
+-- (one update, in the same save); then the limits and the ceiling are
+-- checked, and the payment is added as pending. Other households'
+-- payments are never touched. A refusal after the expiry throws the
+-- expiry away too, as it is part of the same save.
+--
+-- A stale payment whose row a webhook is settling at that moment is
+-- skipped (skip locked), not waited for: settle_payment locks the row
+-- before the household, so waiting here would deadlock. That payment is
+-- being settled, so it stops being pending when that save ends.
 --
 -- The ceiling check counts what the wallet and pots hold now, plus every
 -- other pending payment, plus this one, so two open payments cannot
@@ -211,7 +222,8 @@ create function public.create_payment_intent(
   p_ceiling_kobo bigint,
   p_max_per_payment_kobo bigint,
   p_max_attempts_per_day integer,
-  p_max_pending integer
+  p_max_pending integer,
+  p_expire_after_hours integer
 )
 returns jsonb
 language plpgsql
@@ -232,7 +244,8 @@ begin
   if p_ceiling_kobo is null or p_ceiling_kobo < 0
      or p_max_per_payment_kobo is null or p_max_per_payment_kobo < 1
      or p_max_attempts_per_day is null or p_max_attempts_per_day < 0
-     or p_max_pending is null or p_max_pending < 0 then
+     or p_max_pending is null or p_max_pending < 0
+     or p_expire_after_hours is null or p_expire_after_hours < 0 then
     raise exception 'bad_request: A limit is not a whole number in the allowed range.'
       using errcode = 'invalid_parameter_value';
   end if;
@@ -254,6 +267,19 @@ begin
 
   -- One payment change at a time for this household.
   perform pg_advisory_xact_lock(42073, hashtext(v_household_id::text));
+
+  -- This household's own stale waiting payments stop blocking new ones.
+  update public.payment_intents p
+  set status = 'abandoned',
+      abandoned_at = now()
+  where p.id in (
+    select s.id
+    from public.payment_intents s
+    where s.household_id = v_household_id
+      and s.status = 'pending'
+      and s.created_at < now() - make_interval(hours => p_expire_after_hours)
+    for update skip locked
+  );
 
   select count(*) into v_count
   from public.payment_intents p

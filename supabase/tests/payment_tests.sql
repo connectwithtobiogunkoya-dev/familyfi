@@ -22,8 +22,8 @@
 --     the code we expect, the test records "pass"; otherwise "FAIL".
 --   * A test that must WORK does it and checks the outcome.
 --   * Times: everything here happens inside one save, so now() never moves.
---     The one test about old pending payments adds a payment whose
---     creation time is set 25 hours back.
+--     The tests about old pending payments add payments whose creation
+--     time is set 25 hours back.
 --
 -- THE TEST HOUSEHOLDS (made up, never the seed family)
 --   Household A   f1000000-0000-4000-8000-000000000001
@@ -38,7 +38,8 @@
 --
 -- THE LIMITS PASSED IN (the plan's numbers)
 --   ceiling 200,000,000 kobo; most per payment 100,000,000 kobo;
---   20 attempts in 24 hours; 3 pending at once. Some tests pass other
+--   20 attempts in 24 hours; 3 pending at once; waiting payments older
+--   than 24 hours are turned into abandoned first. Some tests pass other
 --   numbers on purpose, to reach a limit quickly; each says so.
 
 begin;
@@ -128,7 +129,7 @@ declare
 begin
   v_result := public.create_payment_intent(
     'f2000000-0000-4000-8000-000000000001', 100000, pg_temp.ref(1),
-    200000000, 100000000, 20, 3);
+    200000000, 100000000, 20, 3, 24);
   select * into v_row from public.payment_intents where reference = pg_temp.ref(1);
   perform pg_temp.record('1. create: a member starts a pending payment for their own household',
     v_result ->> 'reference' = pg_temp.ref(1)
@@ -144,31 +145,31 @@ end $$;
 
 -- Tests 2 to 5: refusals.
 select pg_temp.expect_refusal('2. create: someone with no household is refused (not_member)',
-  $q$select public.create_payment_intent('f2000000-0000-4000-8000-000000000004', 100000, pg_temp.ref(90), 200000000, 100000000, 20, 3)$q$,
+  $q$select public.create_payment_intent('f2000000-0000-4000-8000-000000000004', 100000, pg_temp.ref(90), 200000000, 100000000, 20, 3, 24)$q$,
   'not_member');
 select pg_temp.expect_refusal('3. create: an amount of 0 is refused (bad_request)',
-  $q$select public.create_payment_intent('f2000000-0000-4000-8000-000000000001', 0, pg_temp.ref(91), 200000000, 100000000, 20, 3)$q$,
+  $q$select public.create_payment_intent('f2000000-0000-4000-8000-000000000001', 0, pg_temp.ref(91), 200000000, 100000000, 20, 3, 24)$q$,
   'bad_request');
 select pg_temp.expect_refusal('4. create: an amount over the maximum is refused (bad_request)',
-  $q$select public.create_payment_intent('f2000000-0000-4000-8000-000000000001', 100000001, pg_temp.ref(92), 200000000, 100000000, 20, 3)$q$,
+  $q$select public.create_payment_intent('f2000000-0000-4000-8000-000000000001', 100000001, pg_temp.ref(92), 200000000, 100000000, 20, 3, 24)$q$,
   'bad_request');
 -- A ceiling of 150,000 passed on purpose: 100,000 is already pending, so
 -- 100,000 more would pass it.
 select pg_temp.expect_refusal('5. create: the ceiling counts other pending payments (ceiling)',
-  $q$select public.create_payment_intent('f2000000-0000-4000-8000-000000000001', 100000, pg_temp.ref(93), 150000, 100000000, 20, 3)$q$,
+  $q$select public.create_payment_intent('f2000000-0000-4000-8000-000000000001', 100000, pg_temp.ref(93), 150000, 100000000, 20, 3, 24)$q$,
   'ceiling');
 
 -- Test 6: the attempts limit. One payment was started in 24 hours, and the
 -- limit passed on purpose is 1.
 select pg_temp.expect_refusal('6. create: over the attempts limit is refused (limit_attempts)',
-  $q$select public.create_payment_intent('f2000000-0000-4000-8000-000000000001', 100000, pg_temp.ref(94), 200000000, 100000000, 1, 3)$q$,
+  $q$select public.create_payment_intent('f2000000-0000-4000-8000-000000000001', 100000, pg_temp.ref(94), 200000000, 100000000, 1, 3, 24)$q$,
   'limit_attempts');
 
 -- Payments 2 and 3, so three are pending; then a fourth is refused.
-select public.create_payment_intent('f2000000-0000-4000-8000-000000000001', 100000, pg_temp.ref(2), 200000000, 100000000, 20, 3);
-select public.create_payment_intent('f2000000-0000-4000-8000-000000000001', 100000, pg_temp.ref(3), 200000000, 100000000, 20, 3);
+select public.create_payment_intent('f2000000-0000-4000-8000-000000000001', 100000, pg_temp.ref(2), 200000000, 100000000, 20, 3, 24);
+select public.create_payment_intent('f2000000-0000-4000-8000-000000000001', 100000, pg_temp.ref(3), 200000000, 100000000, 20, 3, 24);
 select pg_temp.expect_refusal('7. create: a fourth pending payment is refused (too_many_pending)',
-  $q$select public.create_payment_intent('f2000000-0000-4000-8000-000000000001', 100000, pg_temp.ref(95), 200000000, 100000000, 20, 3)$q$,
+  $q$select public.create_payment_intent('f2000000-0000-4000-8000-000000000001', 100000, pg_temp.ref(95), 200000000, 100000000, 20, 3, 24)$q$,
   'too_many_pending');
 
 
@@ -313,7 +314,7 @@ declare
   v_still jsonb;
   v_release jsonb;
 begin
-  perform public.create_payment_intent('f2000000-0000-4000-8000-000000000001', 100000, pg_temp.ref(4), 200000000, 100000000, 20, 3);
+  perform public.create_payment_intent('f2000000-0000-4000-8000-000000000001', 100000, pg_temp.ref(4), 200000000, 100000000, 20, 3, 24);
   -- A ceiling of 1 kobo passed on purpose, so the money cannot fit.
   v_result := public.settle_payment(pg_temp.evt(6), 'payment.succeeded', pg_temp.ref(4), 100000, 'NGN', true, 1);
   v_still := public.release_held_payment(pg_temp.ref(4), true, 1);
@@ -349,7 +350,7 @@ declare
   v_failed jsonb;
   v_success jsonb;
 begin
-  perform public.create_payment_intent('f2000000-0000-4000-8000-000000000001', 100000, pg_temp.ref(5), 200000000, 100000000, 20, 3);
+  perform public.create_payment_intent('f2000000-0000-4000-8000-000000000001', 100000, pg_temp.ref(5), 200000000, 100000000, 20, 3, 24);
   v_failed := public.settle_payment(pg_temp.evt(7), 'payment.failed', pg_temp.ref(5), 100000, 'NGN', true, 200000000);
   v_success := public.settle_payment(pg_temp.evt(8), 'payment.succeeded', pg_temp.ref(5), 100000, 'NGN', true, 200000000);
   perform pg_temp.record('19. settle: a failure fails it; a success after it is still taken',
@@ -406,7 +407,7 @@ do $$
 declare
   v_result jsonb;
 begin
-  perform public.create_payment_intent('f2000000-0000-4000-8000-000000000002', 100000, pg_temp.ref(7), 200000000, 100000000, 20, 3);
+  perform public.create_payment_intent('f2000000-0000-4000-8000-000000000002', 100000, pg_temp.ref(7), 200000000, 100000000, 20, 3, 24);
   v_result := public.settle_payment(pg_temp.evt(11), 'payment.succeeded', pg_temp.ref(7), 100000, 'NGN', true, 200000000);
   perform pg_temp.record('23. settle: a partner''s payment is booked with the partner as maker',
     v_result ->> 'status' = 'settled'
@@ -423,6 +424,77 @@ select pg_temp.expect_refusal('24. rules: a succeeded payment cannot go back to 
 select pg_temp.expect_refusal('25. rules: a payment cannot be deleted',
   $q$delete from public.payment_intents where reference = pg_temp.ref(1)$q$,
   'not allowed');
+
+
+-- ---------------------------------------------------------------------
+-- create_payment_intent: this household's stale waiting payments
+-- ---------------------------------------------------------------------
+
+-- A payment of household A's started 25 hours ago, still pending.
+-- Test 26 passes a pending limit of 1 on purpose: without the expiry, the
+-- stale payment would block the new one.
+do $
+declare
+  v_result jsonb;
+begin
+  insert into public.payment_intents (reference, household_id, created_by, amount_kobo, created_at)
+  values (pg_temp.ref(30), 'f1000000-0000-4000-8000-000000000001', 'f2000000-0000-4000-8000-000000000001', 100000, now() - interval '25 hours');
+  v_result := public.create_payment_intent('f2000000-0000-4000-8000-000000000001', 100000, pg_temp.ref(31), 200000000, 100000000, 20, 1, 24);
+  perform pg_temp.record('26. create: a stale pending payment is abandoned first and no longer blocks a new one',
+    v_result ->> 'reference' = pg_temp.ref(31)
+      and (select status = 'abandoned' and abandoned_at is not null from public.payment_intents where reference = pg_temp.ref(30))
+      and (select status from public.payment_intents where reference = pg_temp.ref(31)) = 'pending',
+    v_result::text);
+exception when others then
+  perform pg_temp.record('26. create: a stale pending payment is abandoned first and no longer blocks a new one', false, sqlerrm);
+end $;
+
+-- Payment 31 is pending and fresh; with a pending limit of 1 (on purpose)
+-- another is refused.
+select pg_temp.expect_refusal('27. create: a fresh pending payment still counts (too_many_pending)',
+  $q$select public.create_payment_intent('f2000000-0000-4000-8000-000000000001', 100000, pg_temp.ref(32), 200000000, 100000000, 20, 1, 24)$q$,
+  'too_many_pending');
+
+-- A payment of household B's started 25 hours ago. Household A starts a
+-- payment; B's stays pending.
+do $
+declare
+  v_result jsonb;
+begin
+  insert into public.payment_intents (reference, household_id, created_by, amount_kobo, created_at)
+  values (pg_temp.ref(33), 'f1000000-0000-4000-8000-000000000002', 'f2000000-0000-4000-8000-000000000003', 100000, now() - interval '25 hours');
+  v_result := public.create_payment_intent('f2000000-0000-4000-8000-000000000001', 100000, pg_temp.ref(34), 200000000, 100000000, 20, 3, 24);
+  perform pg_temp.record('28. create: another household''s stale payment is untouched',
+    v_result ->> 'reference' = pg_temp.ref(34)
+      and (select status = 'pending' and abandoned_at is null from public.payment_intents where reference = pg_temp.ref(33)),
+    v_result::text);
+exception when others then
+  perform pg_temp.record('28. create: another household''s stale payment is untouched', false, sqlerrm);
+end $;
+
+-- One save: a stale payment of household A's, then a start that is
+-- refused by the ceiling (1 kobo, on purpose). The refusal throws the
+-- expiry away too, so the stale payment is still pending.
+do $
+declare
+  v_refused text;
+begin
+  insert into public.payment_intents (reference, household_id, created_by, amount_kobo, created_at)
+  values (pg_temp.ref(35), 'f1000000-0000-4000-8000-000000000001', 'f2000000-0000-4000-8000-000000000001', 100000, now() - interval '25 hours');
+  begin
+    perform public.create_payment_intent('f2000000-0000-4000-8000-000000000001', 100000, pg_temp.ref(36), 1, 100000000, 20, 3, 24);
+    v_refused := 'it was allowed';
+  exception when others then
+    v_refused := sqlerrm;
+  end;
+  perform pg_temp.record('29. create: the expiry and the new payment are one save; a refusal undoes both',
+    v_refused like 'ceiling:%'
+      and (select status = 'pending' and abandoned_at is null from public.payment_intents where reference = pg_temp.ref(35))
+      and not exists (select 1 from public.payment_intents where reference = pg_temp.ref(36)),
+    v_refused);
+exception when others then
+  perform pg_temp.record('29. create: the expiry and the new payment are one save; a refusal undoes both', false, sqlerrm);
+end $;
 
 
 -- ---------------------------------------------------------------------
@@ -450,7 +522,7 @@ begin
     into v_report
   from test_results;
 
-  raise exception E'TEST REPORT: % (% passed, % failed, % recorded, 25 expected). Nothing was saved.\n%',
-    case when v_failed = 0 and v_total = 25 then 'ALL PASSED' else 'NOT ALL PASSED' end,
+  raise exception E'TEST REPORT: % (% passed, % failed, % recorded, 29 expected). Nothing was saved.\n%',
+    case when v_failed = 0 and v_total = 29 then 'ALL PASSED' else 'NOT ALL PASSED' end,
     v_passed, v_failed, v_total, v_report;
 end $$;
