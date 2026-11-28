@@ -40,6 +40,19 @@ export const PAYMENT_LIMITS = {
   expireAfterHours: 24,
 } as const;
 
+/**
+ * The webhook's sender limit: refused requests one sender may make in 15
+ * minutes before it is answered 429 (section L). The 15 minutes is written
+ * in the database function; this number is passed in.
+ */
+export const WEBHOOK_LIMITS = {
+  maxRefusedPer15Minutes: 30,
+} as const;
+
+/** Why the webhook refused a request, as payment_webhook_rejections records it. */
+export const REJECTION_REASONS = ["missing_signature", "bad_signature", "outside_window", "malformed"] as const;
+export type RejectionReason = (typeof REJECTION_REASONS)[number];
+
 // ---------------------------------------------------------------------
 // References
 // ---------------------------------------------------------------------

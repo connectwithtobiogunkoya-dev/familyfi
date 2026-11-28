@@ -20,7 +20,7 @@ const stripComments = (text: string) => text.replace(/\/\*[\s\S]*?\*\//g, "").re
 const GATEWAY_FILES = ["lib/gateway/signing-core.ts", "lib/gateway/signing.ts", "lib/gateway/client-core.ts", "lib/gateway/client.ts"];
 const PAYMENT_FILES = ["lib/payments-core.ts", "lib/payments-db-core.ts", "lib/payments.ts"];
 const ALL_NEW = [...GATEWAY_FILES, ...PAYMENT_FILES, "lib/app-base-url.ts"];
-const NEW_TESTS = ["lib/gateway-signing.test.ts", "lib/gateway-client.test.ts", "lib/payments-core.test.ts", "lib/payments-source.test.ts"];
+const NEW_TESTS = ["lib/gateway-signing.test.ts", "lib/gateway-client.test.ts", "lib/payments-core.test.ts", "lib/payments-source.test.ts", "lib/payments-webhook.test.ts"];
 
 // Every .ts and .tsx file under a folder.
 function filesUnder(folder: string): string[] {
@@ -109,7 +109,7 @@ describe("FamilyFi reaches the payment company only through lib/gateway/client.t
     for (const path of outside) {
       for (const target of importsOf(read(path))) {
         if (target.includes("gateway/")) {
-          assert.ok(/(^|\/)gateway\/client\.ts$/.test(target), `${path} imports ${target}`);
+          assert.ok(/(^|\/)gateway\/client(\.ts)?$/.test(target), `${path} imports ${target}`);
         }
       }
     }
@@ -195,10 +195,68 @@ describe("every new file", () => {
     }
   });
 
-  it("no route, page or Add money file was added or changed for this step", () => {
+  it("only the webhook route uses the payment code; no page or Add money file does yet", () => {
     for (const path of filesUnder("app")) {
+      if (path === "app/api/payments/webhook/route.ts") continue;
       const code = read(path);
-      assert.ok(!/payments(-core|-db-core)?\.ts|gateway\//.test(code), path);
+      assert.ok(!/lib\/payments|gateway\//.test(code), path);
     }
+  });
+});
+
+describe("the webhook route (step 6b)", () => {
+  const ROUTE = "app/api/payments/webhook/route.ts";
+  const route = read(ROUTE);
+  const routeCode = stripComments(route);
+  const core = stripComments(read("lib/payments-webhook-core.ts"));
+
+  it("imports only the payment company's door and FamilyFi's payments library", () => {
+    assert.deepEqual(importsOf(route).sort(), ["../../../../lib/gateway/client", "../../../../lib/payments", "../../../../lib/payments-webhook-core"]);
+  });
+
+  it("offers POST only, never cached", () => {
+    assert.deepEqual([...routeCode.matchAll(/export async function ([A-Z]+)\(/g)].map((m) => m[1]), ["POST"]);
+    assert.match(routeCode, /export const dynamic = "force-dynamic";/);
+    assert.match(routeCode, /"Cache-Control": "no-store"/);
+  });
+
+  it("never reads the signing secret or any setting, and logs nothing", () => {
+    for (const code of [routeCode, core]) {
+      assert.ok(!/process\.env|GATEWAY_WEBHOOK_SECRET/.test(code));
+      assert.ok(!/\bconsole\./.test(code));
+    }
+  });
+
+  it("answers only the two fixed bodies, never the outcome or a reason", () => {
+    assert.match(routeCode, /Response\.json\(answer\.body, \{/);
+    assert.match(core, /body: status === 200 \? ANSWER_OK : ANSWER_REFUSED/);
+    assert.ok(!/Response\.json\((?!answer\.body)/.test(routeCode));
+  });
+
+  it("uses nothing from the message but the five checked fields, and takes no household or person from it", () => {
+    assert.match(core, /return \{ eventId: id, eventType: type, reference, amountKobo, currency \};/);
+    assert.match(core, /settled = await deps\.settle\(message\)/);
+    assert.ok(!/household|customer|created_by|person_id|member/i.test(core.replace(/hasExactlyKeys\(parsed, \["id", "type", "created", "data"\]\)/, "")));
+  });
+
+  it("checks in the planned order: limit, body, signature, message, save", () => {
+    const at = (text: string) => {
+      const index = core.indexOf(text, core.indexOf("export async function handleWebhook"));
+      assert.ok(index !== -1, text);
+      return index;
+    };
+    const order = [
+      at("deps.checkSender(hash)"),
+      at("readCappedBody(request.body)"),
+      at("deps.verify("),
+      at("readWebhookMessage(body.text)"),
+      at("deps.settle(message)"),
+    ];
+    assert.deepEqual([...order].sort((a, b) => a - b), order);
+  });
+
+  it("the body cap is counted while reading, never from Content-Length", () => {
+    assert.match(core, /total \+= value\.byteLength;\s+if \(total > maxBytes\) \{/);
+    assert.ok(!/content-length/i.test(core));
   });
 });

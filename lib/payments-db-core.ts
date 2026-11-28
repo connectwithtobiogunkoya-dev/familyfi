@@ -4,6 +4,8 @@
 //   createPaymentIntentCall    create_payment_intent
 //   attachGatewayPaymentCall   attach_gateway_payment
 //   settlePaymentCall          settle_payment
+//   checkWebhookSenderCall     check_webhook_sender
+//   recordWebhookRejectionCall record_webhook_rejection
 //   expirePendingPaymentsCall  expire_pending_payments
 // release_held_payment is not here: the plan keeps the release for the
 // SQL editor only (docs/slice-7-plan.md, decision 3).
@@ -28,13 +30,16 @@ import {
   CREATE_REFUSAL_CODES,
   EVENT_TYPES,
   PAYMENT_LIMITS,
+  REJECTION_REASONS,
   SETTLE_RESULTS,
+  WEBHOOK_LIMITS,
   isOneOf,
   isReference,
   startRefusalFromDatabase,
   type AttachRefusalCode,
   type AttachResult,
   type EventType,
+  type RejectionReason,
   type SettleResult,
   type StartRefusalCode,
 } from "./payments-core.ts";
@@ -223,6 +228,65 @@ export async function settlePaymentCall(args: SettlePaymentArgs, writesEnabled: 
     return { status: "unavailable" };
   }
   return { status: "answered", outcome: word };
+}
+
+// ---------------------------------------------------------------------
+// check_webhook_sender and record_webhook_rejection
+// ---------------------------------------------------------------------
+
+const VISITOR_HASH_FORM = /^[0-9a-f]{64}$/;
+
+/** What the sender limit check gives back. */
+export type SenderCheck = "allowed" | "over_limit" | "unavailable";
+
+/**
+ * Is this sender over the limit? The maximum comes from WEBHOOK_LIMITS.
+ * Any failure, or an answer in the wrong shape, is "unavailable": the
+ * webhook then carries on to the signature check.
+ */
+export async function checkWebhookSenderCall(visitorHash: string, rpc: Rpc): Promise<SenderCheck> {
+  if (typeof visitorHash !== "string" || !VISITOR_HASH_FORM.test(visitorHash)) {
+    return "unavailable";
+  }
+  const answer = await call(rpc, "check_webhook_sender", {
+    p_visitor_hash: visitorHash,
+    p_max_refused: WEBHOOK_LIMITS.maxRefusedPer15Minutes,
+  });
+  if (answer === null || answer.error) {
+    return "unavailable";
+  }
+  const word = field(answer.data, "status");
+  if (word === "allowed" || word === "over_limit") {
+    return word;
+  }
+  return "unavailable";
+}
+
+/** What recording a refusal gives back. */
+export type RejectionRecord = { status: "recorded"; overLimit: boolean } | { status: "unavailable" };
+
+/**
+ * Record one refused request. The maximum comes from WEBHOOK_LIMITS. Any
+ * failure is "unavailable": the webhook still answers the refusal's own
+ * status.
+ */
+export async function recordWebhookRejectionCall(visitorHash: string, reason: RejectionReason, rpc: Rpc): Promise<RejectionRecord> {
+  if (typeof visitorHash !== "string" || !VISITOR_HASH_FORM.test(visitorHash) || !isOneOf(reason, REJECTION_REASONS)) {
+    return { status: "unavailable" };
+  }
+  const answer = await call(rpc, "record_webhook_rejection", {
+    p_visitor_hash: visitorHash,
+    p_reason: reason,
+    p_max_refused: WEBHOOK_LIMITS.maxRefusedPer15Minutes,
+  });
+  if (answer === null || answer.error) {
+    return { status: "unavailable" };
+  }
+  const overLimit = field(answer.data, "over_limit");
+  if (field(answer.data, "status") !== "recorded" || typeof overLimit !== "boolean") {
+    return { status: "unavailable" };
+  }
+  return { status: "recorded", overLimit };
 }
 
 // ---------------------------------------------------------------------

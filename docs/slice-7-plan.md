@@ -392,6 +392,36 @@ database cannot be reached while recording a refusal, the refusal's own
 status is still answered; if it cannot be reached during the limit check,
 the signature check goes ahead.
 
+### As built (step 6b): the webhook route
+
+`app/api/payments/webhook/route.ts` is thin: POST only, `force-dynamic`,
+`Cache-Control: no-store`. It imports only `lib/gateway/client.ts`
+(`verifyWebhook`), `lib/payments.ts` and `lib/payments-webhook-core.ts`,
+where the order of checks lives and is tested:
+
+1. The sender's fingerprint (`webhookSenderFingerprint`, made as sign-in
+   makes it; never the address), then `check_webhook_sender` with 30:
+   `over_limit` answers 429. No answer from the database: carry on.
+2. The body, at most 10,240 bytes, counted while reading (Content-Length
+   is never trusted): too big, or a read that fails, is recorded
+   `malformed` and answered 400.
+3. The signature: missing is `missing_signature`; wrong or in the wrong
+   form is `bad_signature`; too old or too new is `outside_window`; each
+   recorded and answered 401. The secret not set up: 503.
+4. The message, strictly: exactly `id`, `type`, `created` and `data`, and
+   in `data` exactly `reference`, `amount_kobo` and `currency`. Anything
+   else is recorded `malformed` and answered 400. Only the five fields go
+   on (`created` is checked, then dropped).
+5. `settle_payment`: every outcome answers 200; the values refused, 400;
+   no usable answer, 503.
+
+Bodies are only `{"ok":true}` (200) and `{"ok":false}` (everything else).
+A refusal that cannot be recorded still gets its own status. If
+`VISITOR_HASH_KEY` is missing, the fingerprint cannot be made, and the
+webhook answers 503 (fail closed) before anything else. Tests:
+`lib/payments-webhook.test.ts`; source checks in
+`lib/payments-source.test.ts`.
+
 ## G. How the simulated gateway sends the webhook
 
 - When the tester presses Success or Declined, the gateway (a server

@@ -12,9 +12,13 @@ import { createClient } from "@supabase/supabase-js";
 
 import {
   attachGatewayPaymentCall,
+  checkWebhookSenderCall,
   createPaymentIntentCall,
   expirePendingPaymentsCall,
+  recordWebhookRejectionCall,
   settlePaymentCall,
+  type RejectionRecord,
+  type SenderCheck,
   type AttachGatewayPaymentArgs,
   type AttachGatewayPaymentResult,
   type CreatePaymentIntentArgs,
@@ -23,7 +27,10 @@ import {
   type SettlePaymentArgs,
   type SettlePaymentResult,
 } from "./payments-db-core.ts";
+import type { RejectionReason } from "./payments-core.ts";
+import { getVisitorKey } from "./secrets.ts";
 import { writesEnabled } from "./settings.ts";
+import { visitorAddress, visitorFingerprint, type HeaderSource } from "./visitor.ts";
 
 // How long to wait for the database before treating it as no answer.
 const DATABASE_TIMEOUT_MS = 10000;
@@ -65,6 +72,30 @@ export async function attachGatewayPayment(args: AttachGatewayPaymentArgs): Prom
 /** The webhook's one save, with the write switch read here. */
 export async function settlePayment(args: SettlePaymentArgs): Promise<SettlePaymentResult> {
   return settlePaymentCall(args, writesEnabled(), realRpc);
+}
+
+/**
+ * The webhook sender's fingerprint, made exactly as sign-in makes it: the
+ * address from x-forwarded-for, through HMAC-SHA256 with VISITOR_HASH_KEY.
+ * The address itself is never kept or passed on. Null if the key is not
+ * set up.
+ */
+export function webhookSenderFingerprint(headers: HeaderSource): string | null {
+  const key = getVisitorKey();
+  if (key === null) {
+    return null;
+  }
+  return visitorFingerprint(visitorAddress(headers), key);
+}
+
+/** Is this webhook sender over the refusal limit? */
+export async function checkWebhookSender(visitorHash: string): Promise<SenderCheck> {
+  return checkWebhookSenderCall(visitorHash, realRpc);
+}
+
+/** Record one refused webhook request. */
+export async function recordWebhookRejection(visitorHash: string, reason: RejectionReason): Promise<RejectionRecord> {
+  return recordWebhookRejectionCall(visitorHash, reason, realRpc);
 }
 
 /** Turn old waiting payments into abandoned (the return page and reconciliation). */
