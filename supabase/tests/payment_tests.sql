@@ -2,7 +2,7 @@
 --
 -- A self-checking test file, in the same style as ledger_tests.sql. Run it
 -- once in the Supabase SQL editor, after every migration up to and
--- including 20261128120100_payment_functions_grants.sql.
+-- including 20261128130100_payment_reconciliation_grants.sql.
 --
 -- IT LEAVES NO TRACE. Everything below happens inside one database
 -- transaction, and the file ends with a deliberate error that carries the
@@ -498,6 +498,186 @@ end $$;
 
 
 -- ---------------------------------------------------------------------
+-- Reconciliation
+-- ---------------------------------------------------------------------
+-- By now: payment 2 is held (amount_mismatch); payments 33 (household B)
+-- and 35 have been pending for 25 hours; payment 7 was booked cleanly;
+-- payment 1 had a failure after its success; payment 5 succeeded after a
+-- failure; payment 6 succeeded after being abandoned; event 10 named an
+-- unknown reference.
+
+-- How many view rows of one kind name this reference.
+create function pg_temp.exceptions(p_kind text, p_reference text) returns bigint language sql as $$
+  select count(*) from public.reconciliation_exceptions x
+  where x.kind = p_kind and x.reference = p_reference;
+$$;
+
+-- Today on a Lagos clock.
+create function pg_temp.lagos_today() returns date language sql as $$
+  select (now() at time zone 'Africa/Lagos')::date;
+$$;
+
+do $$
+begin
+  perform pg_temp.record('30. reconciliation: a held payment appears as paid_not_booked and amount_mismatch',
+    pg_temp.exceptions('paid_not_booked', pg_temp.ref(2)) = 1
+      and pg_temp.exceptions('amount_mismatch', pg_temp.ref(2)) = 1,
+    null);
+exception when others then
+  perform pg_temp.record('30. reconciliation: a held payment appears as paid_not_booked and amount_mismatch', false, sqlerrm);
+end $$;
+
+do $$
+begin
+  perform pg_temp.record('31. reconciliation: a stale pending payment appears as long_pending; a fresh one does not',
+    pg_temp.exceptions('long_pending', pg_temp.ref(35)) = 1
+      and pg_temp.exceptions('long_pending', pg_temp.ref(33)) = 1
+      and pg_temp.exceptions('long_pending', pg_temp.ref(31)) = 0,
+    null);
+exception when others then
+  perform pg_temp.record('31. reconciliation: a stale pending payment appears as long_pending; a fresh one does not', false, sqlerrm);
+end $$;
+
+do $$
+begin
+  perform pg_temp.record('32. reconciliation: a cleanly booked payment does not appear',
+    not exists (select 1 from public.reconciliation_exceptions x where x.reference = pg_temp.ref(7)),
+    null);
+exception when others then
+  perform pg_temp.record('32. reconciliation: a cleanly booked payment does not appear', false, sqlerrm);
+end $$;
+
+do $$
+declare
+  v_totals jsonb;
+begin
+  v_totals := public.reconciliation_totals(pg_temp.lagos_today());
+  perform pg_temp.record('33. totals: booked payments give difference 0, and the ledger sums to 0',
+    (v_totals ->> 'difference')::bigint = 0
+      and (v_totals ->> 'ledger_sum')::bigint = 0
+      and (v_totals ->> 'payments_succeeded')::bigint >= 600000
+      and (v_totals -> 'by_status' -> 'succeeded' ->> 'count')::bigint >= 6,
+    v_totals::text);
+exception when others then
+  perform pg_temp.record('33. totals: booked payments give difference 0, and the ledger sums to 0', false, sqlerrm);
+end $$;
+
+-- A bank-to-wallet posting with a key that is neither 'pay:' nor 'add-'.
+do $$
+begin
+  perform public.post_transaction_by(
+    'f1000000-0000-4000-8000-000000000001', 'Test posting without a payment', 'test-untraced-1',
+    jsonb_build_array(
+      jsonb_build_object('account_id', 'f3000000-0000-4000-8000-000000000001', 'amount_kobo', -50000),
+      jsonb_build_object('account_id', 'f3000000-0000-4000-8000-000000000002', 'amount_kobo', 50000)),
+    'f2000000-0000-4000-8000-000000000001');
+  perform pg_temp.record('34. reconciliation: a bank-to-wallet posting without a payment appears as untraced_add_money',
+    exists (select 1 from public.reconciliation_exceptions x
+            where x.kind = 'untraced_add_money'
+              and x.household_id = 'f1000000-0000-4000-8000-000000000001'
+              and x.amount_kobo = 50000),
+    null);
+exception when others then
+  perform pg_temp.record('34. reconciliation: a bank-to-wallet posting without a payment appears as untraced_add_money', false, sqlerrm);
+end $$;
+
+-- A legacy Add money posting, keyed 'add-' like lib/moves-core.ts.
+do $$
+declare
+  v_totals jsonb;
+begin
+  perform public.post_transaction_by(
+    'f1000000-0000-4000-8000-000000000001', 'Add money to the wallet', 'add-f4000000-0000-4000-8000-000000000001',
+    jsonb_build_array(
+      jsonb_build_object('account_id', 'f3000000-0000-4000-8000-000000000001', 'amount_kobo', -70000),
+      jsonb_build_object('account_id', 'f3000000-0000-4000-8000-000000000002', 'amount_kobo', 70000)),
+    'f2000000-0000-4000-8000-000000000001');
+  v_totals := public.reconciliation_totals(pg_temp.lagos_today());
+  perform pg_temp.record('35. reconciliation: a legacy add- posting is counted as legacy_add_money, not listed',
+    not exists (select 1 from public.reconciliation_exceptions x
+                where x.household_id = 'f1000000-0000-4000-8000-000000000001'
+                  and x.amount_kobo = 70000)
+      and (v_totals -> 'legacy_add_money' ->> 'count')::bigint >= 1
+      and (v_totals -> 'legacy_add_money' ->> 'kobo')::bigint >= 70000
+      and (v_totals ->> 'difference')::bigint = 0,
+    v_totals::text);
+exception when others then
+  perform pg_temp.record('35. reconciliation: a legacy add- posting is counted as legacy_add_money, not listed', false, sqlerrm);
+end $$;
+
+do $$
+begin
+  perform pg_temp.record('36. reconciliation: the out-of-order cases and the unknown reference appear',
+    pg_temp.exceptions('failure_after_success', pg_temp.ref(1)) = 1
+      and pg_temp.exceptions('success_after_failure', pg_temp.ref(5)) = 1
+      and pg_temp.exceptions('late_success', pg_temp.ref(6)) = 1
+      and pg_temp.exceptions('unknown_reference', pg_temp.ref(999)) = 1,
+    null);
+exception when others then
+  perform pg_temp.record('36. reconciliation: the out-of-order cases and the unknown reference appear', false, sqlerrm);
+end $$;
+
+do $$
+begin
+  perform pg_temp.record('37. reconciliation: no message is left unfinished, and no payment is booked twice',
+    not exists (select 1 from public.reconciliation_exceptions x where x.kind = 'message_not_finished')
+      and not exists (select 1 from public.reconciliation_exceptions x
+                      where x.kind = 'duplicate_booking'
+                        and x.household_id in ('f1000000-0000-4000-8000-000000000001', 'f1000000-0000-4000-8000-000000000002')),
+    null);
+exception when others then
+  perform pg_temp.record('37. reconciliation: no message is left unfinished, and no payment is booked twice', false, sqlerrm);
+end $$;
+
+-- A seed household's opening posting, keyed 'seed-' like seed.sql.
+do $$
+declare
+  v_totals jsonb;
+begin
+  perform public.post_transaction_by(
+    'f1000000-0000-4000-8000-000000000001', 'Test opening posting', 'seed-test-1',
+    jsonb_build_array(
+      jsonb_build_object('account_id', 'f3000000-0000-4000-8000-000000000001', 'amount_kobo', -60000),
+      jsonb_build_object('account_id', 'f3000000-0000-4000-8000-000000000002', 'amount_kobo', 60000)),
+    'f2000000-0000-4000-8000-000000000001');
+  v_totals := public.reconciliation_totals(pg_temp.lagos_today());
+  perform pg_temp.record('38. reconciliation: a seed- posting is counted as legacy_add_money, not listed as untraced_add_money',
+    not exists (select 1 from public.reconciliation_exceptions x
+                where x.kind = 'untraced_add_money'
+                  and x.household_id = 'f1000000-0000-4000-8000-000000000001'
+                  and x.amount_kobo = 60000)
+      and (v_totals -> 'legacy_add_money' ->> 'count')::bigint >= 2
+      and (v_totals -> 'legacy_add_money' ->> 'kobo')::bigint >= 130000
+      and (v_totals ->> 'difference')::bigint = 0,
+    v_totals::text);
+exception when others then
+  perform pg_temp.record('38. reconciliation: a seed- posting is counted as legacy_add_money, not listed as untraced_add_money', false, sqlerrm);
+end $$;
+
+-- Last, because it breaks the day's totals on purpose: a 'pay:' posting
+-- for a payment FamilyFi never made.
+do $$
+declare
+  v_totals jsonb;
+begin
+  perform public.post_transaction_by(
+    'f1000000-0000-4000-8000-000000000001', 'Add money to the wallet', 'pay:' || pg_temp.ref(40),
+    jsonb_build_array(
+      jsonb_build_object('account_id', 'f3000000-0000-4000-8000-000000000001', 'amount_kobo', -80000),
+      jsonb_build_object('account_id', 'f3000000-0000-4000-8000-000000000002', 'amount_kobo', 80000)),
+    'f2000000-0000-4000-8000-000000000001');
+  v_totals := public.reconciliation_totals(pg_temp.lagos_today());
+  perform pg_temp.record('39. reconciliation: a pay: posting with no payment appears as booked_not_paid, and the difference shows it',
+    pg_temp.exceptions('booked_not_paid', pg_temp.ref(40)) = 1
+      and (v_totals ->> 'difference')::bigint = -80000
+      and (v_totals ->> 'ledger_sum')::bigint = 0,
+    v_totals::text);
+exception when others then
+  perform pg_temp.record('39. reconciliation: a pay: posting with no payment appears as booked_not_paid, and the difference shows it', false, sqlerrm);
+end $$;
+
+
+-- ---------------------------------------------------------------------
 -- RESULTS
 -- ---------------------------------------------------------------------
 -- The SQL editor shows only the LAST thing a file does, so the report is
@@ -522,7 +702,7 @@ begin
     into v_report
   from test_results;
 
-  raise exception E'TEST REPORT: % (% passed, % failed, % recorded, 29 expected). Nothing was saved.\n%',
-    case when v_failed = 0 and v_total = 29 then 'ALL PASSED' else 'NOT ALL PASSED' end,
+  raise exception E'TEST REPORT: % (% passed, % failed, % recorded, 39 expected). Nothing was saved.\n%',
+    case when v_failed = 0 and v_total = 39 then 'ALL PASSED' else 'NOT ALL PASSED' end,
     v_passed, v_failed, v_total, v_report;
 end $$;

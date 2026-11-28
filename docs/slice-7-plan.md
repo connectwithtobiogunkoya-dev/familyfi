@@ -458,6 +458,44 @@ A small page (`/app/reconciliation` or similar) is NOT proposed now: the
 report can contain other households' data, so it belongs in the SQL editor
 only, unless a later slice adds an operator role (question P8).
 
+### As built (step 4): reconciliation
+
+Migration `20261128130000_payment_reconciliation.sql` (grants in
+`20261128130100_payment_reconciliation_grants.sql`: taken from public,
+anon, authenticated and, explicitly, service_role, since the app never
+reads them; nothing granted, so only the SQL editor's owner role can use
+them). Both only read, and neither touches a gw_ table.
+
+- **The gateway's own records are compared in a later slice.** Until then,
+  "the gateway says succeeded" means FamilyFi's own record of a signed
+  `payment.succeeded` message in `payment_webhook_events`, and
+  `amount_mismatch` means a payment held for that reason (or a booking
+  whose wallet amount differs from the payment's).
+- `reconciliation_exceptions` columns: `kind`, `reference`,
+  `household_id`, `amount_kobo`, `age`, `note` (a fixed sentence). No
+  names, and not the person who started the payment.
+- Kinds: the ten above, plus `message_not_finished` (a message still at
+  "received"; a safety net that should stay empty). Out-of-order cases:
+  `late_success` is succeeded with `abandoned_at` set,
+  `success_after_failure` is succeeded with `failed_at` set,
+  `failure_after_success` is an ignored `payment.failed` message on a
+  succeeded payment. Held payments appear under `paid_not_booked`; one
+  held for an amount mismatch also appears as `amount_mismatch` (two rows).
+- Legacy postings are keyed `add-` (Add money from before the switch, as
+  `lib/moves-core.ts` makes them, not `add:` as first written above) or
+  `seed-` (the seed household's opening postings, from `seed.sql`). Both
+  are counted in `legacy_add_money`, never listed. `untraced_add_money` is
+  every bank-to-wallet transaction keyed none of `pay:`, `add-` and
+  `seed-`.
+- `reconciliation_totals(p_day date)` gives one jsonb: `day`,
+  `ledger_sum` (must be 0), `booked_from_payments`, `payments_succeeded`,
+  `difference` (must be exactly 0), `by_status` (count and kobo per
+  status, each by its own time column) and `legacy_add_money` (count and
+  kobo). Lagos days: `at time zone 'Africa/Lagos'`.
+- Real-database checks 30 to 39 in `supabase/tests/payment_tests.sql`
+  (39 in all; check 39 stays last, because it breaks the day's totals on
+  purpose).
+
 **In plain words:** reconciliation is the daily check that the gateway's
 list of successful payments and the ledger's list of bookings match one to
 one, with the same amounts, and that the whole ledger still adds up to
