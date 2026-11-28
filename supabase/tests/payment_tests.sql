@@ -433,7 +433,7 @@ select pg_temp.expect_refusal('25. rules: a payment cannot be deleted',
 -- A payment of household A's started 25 hours ago, still pending.
 -- Test 26 passes a pending limit of 1 on purpose: without the expiry, the
 -- stale payment would block the new one.
-do $
+do $$
 declare
   v_result jsonb;
 begin
@@ -447,7 +447,7 @@ begin
     v_result::text);
 exception when others then
   perform pg_temp.record('26. create: a stale pending payment is abandoned first and no longer blocks a new one', false, sqlerrm);
-end $;
+end $$;
 
 -- Payment 31 is pending and fresh; with a pending limit of 1 (on purpose)
 -- another is refused.
@@ -457,7 +457,7 @@ select pg_temp.expect_refusal('27. create: a fresh pending payment still counts 
 
 -- A payment of household B's started 25 hours ago. Household A starts a
 -- payment; B's stays pending.
-do $
+do $$
 declare
   v_result jsonb;
 begin
@@ -470,12 +470,12 @@ begin
     v_result::text);
 exception when others then
   perform pg_temp.record('28. create: another household''s stale payment is untouched', false, sqlerrm);
-end $;
+end $$;
 
 -- One save: a stale payment of household A's, then a start that is
 -- refused by the ceiling (1 kobo, on purpose). The refusal throws the
 -- expiry away too, so the stale payment is still pending.
-do $
+do $$
 declare
   v_refused text;
 begin
@@ -494,7 +494,7 @@ begin
     v_refused);
 exception when others then
   perform pg_temp.record('29. create: the expiry and the new payment are one save; a refusal undoes both', false, sqlerrm);
-end $;
+end $$;
 
 
 -- ---------------------------------------------------------------------

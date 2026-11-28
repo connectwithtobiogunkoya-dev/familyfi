@@ -256,6 +256,16 @@ describe("the real-database test file", () => {
     assert.deepEqual([...new Set(numbers)].sort((a, b) => a - b), Array.from({ length: 29 }, (_, i) => i + 1));
   });
 
+  // A block opened with "do $" or closed with "end $;" (one dollar sign)
+  // makes Postgres reject the whole file. It slipped in once, when a
+  // JavaScript replace turned "$$" into "$".
+  it("every do block opens with do $$ and closes with end $$;", () => {
+    for (const [name, text] of [["payment_tests.sql", TESTS], ["ledger_tests.sql", read("tests/ledger_tests.sql")]]) {
+      assert.ok(!/\bdo \$(?!\$)/.test(text), `${name}: do $ without a second dollar sign`);
+      assert.ok(!/\bend \$(?!\$)/.test(text), `${name}: end $ without a second dollar sign`);
+    }
+  });
+
   it("passes the expiry hours to every create_payment_intent call", () => {
     const calls = [...TESTS.matchAll(/create_payment_intent\(([^)]*\))?[^)]*\)/g)].map((m) => m[0]);
     assert.ok(calls.length >= 15, `${calls.length} calls`);
