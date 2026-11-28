@@ -515,6 +515,44 @@ zero; anything that does not match is listed, never hidden.
   one-line command (given at the step), add it and `APP_BASE_URL` to
   Production, and redeploy. I never see the value.
 
+### As built (step 5): signing and the payments library
+
+Library and tests only: no routes, no pages, Add money unchanged.
+
+- **The payment company's side (`lib/gateway/`)**
+  - `signing-core.ts`: HMAC-SHA256 over `<timestamp>.<raw body>`, the key
+    being the 32 bytes the secret's 64 hex characters stand for; header
+    `t=<unix seconds>,v1=<64 lowercase hex>`; 5 minutes either side;
+    10,240 bytes at most; `timingSafeEqual`. Refusal words:
+    `missing_header`, `bad_header`, `too_large`, `bad_signature`,
+    `too_old`, `too_new`. Imports only `node:crypto`.
+  - `signing.ts` (server-only): the only reader of
+    `GATEWAY_WEBHOOK_SECRET`. Offers `signWebhook` and `verifyWebhook`;
+    a missing or malformed secret gives `not_set_up` (fail closed).
+  - `client-core.ts`: the payment company's own logic, given its store:
+    `createPayment` (checkout token `ct_` plus 26 characters; the address
+    is `APP_BASE_URL/gateway/checkout/<token>`, never the reference) and
+    `getPaymentStatus`. The real store, writing `gw_payments`, comes in
+    step 7.
+  - `client.ts` (server-only): FamilyFi's one door: `createPayment`,
+    `getPaymentStatus` and `verifyWebhook`.
+- **`lib/app-base-url.ts`**: `readAppBaseUrl` accepts `https://<host>` or
+  `http://localhost:<port>` only; anything else reads as missing.
+- **FamilyFi's side**
+  - `payments-core.ts`: `PAYMENT_LIMITS` (the five limits, in one place),
+    `newReference`, `readPaymentAmount` (the existing parser), the result
+    words, and every approved sentence from section K.
+  - `payments-db-core.ts`: checked calls to `create_payment_intent`,
+    `attach_gateway_payment`, `settle_payment` and
+    `expire_pending_payments`, every limit from `PAYMENT_LIMITS`, no
+    household id. `release_held_payment` is left out: it stays in the SQL
+    editor (decision 3).
+  - `payments.ts` (server-only): the real database through supabase-js;
+    reads the write switch itself; gives back result words only.
+- Tests: `lib/gateway-signing.test.ts` (a pinned vector),
+  `lib/gateway-client.test.ts`, `lib/payments-core.test.ts` and
+  `lib/payments-source.test.ts` (the boundaries above).
+
 ## K. Screens and every new visitor sentence (for approval)
 
 All screens: the 480 px column, 52 px tap targets, mobile first, never

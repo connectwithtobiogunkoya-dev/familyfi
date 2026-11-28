@@ -1,0 +1,73 @@
+// FamilyFi's payment database calls: the server-only front door.
+//
+// The rules and answer checks are in lib/payments-db-core.ts; this file
+// plugs in the real database, through the secret key, and so must never
+// reach a visitor's browser. Every limit is passed from PAYMENT_LIMITS
+// (lib/payments-core.ts); the write switch is read here, on the server,
+// never taken from a caller. Each answer is a result word: no raw database
+// error or row ever leaves this file.
+import "server-only";
+
+import { createClient } from "@supabase/supabase-js";
+
+import {
+  attachGatewayPaymentCall,
+  createPaymentIntentCall,
+  expirePendingPaymentsCall,
+  settlePaymentCall,
+  type AttachGatewayPaymentArgs,
+  type AttachGatewayPaymentResult,
+  type CreatePaymentIntentArgs,
+  type CreatePaymentIntentResult,
+  type Rpc,
+  type SettlePaymentArgs,
+  type SettlePaymentResult,
+} from "./payments-db-core.ts";
+import { writesEnabled } from "./settings.ts";
+
+// How long to wait for the database before treating it as no answer.
+const DATABASE_TIMEOUT_MS = 10000;
+
+// Read one setting. If it is missing, say which one by name, never its
+// value. (The error is caught by the core and becomes a result word.)
+function requireSetting(name: "SUPABASE_URL" | "SUPABASE_SECRET_KEY"): string {
+  const value = process.env[name];
+  if (value === undefined || value.trim() === "") {
+    throw new Error(`The server setting ${name} is missing.`);
+  }
+  return value.trim();
+}
+
+// Every payment function can write, so each goes as an ordinary call
+// (POST), never a read-only one.
+const realRpc: Rpc = async (functionName, args) => {
+  const client = createClient(requireSetting("SUPABASE_URL"), requireSetting("SUPABASE_SECRET_KEY"), {
+    // Server code with no Supabase user: no login session is saved,
+    // refreshed or read from a web address.
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  });
+  const { data, error, status } = await client
+    .rpc(functionName, args)
+    .abortSignal(AbortSignal.timeout(DATABASE_TIMEOUT_MS));
+  return { data, error, status };
+};
+
+/** Start a payment for the signed-in person (customerId from their session). */
+export async function createPaymentIntent(args: CreatePaymentIntentArgs): Promise<CreatePaymentIntentResult> {
+  return createPaymentIntentCall(args, realRpc);
+}
+
+/** Record the payment company's own id for one of the person's payments. */
+export async function attachGatewayPayment(args: AttachGatewayPaymentArgs): Promise<AttachGatewayPaymentResult> {
+  return attachGatewayPaymentCall(args, realRpc);
+}
+
+/** The webhook's one save, with the write switch read here. */
+export async function settlePayment(args: SettlePaymentArgs): Promise<SettlePaymentResult> {
+  return settlePaymentCall(args, writesEnabled(), realRpc);
+}
+
+/** Turn old waiting payments into abandoned (the return page and reconciliation). */
+export async function expirePendingPayments(): Promise<number | null> {
+  return expirePendingPaymentsCall(realRpc);
+}
