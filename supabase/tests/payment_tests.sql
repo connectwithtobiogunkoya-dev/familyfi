@@ -1,0 +1,456 @@
+-- FamilyFi: payment tests (Slice 7)
+--
+-- A self-checking test file, in the same style as ledger_tests.sql. Run it
+-- once in the Supabase SQL editor, after every migration up to and
+-- including 20261128120100_payment_functions_grants.sql.
+--
+-- IT LEAVES NO TRACE. Everything below happens inside one database
+-- transaction, and the file ends with a deliberate error that carries the
+-- test report. That error also discards everything the file did: no test
+-- household, no test payment and no test money stays behind.
+--
+-- WHAT THESE TESTS CANNOT CHECK
+--   * Two webhooks for the same payment at the same instant. That needs two
+--     separate database connections working at once. The row lock and the
+--     household lock are NOT proven by this file.
+--   * What anon or authenticated may do. This file runs as the admin.
+--   * Anything about the payment company's gw_ tables: these functions
+--     never touch them.
+--
+-- HOW EACH TEST WORKS
+--   * A test that must be REFUSED tries it. If the database refuses it with
+--     the code we expect, the test records "pass"; otherwise "FAIL".
+--   * A test that must WORK does it and checks the outcome.
+--   * Times: everything here happens inside one save, so now() never moves.
+--     The one test about old pending payments adds a payment whose
+--     creation time is set 25 hours back.
+--
+-- THE TEST HOUSEHOLDS (made up, never the seed family)
+--   Household A   f1000000-0000-4000-8000-000000000001
+--     owner A1    f2000000-0000-4000-8000-000000000001
+--     partner A2  f2000000-0000-4000-8000-000000000002
+--     bank        f3000000-0000-4000-8000-000000000001
+--     wallet      f3000000-0000-4000-8000-000000000002
+--     pot         f3000000-0000-4000-8000-000000000003
+--   Household B   f1000000-0000-4000-8000-000000000002
+--     owner B1    f2000000-0000-4000-8000-000000000003
+--   Nobody        f2000000-0000-4000-8000-000000000004  (no household)
+--
+-- THE LIMITS PASSED IN (the plan's numbers)
+--   ceiling 200,000,000 kobo; most per payment 100,000,000 kobo;
+--   20 attempts in 24 hours; 3 pending at once. Some tests pass other
+--   numbers on purpose, to reach a limit quickly; each says so.
+
+begin;
+
+-- ---------------------------------------------------------------------
+-- SETUP
+-- ---------------------------------------------------------------------
+
+create temporary table test_results (
+  id integer generated always as identity,
+  test_name text not null,
+  result text not null,
+  detail text
+) on commit drop;
+
+-- A reference or event id for test n: the prefix and n, padded with zeros
+-- to 26 characters (zeros and digits are in the Crockford alphabet).
+create function pg_temp.ref(n integer) returns text language sql as $$
+  select 'fp_' || lpad(n::text, 26, '0');
+$$;
+create function pg_temp.evt(n integer) returns text language sql as $$
+  select 'evt_' || lpad(n::text, 26, '0');
+$$;
+
+insert into public.households (id, name) values
+  ('f1000000-0000-4000-8000-000000000001', 'Payment Test Household A'),
+  ('f1000000-0000-4000-8000-000000000002', 'Payment Test Household B');
+
+insert into public.customers (
+  id, full_name, phone, date_of_birth, role, nin, bvn,
+  verification_status, verification_method, verified_at, test_terms_accepted_at
+) values
+  ('f2000000-0000-4000-8000-000000000001', 'Test Owner A',   '00090000001', '1990-01-01', 'wife',    '00090000011', '00090000021', 'verified', 'simulated', now(), now()),
+  ('f2000000-0000-4000-8000-000000000002', 'Test Partner A', '00090000002', '1990-01-01', 'husband', '00090000012', '00090000022', 'verified', 'simulated', now(), now()),
+  ('f2000000-0000-4000-8000-000000000003', 'Test Owner B',   '00090000003', '1990-01-01', 'wife',    '00090000013', '00090000023', 'verified', 'simulated', now(), now()),
+  ('f2000000-0000-4000-8000-000000000004', 'Test Nobody',    '00090000004', '1990-01-01', 'wife',    '00090000014', '00090000024', 'verified', 'simulated', now(), now());
+
+insert into public.household_members (household_id, customer_id, member_role) values
+  ('f1000000-0000-4000-8000-000000000001', 'f2000000-0000-4000-8000-000000000001', 'owner'),
+  ('f1000000-0000-4000-8000-000000000001', 'f2000000-0000-4000-8000-000000000002', 'partner'),
+  ('f1000000-0000-4000-8000-000000000002', 'f2000000-0000-4000-8000-000000000003', 'owner');
+
+insert into public.accounts (id, household_id, name, kind) values
+  ('f3000000-0000-4000-8000-000000000001', 'f1000000-0000-4000-8000-000000000001', 'Test Bank',   'bank_source'),
+  ('f3000000-0000-4000-8000-000000000002', 'f1000000-0000-4000-8000-000000000001', 'Test Wallet', 'wallet'),
+  ('f3000000-0000-4000-8000-000000000003', 'f1000000-0000-4000-8000-000000000001', 'Test Pot',    'pot');
+
+-- The wallet and pots of household A, in kobo.
+create function pg_temp.balance_a() returns bigint language sql as $$
+  select public.payment_household_balance('f1000000-0000-4000-8000-000000000001');
+$$;
+
+-- How many ledger transactions carry this payment's key.
+create function pg_temp.bookings(p_reference text) returns bigint language sql as $$
+  select count(*) from public.transactions t
+  where t.household_id = 'f1000000-0000-4000-8000-000000000001'
+    and t.idempotency_key = 'pay:' || p_reference;
+$$;
+
+-- Records one result.
+create function pg_temp.record(p_name text, p_ok boolean, p_detail text) returns void language sql as $$
+  insert into test_results (test_name, result, detail)
+  values (p_name, case when p_ok then 'pass' else 'FAIL' end, p_detail);
+$$;
+
+-- Runs a statement that must be refused with the given code.
+create function pg_temp.expect_refusal(p_name text, p_sql text, p_code text) returns void language plpgsql as $$
+begin
+  execute p_sql;
+  perform pg_temp.record(p_name, false, 'it was allowed');
+exception
+  when others then
+    perform pg_temp.record(p_name, sqlerrm like p_code || ':%' or sqlerrm like '%' || p_code || '%', sqlerrm);
+end;
+$$;
+
+
+-- ---------------------------------------------------------------------
+-- create_payment_intent
+-- ---------------------------------------------------------------------
+
+-- Test 1: a member starts a payment; it is pending, for their household.
+do $$
+declare
+  v_result jsonb;
+  v_row public.payment_intents;
+begin
+  v_result := public.create_payment_intent(
+    'f2000000-0000-4000-8000-000000000001', 100000, pg_temp.ref(1),
+    200000000, 100000000, 20, 3);
+  select * into v_row from public.payment_intents where reference = pg_temp.ref(1);
+  perform pg_temp.record('1. create: a member starts a pending payment for their own household',
+    v_result ->> 'reference' = pg_temp.ref(1)
+      and (v_result ->> 'amount_kobo')::bigint = 100000
+      and v_row.status = 'pending'
+      and v_row.household_id = 'f1000000-0000-4000-8000-000000000001'
+      and v_row.created_by = 'f2000000-0000-4000-8000-000000000001'
+      and v_row.currency = 'NGN',
+    v_result::text);
+exception when others then
+  perform pg_temp.record('1. create: a member starts a pending payment for their own household', false, sqlerrm);
+end $$;
+
+-- Tests 2 to 5: refusals.
+select pg_temp.expect_refusal('2. create: someone with no household is refused (not_member)',
+  $q$select public.create_payment_intent('f2000000-0000-4000-8000-000000000004', 100000, pg_temp.ref(90), 200000000, 100000000, 20, 3)$q$,
+  'not_member');
+select pg_temp.expect_refusal('3. create: an amount of 0 is refused (bad_request)',
+  $q$select public.create_payment_intent('f2000000-0000-4000-8000-000000000001', 0, pg_temp.ref(91), 200000000, 100000000, 20, 3)$q$,
+  'bad_request');
+select pg_temp.expect_refusal('4. create: an amount over the maximum is refused (bad_request)',
+  $q$select public.create_payment_intent('f2000000-0000-4000-8000-000000000001', 100000001, pg_temp.ref(92), 200000000, 100000000, 20, 3)$q$,
+  'bad_request');
+-- A ceiling of 150,000 passed on purpose: 100,000 is already pending, so
+-- 100,000 more would pass it.
+select pg_temp.expect_refusal('5. create: the ceiling counts other pending payments (ceiling)',
+  $q$select public.create_payment_intent('f2000000-0000-4000-8000-000000000001', 100000, pg_temp.ref(93), 150000, 100000000, 20, 3)$q$,
+  'ceiling');
+
+-- Test 6: the attempts limit. One payment was started in 24 hours, and the
+-- limit passed on purpose is 1.
+select pg_temp.expect_refusal('6. create: over the attempts limit is refused (limit_attempts)',
+  $q$select public.create_payment_intent('f2000000-0000-4000-8000-000000000001', 100000, pg_temp.ref(94), 200000000, 100000000, 1, 3)$q$,
+  'limit_attempts');
+
+-- Payments 2 and 3, so three are pending; then a fourth is refused.
+select public.create_payment_intent('f2000000-0000-4000-8000-000000000001', 100000, pg_temp.ref(2), 200000000, 100000000, 20, 3);
+select public.create_payment_intent('f2000000-0000-4000-8000-000000000001', 100000, pg_temp.ref(3), 200000000, 100000000, 20, 3);
+select pg_temp.expect_refusal('7. create: a fourth pending payment is refused (too_many_pending)',
+  $q$select public.create_payment_intent('f2000000-0000-4000-8000-000000000001', 100000, pg_temp.ref(95), 200000000, 100000000, 20, 3)$q$,
+  'too_many_pending');
+
+
+-- ---------------------------------------------------------------------
+-- attach_gateway_payment
+-- ---------------------------------------------------------------------
+
+do $$
+declare
+  v_first jsonb;
+  v_again jsonb;
+begin
+  v_first := public.attach_gateway_payment('f2000000-0000-4000-8000-000000000001', pg_temp.ref(1), 'gw-test-1');
+  v_again := public.attach_gateway_payment('f2000000-0000-4000-8000-000000000001', pg_temp.ref(1), 'gw-test-1');
+  perform pg_temp.record('8. attach: the id is recorded once; the same id again is unchanged',
+    v_first ->> 'status' = 'attached' and v_again ->> 'status' = 'unchanged'
+      and (select gateway_payment_id from public.payment_intents where reference = pg_temp.ref(1)) = 'gw-test-1',
+    v_first::text || ' ' || v_again::text);
+exception when others then
+  perform pg_temp.record('8. attach: the id is recorded once; the same id again is unchanged', false, sqlerrm);
+end $$;
+
+select pg_temp.expect_refusal('9. attach: a different id is refused (gateway_id_differs)',
+  $q$select public.attach_gateway_payment('f2000000-0000-4000-8000-000000000001', pg_temp.ref(1), 'gw-test-other')$q$,
+  'gateway_id_differs');
+select pg_temp.expect_refusal('10. attach: another household''s member cannot touch it (not_found)',
+  $q$select public.attach_gateway_payment('f2000000-0000-4000-8000-000000000003', pg_temp.ref(2), 'gw-test-2')$q$,
+  'not_found');
+
+
+-- ---------------------------------------------------------------------
+-- settle_payment: a success, and repeats
+-- ---------------------------------------------------------------------
+
+do $$
+declare
+  v_before bigint := pg_temp.balance_a();
+  v_result jsonb;
+  v_row public.payment_intents;
+  v_tx public.transactions;
+begin
+  v_result := public.settle_payment(pg_temp.evt(1), 'payment.succeeded', pg_temp.ref(1), 100000, 'NGN', true, 200000000);
+  select * into v_row from public.payment_intents where reference = pg_temp.ref(1);
+  select * into v_tx from public.transactions where id = v_row.transaction_id;
+  perform pg_temp.record('11. settle: a success books bank to wallet once, by the starter, keyed pay:<reference>',
+    v_result ->> 'status' = 'settled'
+      and v_row.status = 'succeeded'
+      and v_tx.idempotency_key = 'pay:' || pg_temp.ref(1)
+      and v_tx.created_by = 'f2000000-0000-4000-8000-000000000001'
+      and v_tx.description = 'Add money to the wallet'
+      and pg_temp.balance_a() = v_before + 100000
+      and pg_temp.bookings(pg_temp.ref(1)) = 1
+      and (select outcome from public.payment_webhook_events where event_id = pg_temp.evt(1)) = 'settled',
+    v_result::text);
+exception when others then
+  perform pg_temp.record('11. settle: a success books bank to wallet once, by the starter, keyed pay:<reference>', false, sqlerrm);
+end $$;
+
+do $$
+declare
+  v_result jsonb;
+begin
+  v_result := public.settle_payment(pg_temp.evt(1), 'payment.succeeded', pg_temp.ref(1), 100000, 'NGN', true, 200000000);
+  perform pg_temp.record('12. settle: the same event again is a duplicate and changes nothing',
+    v_result ->> 'status' = 'duplicate' and pg_temp.bookings(pg_temp.ref(1)) = 1,
+    v_result::text);
+exception when others then
+  perform pg_temp.record('12. settle: the same event again is a duplicate and changes nothing', false, sqlerrm);
+end $$;
+
+do $$
+declare
+  v_result jsonb;
+begin
+  v_result := public.settle_payment(pg_temp.evt(2), 'payment.succeeded', pg_temp.ref(1), 100000, 'NGN', true, 200000000);
+  perform pg_temp.record('13. settle: a second success under a new id is ignored; still one booking',
+    v_result ->> 'status' = 'ignored' and pg_temp.bookings(pg_temp.ref(1)) = 1,
+    v_result::text);
+exception when others then
+  perform pg_temp.record('13. settle: a second success under a new id is ignored; still one booking', false, sqlerrm);
+end $$;
+
+do $$
+declare
+  v_result jsonb;
+begin
+  v_result := public.settle_payment(pg_temp.evt(3), 'payment.failed', pg_temp.ref(1), 100000, 'NGN', true, 200000000);
+  perform pg_temp.record('14. settle: a failure after a success is ignored; the booking stays',
+    v_result ->> 'status' = 'ignored'
+      and (select status from public.payment_intents where reference = pg_temp.ref(1)) = 'succeeded'
+      and pg_temp.bookings(pg_temp.ref(1)) = 1,
+    v_result::text);
+exception when others then
+  perform pg_temp.record('14. settle: a failure after a success is ignored; the booking stays', false, sqlerrm);
+end $$;
+
+
+-- ---------------------------------------------------------------------
+-- settle_payment: held payments, and release
+-- ---------------------------------------------------------------------
+
+do $$
+declare
+  v_result jsonb;
+  v_release jsonb;
+begin
+  v_result := public.settle_payment(pg_temp.evt(4), 'payment.succeeded', pg_temp.ref(2), 99999, 'NGN', true, 200000000);
+  v_release := public.release_held_payment(pg_temp.ref(2), true, 200000000);
+  perform pg_temp.record('15. settle: a different amount is held (amount_mismatch) and release leaves it held',
+    v_result ->> 'status' = 'held'
+      and v_release ->> 'status' = 'held'
+      and (select status || '/' || held_reason from public.payment_intents where reference = pg_temp.ref(2)) = 'held/amount_mismatch'
+      and pg_temp.bookings(pg_temp.ref(2)) = 0,
+    v_result::text || ' ' || v_release::text);
+exception when others then
+  perform pg_temp.record('15. settle: a different amount is held (amount_mismatch) and release leaves it held', false, sqlerrm);
+end $$;
+
+do $$
+declare
+  v_result jsonb;
+  v_before bigint;
+  v_release jsonb;
+begin
+  v_result := public.settle_payment(pg_temp.evt(5), 'payment.succeeded', pg_temp.ref(3), 100000, 'NGN', false, 200000000);
+  v_before := pg_temp.balance_a();
+  v_release := public.release_held_payment(pg_temp.ref(3), true, 200000000);
+  perform pg_temp.record('16. settle: writes off holds it (writes_off); release with writes on books it once',
+    v_result ->> 'status' = 'held'
+      and v_release ->> 'status' = 'settled'
+      and (select status from public.payment_intents where reference = pg_temp.ref(3)) = 'succeeded'
+      and pg_temp.balance_a() = v_before + 100000
+      and pg_temp.bookings(pg_temp.ref(3)) = 1,
+    v_result::text || ' ' || v_release::text);
+exception when others then
+  perform pg_temp.record('16. settle: writes off holds it (writes_off); release with writes on books it once', false, sqlerrm);
+end $$;
+
+do $$
+declare
+  v_result jsonb;
+  v_still jsonb;
+  v_release jsonb;
+begin
+  perform public.create_payment_intent('f2000000-0000-4000-8000-000000000001', 100000, pg_temp.ref(4), 200000000, 100000000, 20, 3);
+  -- A ceiling of 1 kobo passed on purpose, so the money cannot fit.
+  v_result := public.settle_payment(pg_temp.evt(6), 'payment.succeeded', pg_temp.ref(4), 100000, 'NGN', true, 1);
+  v_still := public.release_held_payment(pg_temp.ref(4), true, 1);
+  v_release := public.release_held_payment(pg_temp.ref(4), true, 200000000);
+  perform pg_temp.record('17. settle: over the ceiling holds it (ceiling); release when it fits books it',
+    v_result ->> 'status' = 'held'
+      and v_still ->> 'status' = 'held'
+      and v_release ->> 'status' = 'settled'
+      and pg_temp.bookings(pg_temp.ref(4)) = 1,
+    v_result::text || ' ' || v_still::text || ' ' || v_release::text);
+exception when others then
+  perform pg_temp.record('17. settle: over the ceiling holds it (ceiling); release when it fits books it', false, sqlerrm);
+end $$;
+
+do $$
+declare
+  v_result jsonb;
+begin
+  v_result := public.release_held_payment(pg_temp.ref(1), true, 200000000);
+  perform pg_temp.record('18. release: a payment that is not held gives not_held',
+    v_result ->> 'status' = 'not_held', v_result::text);
+exception when others then
+  perform pg_temp.record('18. release: a payment that is not held gives not_held', false, sqlerrm);
+end $$;
+
+
+-- ---------------------------------------------------------------------
+-- settle_payment: failures, late successes, unknown payments
+-- ---------------------------------------------------------------------
+
+do $$
+declare
+  v_failed jsonb;
+  v_success jsonb;
+begin
+  perform public.create_payment_intent('f2000000-0000-4000-8000-000000000001', 100000, pg_temp.ref(5), 200000000, 100000000, 20, 3);
+  v_failed := public.settle_payment(pg_temp.evt(7), 'payment.failed', pg_temp.ref(5), 100000, 'NGN', true, 200000000);
+  v_success := public.settle_payment(pg_temp.evt(8), 'payment.succeeded', pg_temp.ref(5), 100000, 'NGN', true, 200000000);
+  perform pg_temp.record('19. settle: a failure fails it; a success after it is still taken',
+    v_failed ->> 'status' = 'failed'
+      and v_success ->> 'status' = 'settled'
+      and pg_temp.bookings(pg_temp.ref(5)) = 1,
+    v_failed::text || ' ' || v_success::text);
+exception when others then
+  perform pg_temp.record('19. settle: a failure fails it; a success after it is still taken', false, sqlerrm);
+end $$;
+
+do $$
+declare
+  v_expired integer;
+  v_success jsonb;
+begin
+  -- A payment started 25 hours ago, set directly so its time is in the past.
+  insert into public.payment_intents (reference, household_id, created_by, amount_kobo, created_at)
+  values (pg_temp.ref(6), 'f1000000-0000-4000-8000-000000000001', 'f2000000-0000-4000-8000-000000000001', 100000, now() - interval '25 hours');
+  v_expired := public.expire_pending_payments(24);
+  v_success := public.settle_payment(pg_temp.evt(9), 'payment.succeeded', pg_temp.ref(6), 100000, 'NGN', true, 200000000);
+  perform pg_temp.record('20. expire: an old pending payment becomes abandoned; a late success is still taken',
+    v_expired >= 1
+      and v_success ->> 'status' = 'settled'
+      and (select abandoned_at is not null and status = 'succeeded' from public.payment_intents where reference = pg_temp.ref(6)),
+    v_expired::text || ' ' || v_success::text);
+exception when others then
+  perform pg_temp.record('20. expire: an old pending payment becomes abandoned; a late success is still taken', false, sqlerrm);
+end $$;
+
+do $$
+declare
+  v_result jsonb;
+begin
+  v_result := public.settle_payment(pg_temp.evt(10), 'payment.succeeded', pg_temp.ref(999), 100000, 'NGN', true, 200000000);
+  perform pg_temp.record('21. settle: an unknown reference is recorded as such and changes nothing else',
+    v_result ->> 'status' = 'unknown_reference'
+      and (select outcome = 'unknown_reference' and payment_id is null from public.payment_webhook_events where event_id = pg_temp.evt(10)),
+    v_result::text);
+exception when others then
+  perform pg_temp.record('21. settle: an unknown reference is recorded as such and changes nothing else', false, sqlerrm);
+end $$;
+
+select pg_temp.expect_refusal('22. settle: an event id not in the expected form is refused (bad_request)',
+  $q$select public.settle_payment('evt_x', 'payment.succeeded', pg_temp.ref(1), 100000, 'NGN', true, 200000000)$q$,
+  'bad_request');
+
+
+-- ---------------------------------------------------------------------
+-- The partner, and the table rules
+-- ---------------------------------------------------------------------
+
+do $$
+declare
+  v_result jsonb;
+begin
+  perform public.create_payment_intent('f2000000-0000-4000-8000-000000000002', 100000, pg_temp.ref(7), 200000000, 100000000, 20, 3);
+  v_result := public.settle_payment(pg_temp.evt(11), 'payment.succeeded', pg_temp.ref(7), 100000, 'NGN', true, 200000000);
+  perform pg_temp.record('23. settle: a partner''s payment is booked with the partner as maker',
+    v_result ->> 'status' = 'settled'
+      and (select t.created_by from public.transactions t
+           where t.idempotency_key = 'pay:' || pg_temp.ref(7)) = 'f2000000-0000-4000-8000-000000000002',
+    v_result::text);
+exception when others then
+  perform pg_temp.record('23. settle: a partner''s payment is booked with the partner as maker', false, sqlerrm);
+end $$;
+
+select pg_temp.expect_refusal('24. rules: a succeeded payment cannot go back to pending',
+  $q$update public.payment_intents set status = 'pending', succeeded_at = null, transaction_id = null where reference = pg_temp.ref(1)$q$,
+  'cannot move');
+select pg_temp.expect_refusal('25. rules: a payment cannot be deleted',
+  $q$delete from public.payment_intents where reference = pg_temp.ref(1)$q$,
+  'not allowed');
+
+
+-- ---------------------------------------------------------------------
+-- RESULTS
+-- ---------------------------------------------------------------------
+-- The SQL editor shows only the LAST thing a file does, so the report is
+-- delivered as a deliberate error message. The error also throws the whole
+-- save away: no trace is left. Read the red message as the report.
+do $$
+declare
+  v_report text;
+  v_passed bigint;
+  v_failed bigint;
+  v_total bigint;
+begin
+  select count(*) filter (where result = 'pass'),
+         count(*) filter (where result <> 'pass'),
+         count(*)
+    into v_passed, v_failed, v_total
+  from test_results;
+
+  select string_agg(format('[%s] %s%s', result, test_name,
+                           case when result = 'pass' then '' else ' -> ' || coalesce(detail, '') end),
+                    E'\n' order by id)
+    into v_report
+  from test_results;
+
+  raise exception E'TEST REPORT: % (% passed, % failed, % recorded, 25 expected). Nothing was saved.\n%',
+    case when v_failed = 0 and v_total = 25 then 'ALL PASSED' else 'NOT ALL PASSED' end,
+    v_passed, v_failed, v_total, v_report;
+end $$;

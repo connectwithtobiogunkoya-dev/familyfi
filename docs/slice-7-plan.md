@@ -256,6 +256,26 @@ books the money and marks the payment paid in the same save, or parks it
 safely; the payment reference is also the ledger's idempotency key, so a
 payment can never be booked twice.
 
+### As built (step 3): the five functions
+
+Migration `20261128120000_payment_functions.sql` (grants in
+`20261128120100_payment_functions_grants.sql`, service_role only). None
+takes a household id; none touches a gw_ table; every limit is a number
+argument. Two private helpers, `payment_household_balance` and
+`payment_book_or_hold`, hold the booking rules for settle and release;
+nobody, service_role included, may call them directly.
+
+| Function | Gives back | Refuses (raised, "code: sentence") |
+|---|---|---|
+| `create_payment_intent(p_customer_id, p_amount_kobo, p_reference, p_ceiling_kobo, p_max_per_payment_kobo, p_max_attempts_per_day, p_max_pending)` | `{reference, amount_kobo}` | `bad_request` (including an amount outside 1 kobo to the maximum), `not_member`, `limit_attempts`, `too_many_pending`, `ceiling` |
+| `attach_gateway_payment(p_customer_id, p_reference, p_gateway_payment_id)` | `{status: attached}`, or `unchanged` for the same id again | `bad_request`, `not_found`, `not_pending`, `gateway_id_differs` |
+| `settle_payment(p_event_id, p_event_type, p_reference, p_amount_kobo, p_currency, p_writes_enabled, p_ceiling_kobo)` | `{status: settled \| held \| failed \| ignored \| duplicate \| unknown_reference}` | only `bad_request` (values not in the expected form); a refusal by the ledger throws the whole save away |
+| `release_held_payment(p_reference, p_writes_enabled, p_ceiling_kobo)` | `{status: settled \| held \| not_held \| unknown_reference}` | only `bad_request` |
+| `expire_pending_payments(p_older_than_hours)` | how many became abandoned | only `bad_request` |
+
+The real-database checks are in `supabase/tests/payment_tests.sql` (25
+tests, in the style of `ledger_tests.sql`).
+
 ## D. Money that arrived but cannot be booked (the exception state)
 
 Real banks never lose money that has arrived. When a genuine success
