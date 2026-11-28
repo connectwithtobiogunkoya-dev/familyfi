@@ -442,9 +442,9 @@ webhook answers 503 (fail closed) before anything else. Tests:
   payments, section I).
 - For showing how it behaves, the gateway's finished page always offers "Send the
   message again", which sends the SAME event (same id) again: the way to
-  show a duplicate delivery being refused. A delayed delivery is shown by
-  choosing Success with "send later" (question P7), then pressing the
-  button.
+  show a duplicate delivery being refused. A delayed delivery is shown
+  only through this button (decision 7): there is no other choice on the
+  page.
 - On Vercel, a server action calling the same deployment over HTTPS
   works for production. Preview deployments behind Vercel's login would
   block it; this slice uses production and localhost only.
@@ -453,6 +453,44 @@ webhook answers 503 (fail closed) before anything else. Tests:
 to FamilyFi's webhook, records every delivery attempt, and can send the
 same message again on demand, which is how a duplicate is shown being
 ignored.
+
+### As built (step 7a): the payment company's six functions
+
+Migrations `20261128150000_gateway_functions.sql` and
+`20261128150100_gateway_functions_grants.sql`. Each function is security
+definer with an empty search_path, checks its own values first (refusing
+with `bad_request`), and reads or writes only the gw_ tables. Only
+service_role may run them. No advisory lock is used.
+
+- `gw_create_payment(token, reference, amount, currency)`: `created` with
+  the payment company's id, or `duplicate_reference` (nothing new).
+- `gw_get_checkout(token)`: `not_found`, or `found` with the status, the
+  amount and `expired` (now past the stored `expires_at`). The merchant's
+  reference is given only once the payment is no longer pending; the page
+  uses it only to build the "Return to FamilyFi" link. An expired checkout
+  that is still pending has no reference, so its link goes to
+  `/app/add-money`.
+- `gw_get_payment(id)`: the merchant's own lookup, so it always gives the
+  reference.
+- `gw_complete_payment(token, outcome, event id)`: locks the payment's row
+  (`for update`); `not_found`; `already_completed` with the first outcome
+  and the reference; `expired` for a success or decline after 30 minutes
+  (closing is still allowed); otherwise `completed`. For a success or a
+  decline the one message is stored in the same save, built in SQL as
+  compact text in section F's key order, with `created` as now in whole
+  Unix seconds. Closing takes no message id and stores no message.
+- `gw_get_event(token)`: `not_found`, `no_event`, or `found` with the id,
+  the stored text and `sends` (attempts so far).
+- `gw_record_delivery(event id, status)`: null is `no_answer`, 2xx is
+  `delivered`, anything else `http_error`; the status must be null or 100
+  to 599. It gives back the new `sends`. The limit of 10 sends is the
+  page's (step 7b); this function does not refuse an 11th.
+
+Real-database tests: `supabase/tests/gateway_tests.sql`, 43 expected, run
+by Tobi on a copy. Two presses at the same instant cannot be proved there
+(one connection). Source checks: `lib/gateway-functions-migration.test.ts`,
+including one that fills in the SQL message template and gives it to the
+webhook's own reader.
 
 ## H. The return page
 
