@@ -365,6 +365,33 @@ the exact bytes checks out within five minutes; after that it uses the
 message only to say which payment and what happened, and takes the
 amount, household and person from FamilyFi's own record.
 
+### As built (step 6a): the sender limit's two functions
+
+Migration `20261128140000_webhook_rejection_functions.sql` (grants in
+`20261128140100_webhook_rejection_functions_grants.sql`: service_role
+only). Both are security definer with an empty search path, and touch no
+gw_ table. The 15 minutes is written in; the maximum (30) is passed in.
+
+| Function | Gives back | Refuses |
+|---|---|---|
+| `check_webhook_sender(p_visitor_hash, p_max_refused)` | `{status: allowed \| over_limit}`; read only; at or above the maximum in the last 15 minutes is `over_limit` | `bad_request` |
+| `record_webhook_rejection(p_visitor_hash, p_reason, p_max_refused)` | `{status: recorded, over_limit: true \| false}`, counting this refusal | `bad_request` (fingerprint, reason or maximum) |
+
+`record_webhook_rejection` takes lock 42074 per sender (42071, 4207100,
+42072 and 42073 are already used), clears refusals older than 7 days (as
+`auth_attempts` are), records the row, then counts. Real-database checks
+40 to 47 in `supabase/tests/payment_tests.sql` (47 in all; they come after
+check 39 because they never read the day's totals).
+
+Decided for step 6b: the limit check comes first, then the 10 KB body
+read, then the signature. A missing, wrong, too old, too new or wrongly
+formed signature answers 401; an oversized body answers 400 (recorded as
+`malformed`); a wrongly shaped message after a good signature answers 400
+and is recorded. Bodies are `{"ok":true}` and `{"ok":false}` only. If the
+database cannot be reached while recording a refusal, the refusal's own
+status is still answered; if it cannot be reached during the limit check,
+the signature check goes ahead.
+
 ## G. How the simulated gateway sends the webhook
 
 - When the tester presses Success or Declined, the gateway (a server

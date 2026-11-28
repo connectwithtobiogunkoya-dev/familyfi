@@ -2,7 +2,7 @@
 --
 -- A self-checking test file, in the same style as ledger_tests.sql. Run it
 -- once in the Supabase SQL editor, after every migration up to and
--- including 20261128130100_payment_reconciliation_grants.sql.
+-- including 20261128140100_webhook_rejection_functions_grants.sql.
 --
 -- IT LEAVES NO TRACE. Everything below happens inside one database
 -- transaction, and the file ends with a deliberate error that carries the
@@ -678,6 +678,121 @@ end $$;
 
 
 -- ---------------------------------------------------------------------
+-- Refused webhook requests (the sender limit)
+-- ---------------------------------------------------------------------
+-- These come after check 39 because they never read the day's totals.
+-- Made-up sender fingerprints, 64 lowercase hex characters each. A limit
+-- of 3 is passed on purpose, to reach it quickly (the plan's is 30).
+
+create function pg_temp.sender(n integer) returns text language sql as $$
+  select lpad(to_hex(n), 64, 'e');
+$$;
+
+do $$
+declare
+  v_result jsonb;
+begin
+  v_result := public.check_webhook_sender(pg_temp.sender(1), 3);
+  perform pg_temp.record('40. sender limit: a sender with no refusals is allowed',
+    v_result ->> 'status' = 'allowed', v_result::text);
+exception when others then
+  perform pg_temp.record('40. sender limit: a sender with no refusals is allowed', false, sqlerrm);
+end $$;
+
+do $$
+declare
+  v_first jsonb;
+  v_second jsonb;
+  v_third jsonb;
+  v_under jsonb;
+begin
+  v_first := public.record_webhook_rejection(pg_temp.sender(1), 'bad_signature', 3);
+  v_second := public.record_webhook_rejection(pg_temp.sender(1), 'malformed', 3);
+  v_under := public.check_webhook_sender(pg_temp.sender(1), 3);
+  v_third := public.record_webhook_rejection(pg_temp.sender(1), 'outside_window', 3);
+  perform pg_temp.record('41. sender limit: recording counts, and says over_limit once the sender reaches the limit',
+    v_first ->> 'status' = 'recorded' and (v_first ->> 'over_limit')::boolean = false
+      and (v_second ->> 'over_limit')::boolean = false
+      and v_under ->> 'status' = 'allowed'
+      and (v_third ->> 'over_limit')::boolean = true
+      and (select count(*) from public.payment_webhook_rejections where visitor_hash = pg_temp.sender(1)) = 3,
+    v_first::text || ' ' || v_second::text || ' ' || v_under::text || ' ' || v_third::text);
+exception when others then
+  perform pg_temp.record('41. sender limit: recording counts, and says over_limit once the sender reaches the limit', false, sqlerrm);
+end $$;
+
+do $$
+declare
+  v_result jsonb;
+begin
+  v_result := public.check_webhook_sender(pg_temp.sender(1), 3);
+  perform pg_temp.record('42. sender limit: a sender at the limit is over_limit',
+    v_result ->> 'status' = 'over_limit', v_result::text);
+exception when others then
+  perform pg_temp.record('42. sender limit: a sender at the limit is over_limit', false, sqlerrm);
+end $$;
+
+do $$
+declare
+  v_check jsonb;
+  v_record jsonb;
+begin
+  v_check := public.check_webhook_sender(pg_temp.sender(2), 3);
+  v_record := public.record_webhook_rejection(pg_temp.sender(2), 'missing_signature', 3);
+  perform pg_temp.record('43. sender limit: another sender is unaffected',
+    v_check ->> 'status' = 'allowed' and (v_record ->> 'over_limit')::boolean = false,
+    v_check::text || ' ' || v_record::text);
+exception when others then
+  perform pg_temp.record('43. sender limit: another sender is unaffected', false, sqlerrm);
+end $$;
+
+select pg_temp.expect_refusal('44. sender limit: a fingerprint not in the expected form is refused (bad_request)',
+  $q$select public.check_webhook_sender(upper(pg_temp.sender(3)), 3)$q$,
+  'bad_request');
+select pg_temp.expect_refusal('45. sender limit: a reason not on the list is refused (bad_request)',
+  $q$select public.record_webhook_rejection(pg_temp.sender(3), 'too_old', 3)$q$,
+  'bad_request');
+
+-- Three refusals from 16 minutes ago, set directly so their time is in the
+-- past.
+do $$
+declare
+  v_check jsonb;
+  v_record jsonb;
+begin
+  insert into public.payment_webhook_rejections (visitor_hash, reason, created_at)
+  select pg_temp.sender(4), 'bad_signature', now() - interval '16 minutes'
+  from generate_series(1, 3);
+  v_check := public.check_webhook_sender(pg_temp.sender(4), 3);
+  v_record := public.record_webhook_rejection(pg_temp.sender(4), 'bad_signature', 3);
+  perform pg_temp.record('46. sender limit: refusals older than 15 minutes do not count',
+    v_check ->> 'status' = 'allowed' and (v_record ->> 'over_limit')::boolean = false,
+    v_check::text || ' ' || v_record::text);
+exception when others then
+  perform pg_temp.record('46. sender limit: refusals older than 15 minutes do not count', false, sqlerrm);
+end $$;
+
+-- A refusal from 8 days ago, and one from 6 days ago.
+do $$
+declare
+  v_record jsonb;
+begin
+  insert into public.payment_webhook_rejections (visitor_hash, reason, created_at) values
+    (pg_temp.sender(5), 'malformed', now() - interval '8 days'),
+    (pg_temp.sender(5), 'malformed', now() - interval '6 days');
+  v_record := public.record_webhook_rejection(pg_temp.sender(5), 'malformed', 3);
+  perform pg_temp.record('47. sender limit: recording clears refusals older than 7 days, and only those',
+    v_record ->> 'status' = 'recorded'
+      and (select count(*) from public.payment_webhook_rejections where visitor_hash = pg_temp.sender(5)) = 2
+      and not exists (select 1 from public.payment_webhook_rejections
+                      where visitor_hash = pg_temp.sender(5) and created_at < now() - interval '7 days'),
+    v_record::text);
+exception when others then
+  perform pg_temp.record('47. sender limit: recording clears refusals older than 7 days, and only those', false, sqlerrm);
+end $$;
+
+
+-- ---------------------------------------------------------------------
 -- RESULTS
 -- ---------------------------------------------------------------------
 -- The SQL editor shows only the LAST thing a file does, so the report is
@@ -702,7 +817,7 @@ begin
     into v_report
   from test_results;
 
-  raise exception E'TEST REPORT: % (% passed, % failed, % recorded, 39 expected). Nothing was saved.\n%',
-    case when v_failed = 0 and v_total = 39 then 'ALL PASSED' else 'NOT ALL PASSED' end,
+  raise exception E'TEST REPORT: % (% passed, % failed, % recorded, 47 expected). Nothing was saved.\n%',
+    case when v_failed = 0 and v_total = 47 then 'ALL PASSED' else 'NOT ALL PASSED' end,
     v_passed, v_failed, v_total, v_report;
 end $$;

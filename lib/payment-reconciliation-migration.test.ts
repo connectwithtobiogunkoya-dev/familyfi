@@ -158,13 +158,18 @@ describe("the real-database checks for reconciliation", () => {
     }
   });
 
-  it("the check that breaks the totals on purpose stays last", () => {
-    const last = TESTS.lastIndexOf("perform pg_temp.record('");
-    assert.ok(TESTS.slice(last).startsWith("perform pg_temp.record('39. "), "39 is the last check");
+  it("the check that breaks the totals on purpose is the last to read them", () => {
+    // Check 39 posts a 'pay:' booking with no payment, so the day's totals
+    // are wrong after it. Every later check must leave the totals alone.
+    const breaking = TESTS.indexOf("perform pg_temp.record('39. ");
+    assert.ok(breaking !== -1, "check 39 is there");
+    const afterwards = TESTS.slice(TESTS.indexOf("end $$;", breaking));
+    assert.ok(!afterwards.includes("reconciliation_totals"), "no later check reads the totals");
+    assert.ok(!afterwards.includes("reconciliation_exceptions"), "no later check reads the view");
   });
 
-  it("the report expects 39 tests", () => {
-    assert.match(TESTS, /% recorded, 39 expected\)/);
-    assert.match(TESTS, /v_total = 39 then/);
+  it("the report expects 47 tests", () => {
+    assert.match(TESTS, /% recorded, 47 expected\)/);
+    assert.match(TESTS, /v_total = 47 then/);
   });
 });
