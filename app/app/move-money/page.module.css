@@ -26,6 +26,7 @@
   font-size: 1.5rem;
   line-height: 1.3;
   font-weight: 700;
+  color: var(--ff-primary-deep);
 }
 
 /* The balances: the wallet as a forest row, the pots as light rows,
@@ -45,17 +46,20 @@
   align-items: baseline;
   gap: 12px;
   padding: 12px 16px;
-  border-radius: 12px;
+  border-radius: 999px;
 }
 
 .walletRow {
-  background: var(--ff-primary-deep);
+  background: var(--ff-gradient);
   color: var(--ff-card);
+  border-radius: 20px;
+  box-shadow: var(--ff-shadow-raised);
 }
 
 .potRow {
-  border: 1px solid var(--ff-line);
   background: var(--ff-card);
+  border-radius: 20px;
+  box-shadow: var(--ff-shadow);
 }
 
 .rowName {
@@ -76,28 +80,33 @@
 .error {
   margin: 16px 0 0;
   padding: 14px 16px;
-  border: 1px solid var(--ff-danger);
-  border-radius: 12px;
+  border-radius: 20px;
   background: var(--ff-card);
   font-size: 1rem;
   line-height: 1.5;
-  color: var(--ff-ink);
+  color: var(--ff-danger);
+  box-shadow: var(--ff-shadow);
+  font-weight: 600;
 }
 
 /* The paused sentence, or a calm sentence when the accounts cannot load. */
 .notice {
   margin: 0;
   padding: 16px 20px;
-  border: 1px solid var(--ff-line);
-  border-radius: 12px;
+  border-radius: 20px;
   background: var(--ff-card);
   font-size: 1rem;
   line-height: 1.5;
+  box-shadow: var(--ff-shadow);
 }
 
 .form {
   margin: 20px 0 0;
   display: grid;
+  padding: 20px;
+  border-radius: 20px;
+  background: var(--ff-card);
+  box-shadow: var(--ff-shadow);
 }
 
 .label {
@@ -113,8 +122,8 @@
   min-height: 52px;
   margin: 0 0 16px;
   padding: 12px 14px;
-  border: 1px solid var(--ff-ink);
-  border-radius: 12px;
+  border: 1.5px solid var(--ff-line);
+  border-radius: 14px;
   font-size: 1.125rem;
   font-family: inherit;
   color: var(--ff-ink);
@@ -146,18 +155,19 @@
 .button {
   min-height: 52px;
   padding: 12px 20px;
-  border: 0;
-  border-radius: 12px;
-  background: var(--ff-primary-deep);
+  border: none;
+  border-radius: 999px;
+  background: var(--ff-primary);
   color: var(--ff-card);
   font-size: 1.125rem;
   font-weight: 700;
   font-family: inherit;
   cursor: pointer;
+  width: 100%;
 }
 
 /* While the form is being sent. */
 .button:disabled {
-  background: var(--ff-ink);
   cursor: progress;
+  opacity: 0.7;
 }

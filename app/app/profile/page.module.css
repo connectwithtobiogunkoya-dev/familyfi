@@ -44,9 +44,9 @@
 /* A list of label and value pairs, one per row. */
 .list {
   margin: 0;
-  border: 1px solid var(--ff-line);
-  border-radius: 12px;
+  border-radius: 20px;
   background: var(--ff-card);
+  box-shadow: var(--ff-shadow);
 }
 
 .row {
@@ -54,7 +54,7 @@
   justify-content: space-between;
   gap: 16px;
   padding: 14px 16px;
-  border-top: 1px solid var(--ff-line);
+  border-top: 1px solid var(--ff-page);
   font-size: 1rem;
   line-height: 1.4;
 }
@@ -96,11 +96,11 @@
 .notice {
   margin: 0;
   padding: 16px 20px;
-  border: 1px solid var(--ff-line);
-  border-radius: 12px;
+  border-radius: 20px;
   background: var(--ff-card);
   font-size: 1rem;
   line-height: 1.5;
+  box-shadow: var(--ff-shadow);
 }
 
 .accounts {
@@ -113,9 +113,9 @@
 
 .account {
   padding: 14px 16px;
-  border: 1px solid var(--ff-line);
-  border-radius: 12px;
+  border-radius: 20px;
   background: var(--ff-card);
+  box-shadow: var(--ff-shadow);
 }
 
 .accountName {
@@ -150,13 +150,15 @@
   min-height: 52px;
   margin: 0 0 20px;
   padding: 12px 20px;
-  border: 2px solid var(--ff-primary-deep);
-  border-radius: 12px;
+  border: none;
+  border-radius: 999px;
   color: var(--ff-primary-deep);
   font-size: 1rem;
   font-weight: 700;
   text-decoration: none;
   box-sizing: border-box;
+  background: var(--ff-tint);
+  width: 100%;
 }
 
 .householdLink:focus-visible {

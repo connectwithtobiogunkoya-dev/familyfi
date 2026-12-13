@@ -22,11 +22,11 @@
 .sentence {
   margin: 0;
   padding: 16px 20px;
-  border: 1px solid var(--ff-line);
-  border-radius: 12px;
+  border-radius: 20px;
   background: var(--ff-card);
   font-size: 1.0625rem;
   line-height: 1.5;
+  box-shadow: var(--ff-shadow);
 }
 
 .buttons {
@@ -44,7 +44,7 @@
   min-height: 52px;
   padding: 12px 20px;
   box-sizing: border-box;
-  border-radius: 12px;
+  border-radius: 999px;
   font-family: inherit;
   font-size: 1.125rem;
   font-weight: 700;
@@ -54,15 +54,18 @@
 
 /* "Check again": forest, full width. */
 .primary {
-  border: 0;
-  background: var(--ff-primary-deep);
+  border: none;
+  background: var(--ff-primary);
   color: var(--ff-card);
 }
 
 /* "Back to my household": outlined. */
 .secondary {
-  border: 2px solid var(--ff-primary-deep);
+  border: none;
   color: var(--ff-primary-deep);
+  border-radius: 999px;
+  background: var(--ff-tint);
+  width: 100%;
 }
 
 .primary:focus-visible,

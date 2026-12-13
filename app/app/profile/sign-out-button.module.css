@@ -8,14 +8,15 @@
 .button {
   min-height: 52px;
   padding: 12px 20px;
-  border: 2px solid var(--ff-ink);
-  border-radius: 12px;
-  background: var(--ff-card);
-  color: var(--ff-ink);
+  border: none;
+  border-radius: 999px;
+  background: var(--ff-tint);
+  color: var(--ff-primary-deep);
   font-size: 1.125rem;
   font-weight: 700;
   font-family: inherit;
   cursor: pointer;
+  width: 100%;
 }
 
 .button:disabled {

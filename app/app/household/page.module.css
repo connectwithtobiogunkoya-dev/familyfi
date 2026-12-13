@@ -45,9 +45,9 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  border: 1px solid var(--ff-line);
-  border-radius: 12px;
+  border-radius: 20px;
   background: var(--ff-card);
+  box-shadow: var(--ff-shadow);
 }
 
 .member {
@@ -57,7 +57,7 @@
   gap: 16px;
   min-height: 52px;
   padding: 0 16px;
-  border-top: 1px solid var(--ff-line);
+  border-top: 1px solid var(--ff-page);
   font-size: 1rem;
   box-sizing: border-box;
 }
@@ -84,9 +84,10 @@
 /* The invite code: the same forest card as the wallet on /app. */
 .codeCard {
   padding: 20px;
-  border-radius: 16px;
-  background: var(--ff-primary-deep);
+  border-radius: 20px;
+  background: var(--ff-gradient);
   color: var(--ff-card);
+  box-shadow: var(--ff-shadow-raised);
 }
 
 .code {
@@ -118,22 +119,24 @@
 .notice {
   margin: 0 0 16px;
   padding: 16px 20px;
-  border: 1px solid var(--ff-line);
-  border-radius: 12px;
+  border-radius: 20px;
   background: var(--ff-card);
   font-size: 1rem;
   line-height: 1.5;
+  box-shadow: var(--ff-shadow);
 }
 
 /* The fixed sentence for a refused request. */
 .error {
   margin: 0 0 16px;
   padding: 14px 16px;
-  border: 1px solid var(--ff-danger);
-  border-radius: 12px;
+  border-radius: 20px;
   background: var(--ff-card);
   font-size: 1rem;
   line-height: 1.5;
+  box-shadow: var(--ff-shadow);
+  color: var(--ff-danger);
+  font-weight: 600;
 }
 
 .form {
@@ -145,19 +148,20 @@
 .button {
   min-height: 52px;
   padding: 12px 20px;
-  border: 0;
-  border-radius: 12px;
-  background: var(--ff-primary-deep);
+  border: none;
+  border-radius: 999px;
+  background: var(--ff-primary);
   color: var(--ff-card);
   font-size: 1.125rem;
   font-weight: 700;
   font-family: inherit;
   cursor: pointer;
+  width: 100%;
 }
 
 .button:disabled {
-  background: var(--ff-ink);
   cursor: progress;
+  opacity: 0.7;
 }
 
 .back:focus-visible,

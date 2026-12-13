@@ -62,9 +62,9 @@
 /* One line: a light card with an outline, like the pot cards. */
 .line {
   padding: 14px 16px;
-  border: 1px solid var(--ff-line);
-  border-radius: 12px;
+  border-radius: 16px;
   background: var(--ff-card);
+  box-shadow: var(--ff-shadow);
 }
 
 /* Two things side by side: text on the left, amount on the right. */
@@ -136,11 +136,11 @@
 .notice {
   margin: 0;
   padding: 16px 20px;
-  border: 1px solid var(--ff-line);
-  border-radius: 12px;
+  border-radius: 20px;
   background: var(--ff-card);
   font-size: 1rem;
   line-height: 1.5;
+  box-shadow: var(--ff-shadow);
 }
 
 /* "Showing the latest 100 lines." */
