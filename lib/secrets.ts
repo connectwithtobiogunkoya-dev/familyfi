@@ -17,7 +17,7 @@
 // The server log may name the missing setting, never its value.
 import "server-only";
 
-import { CURRENT_KEY_VERSION, readAccessCodeKeys, readVisitorKey } from "./secrets-core.ts";
+import { CURRENT_KEY_VERSION, readAccessCodeKeys, readPinHashKey, readVisitorKey } from "./secrets-core.ts";
 
 export { CURRENT_KEY_VERSION };
 
@@ -29,4 +29,13 @@ export function getAccessCodeKeys(): ReadonlyMap<number, Buffer> | null {
 /** The visitor fingerprint key, or null if the setting is missing or bad. */
 export function getVisitorKey(): string | null {
   return readVisitorKey({ VISITOR_HASH_KEY: process.env.VISITOR_HASH_KEY });
+}
+
+/**
+ * The PIN key (identity step 2), or null if the setting is missing or bad.
+ * With none, every PIN action refuses with "PINs can't be checked right
+ * now. Please try again later." and nothing is checked.
+ */
+export function getPinHashKey(): Buffer | null {
+  return readPinHashKey({ PIN_HASH_KEY: process.env.PIN_HASH_KEY });
 }

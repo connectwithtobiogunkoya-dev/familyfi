@@ -189,6 +189,10 @@ export type SessionPerson = {
   householdName: string;
   fullName: string;
   role: "husband" | "wife";
+  /** The person's test email (identity step 1). The PIN is salted with it. */
+  testEmail: string;
+  /** Whether the person has set a PIN (identity step 2). */
+  hasPin: boolean;
 };
 
 /**
@@ -213,7 +217,10 @@ export async function getSessionRowCall(tokenHash: string, rpc: Rpc): Promise<Se
     !isUuid(data.household_id) ||
     typeof data.household_name !== "string" ||
     typeof data.full_name !== "string" ||
-    (data.role !== "husband" && data.role !== "wife")
+    (data.role !== "husband" && data.role !== "wife") ||
+    typeof data.test_email !== "string" ||
+    !TEST_EMAIL.test(data.test_email) ||
+    typeof data.has_pin !== "boolean"
   ) {
     return null;
   }
@@ -223,6 +230,8 @@ export async function getSessionRowCall(tokenHash: string, rpc: Rpc): Promise<Se
     householdName: data.household_name,
     fullName: data.full_name,
     role: data.role,
+    testEmail: data.test_email,
+    hasPin: data.has_pin,
   };
 }
 

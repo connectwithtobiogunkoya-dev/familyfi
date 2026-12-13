@@ -17,7 +17,7 @@ import { formatAccessCode, tidyAccessCode } from "../../../lib/access-code";
 import { getProfile } from "../../../lib/auth-db";
 import { profileDisplay } from "../../../lib/profile-core";
 import { TEST_EMAIL_LABEL } from "../../../lib/test-contact-core";
-import { getMyAccessCode, requireSession } from "../../../lib/session";
+import { getMyAccessCode, requirePin } from "../../../lib/session";
 import { AccessCode } from "../../welcome/access-code";
 import styles from "./page.module.css";
 import { SignOutButton } from "./sign-out-button";
@@ -36,7 +36,7 @@ export default async function ProfilePage() {
 
   // No session: a redirect to /sign-in. It works by stopping the page, so
   // it is never inside a try block.
-  const person = await requireSession();
+  const person = await requirePin();
 
   const [profile, code] = await Promise.all([getProfile(person.customerId), getMyAccessCode()]);
 

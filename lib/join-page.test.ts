@@ -157,7 +157,7 @@ describe("the Join action", () => {
   it("joined: the cookie is set once, and the next stop is /welcome", async () => {
     const p = joinPage(JOINED);
     const outcome = await runJoinAction(formWith(TYPED), p.deps);
-    assert.deepEqual(outcome, { redirectTo: "/welcome" });
+    assert.deepEqual(outcome, { redirectTo: "/set-pin?then=welcome" });
     assert.deepEqual(p.cookies, [SESSION_TOKEN]);
     assertNothingExposed(outcome);
   });

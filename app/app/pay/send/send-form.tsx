@@ -22,6 +22,7 @@ import {
   type ReviewState,
   type SendSummary,
 } from "../../../../lib/pay-core";
+import { PIN_TEXT } from "../../../../lib/pin-core";
 import { INITIAL_CONFIRM_STATE } from "../../../../lib/send-core";
 import { confirmSendAction, lookUpPayeeAction, reviewSendAction } from "./actions";
 import styles from "./page.module.css";
@@ -267,6 +268,21 @@ function ConfirmScreen({
           <input key={name} type="hidden" name={name} value={value} />
         ))}
         <input type="hidden" name="sendKey" value={sendKey} />
+        {/* The PIN, checked by the server before anything is sent. It is
+            never sent back: after a refusal the box starts empty. */}
+        <label htmlFor="send-pin" className={styles.pinLabel}>
+          {PIN_TEXT.sendLabel}
+        </label>
+        <input
+          id="send-pin"
+          name="pin"
+          type="password"
+          inputMode="numeric"
+          autoComplete="off"
+          maxLength={4}
+          required
+          className={styles.inputPin}
+        />
         <button type="submit" className={styles.button} disabled={pending} aria-disabled={pending}>
           {pending ? "Sending..." : "Confirm"}
         </button>

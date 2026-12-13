@@ -3,7 +3,7 @@
 //
 // This layout only draws. It never reads the session and never decides
 // who may see a page: every page under /app checks the session itself
-// (requireSession), because a layout is not re-run on every navigation
+// (requirePin), because a layout is not re-run on every navigation
 // and must never be the only check.
 
 import type { ReactNode } from "react";

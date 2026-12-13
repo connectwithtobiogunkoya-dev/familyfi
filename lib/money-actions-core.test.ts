@@ -52,6 +52,8 @@ const PERSON_A: SessionPerson = {
   householdName: "Okafor household",
   fullName: "Ada Okafor",
   role: "wife",
+  testEmail: "ada.okafor.1234@familyfi.test",
+  hasPin: true,
 };
 
 // The money database: each household sees only its own accounts.
@@ -284,16 +286,16 @@ describe("the page source files", () => {
   });
 
   for (const path of APP_PAGES) {
-    it(`${path}: calls requireSession before any read, and reads only the session's household`, () => {
+    it(`${path}: calls requirePin before any read, and reads only the session's household`, () => {
       const source = read(path);
-      const sessionAt = source.indexOf("await requireSession()");
-      assert.ok(sessionAt > 0, "no requireSession call");
+      const sessionAt = source.indexOf("await requirePin()");
+      assert.ok(sessionAt > 0, "no requirePin call");
       for (const reader of ["getHouseholdBalances(", "getAccountStatement(", "getProfile(", "getMyAccessCode("]) {
         let at = source.indexOf(reader);
         while (at !== -1) {
           const isImport = source.lastIndexOf("import", at) > source.lastIndexOf(";", at);
           if (!isImport) {
-            assert.ok(at > sessionAt, `${reader} comes before requireSession`);
+            assert.ok(at > sessionAt, `${reader} comes before requirePin`);
           }
           at = source.indexOf(reader, at + 1);
         }
@@ -321,7 +323,7 @@ describe("the page source files", () => {
   it("the front page reads only the session and the intro cookie: no household, money or database code", () => {
     const source = read("app/page.tsx").replace(/\/\/.*$/gm, "");
     assert.match(source, /import \{ getSession \} from "\.\.\/lib\/session";/);
-    assert.ok(!/ledger|auth-db|householdId|household_id|supabase|headers\(|requireSession/i.test(source));
+    assert.ok(!/ledger|auth-db|householdId|household_id|supabase|headers\(|requirePin/i.test(source));
     assert.match(source, /href="\/sign-up"/);
     assert.match(source, /href="\/sign-in"/);
   });

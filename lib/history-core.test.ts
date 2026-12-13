@@ -62,7 +62,7 @@ describe("the History page", () => {
   const page = read("app/app/history/page.tsx");
 
   it("uses only the existing reads, for the session's household", () => {
-    assert.match(page, /const person = await requireSession\(\);/);
+    assert.match(page, /const person = await requirePin\(\);/);
     assert.match(page, /getHouseholdBalances\(person\.householdId\)/);
     assert.match(page, /getAccountStatement\(person\.householdId, account\.account_id\)/);
     assert.doesNotMatch(page, /\.rpc\(|from\("|searchParams/);

@@ -138,7 +138,7 @@ describe("the /app/profile source files", () => {
     const page = files.find((file) => file.name === "page.tsx");
     assert.ok(page !== undefined);
     assert.match(page.source, /export default async function ProfilePage\(\)/);
-    assert.match(page.source, /const person = await requireSession\(\);/);
+    assert.match(page.source, /const person = await requirePin\(\);/);
     assert.match(page.source, /getProfile\(person\.customerId\)/);
     assert.ok(!/formData|cookies\(\)|headers\(\)/.test(page.source));
   });

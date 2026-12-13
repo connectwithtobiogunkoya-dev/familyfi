@@ -33,7 +33,7 @@ export const SIGN_UP_FORM_FIELDS = [
   "terms",
 ] as const;
 
-export type SignUpActionOutcome = { redirectTo: "/welcome" } | SignUpFormState;
+export type SignUpActionOutcome = { redirectTo: "/set-pin?then=welcome" } | SignUpFormState;
 
 export type SignUpActionDeps = {
   signUp: (rawForm: IdentityInput, context: SignUpContext) => Promise<SignUpResult>;
@@ -83,7 +83,7 @@ export async function runSignUpAction(form: FormSource, deps: SignUpActionDeps):
       } catch {
         return tryAgain();
       }
-      return { redirectTo: "/welcome" };
+      return { redirectTo: "/set-pin?then=welcome" };
     case "paused":
       return { status: "paused", fields: {}, message: SIGNUPS_PAUSED_SENTENCE };
     case "field_errors": {

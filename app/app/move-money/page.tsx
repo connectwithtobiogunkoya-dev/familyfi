@@ -13,7 +13,7 @@ import { connection } from "next/server";
 import { errorSentence, readErrorCode } from "../../../lib/errors";
 import { getHouseholdBalances, type AccountBalance } from "../../../lib/ledger";
 import { formatNaira } from "../../../lib/money";
-import { requireSession } from "../../../lib/session";
+import { requirePin } from "../../../lib/session";
 import { writesEnabled } from "../../../lib/settings";
 import { moveMoneyAction } from "./actions";
 import styles from "./page.module.css";
@@ -36,7 +36,7 @@ export default async function MoveMoneyPage({
   // The signed-in person, before anything is read. With no session, this
   // sends the visitor to /sign-in and nothing is read from the database.
   // The household is always this person's own, from their session.
-  const person = await requireSession();
+  const person = await requirePin();
 
   const backLink = (
     <BackButton />

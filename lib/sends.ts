@@ -14,6 +14,7 @@ import "server-only";
 import { createClient } from "@supabase/supabase-js";
 
 import { getHouseholdBalances } from "./ledger.ts";
+import { checkMyPin } from "./pin.ts";
 import type { SendFormSource } from "./pay-core.ts";
 import { runSend, type SendDeps, type SendOutcome } from "./send-core.ts";
 import { sendPaymentCall, type Rpc } from "./send-db-core.ts";
@@ -53,6 +54,7 @@ const realDeps: SendDeps = {
   // read, so they can never be chosen to pay from.
   loadAccounts: (householdId) => getHouseholdBalances(householdId),
   sendPayment: (args) => sendPaymentCall(args, realRpc),
+  checkPin: checkMyPin,
   // Only fixed lines from lib/send-core.ts: never a value from the form.
   logError(line: string): void {
     console.error(line);

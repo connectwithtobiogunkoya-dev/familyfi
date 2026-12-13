@@ -33,6 +33,8 @@ const OWNER: SessionPerson = {
   householdName: "Okafor household",
   fullName: "Ada Okafor",
   role: "wife",
+  testEmail: "ada.okafor.1234@familyfi.test",
+  hasPin: true,
 };
 const PARTNER: SessionPerson = { ...OWNER, customerId: "d1e2f3a4-b5c6-4d7e-8f9a-0b1c2d3e4f5a", fullName: "Tunde Okafor", role: "wife" };
 
@@ -181,14 +183,14 @@ describe("source checks", () => {
   const ACTION = read("../app/app/household/actions.ts");
   const code = (text: string) => text.replace(/\/\/.*$/gm, "").replace(/\{\/\*[\s\S]*?\*\/\}/g, "");
 
-  it("the page waits for a visit, then calls requireSession before any read", () => {
+  it("the page waits for a visit, then calls requirePin before any read", () => {
     const body = code(PAGE);
     const connectionAt = body.indexOf("await connection()");
-    const sessionAt = body.indexOf("await requireSession()");
+    const sessionAt = body.indexOf("await requirePin()");
     assert.ok(connectionAt !== -1 && sessionAt > connectionAt);
     for (const reader of ["readMyHouseholdMembers()", "readMyInvite()", "await searchParams"]) {
       const at = body.indexOf(reader, body.indexOf("export default"));
-      assert.ok(at > sessionAt, `${reader} comes before requireSession`);
+      assert.ok(at > sessionAt, `${reader} comes before requirePin`);
     }
   });
 
@@ -199,7 +201,8 @@ describe("source checks", () => {
   it("the action calls the session before anything else", () => {
     const body = code(ACTION).slice(code(ACTION).indexOf("export async function createInviteAction"));
     const firstAwait = body.indexOf("await ");
-    assert.equal(body.slice(firstAwait, firstAwait + "await getSession()".length), "await getSession()");
+    assert.equal(body.slice(firstAwait, firstAwait + "await requirePin()".length), "await requirePin()");
+    assert.ok(body.indexOf("await requirePin()") < body.indexOf("await getSession()"));
     assert.ok(body.indexOf('redirect("/sign-in")') < body.indexOf("runCreateInviteAction("));
     assert.ok(!/formData|searchParams|household_id/i.test(body));
   });
@@ -236,6 +239,6 @@ describe("source checks", () => {
     assert.match(code(read("../app/app/profile/page.tsx")), /href="\/app\/household" className=\{styles\.householdLink\}>\s+Household/);
     assert.match(app, /You're the only one here yet\./);
     assert.match(app, /href="\/app\/household" className=\{styles\.inviteButton\}>\s+Invite your spouse/);
-    assert.ok(app.indexOf("await requireSession()") < app.indexOf("readMyHouseholdMembers()", app.indexOf("export default")));
+    assert.ok(app.indexOf("await requirePin()") < app.indexOf("readMyHouseholdMembers()", app.indexOf("export default")));
   });
 });

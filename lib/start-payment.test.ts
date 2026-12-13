@@ -25,6 +25,8 @@ const PERSON: SessionPerson = {
   householdName: "Okafor household",
   fullName: "Ada Okafor",
   role: "wife",
+  testEmail: "ada.okafor.1234@familyfi.test",
+  hasPin: true,
 };
 const OTHER_HOUSEHOLD = "b2b2b2b2-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const STRANGER = "f9e8d7c6-b5a4-4f3e-8d2c-1b0a9f8e7d6c";

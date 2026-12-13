@@ -7,6 +7,8 @@
 // Both secrets must be exactly 64 hexadecimal characters (32 bytes):
 //   ACCESS_CODE_ENCRYPTION_KEY  the key that locks access codes
 //   VISITOR_HASH_KEY            the key for visitor fingerprints
+//   PIN_HASH_KEY                the key that salts each person's PIN hash
+//                               (identity step 2)
 //
 // A missing or badly formed secret gives null, never an error, and nothing
 // returned ever contains the setting's value. The caller must then fail
@@ -19,6 +21,7 @@ export const CURRENT_KEY_VERSION = 1;
 export type SecretSettings = {
   ACCESS_CODE_ENCRYPTION_KEY?: string;
   VISITOR_HASH_KEY?: string;
+  PIN_HASH_KEY?: string;
 };
 
 const SIXTY_FOUR_HEX = /^[0-9a-fA-F]{64}$/;
@@ -46,4 +49,16 @@ export function readVisitorKey(settings: SecretSettings): string | null {
     return null;
   }
   return value;
+}
+
+/**
+ * The PIN key: PIN_HASH_KEY as 32 bytes. Gives null if the setting is
+ * missing or is not exactly 64 hexadecimal characters.
+ */
+export function readPinHashKey(settings: SecretSettings): Buffer | null {
+  const value = settings.PIN_HASH_KEY;
+  if (typeof value !== "string" || !SIXTY_FOUR_HEX.test(value)) {
+    return null;
+  }
+  return Buffer.from(value, "hex");
 }

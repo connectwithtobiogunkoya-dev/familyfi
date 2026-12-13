@@ -16,7 +16,7 @@ import { readMyHouseholdMembers, readMyInvite } from "../../../lib/household";
 import type { ReadInviteOutcome } from "../../../lib/household-core";
 import { householdErrorSentence, householdView, readHouseholdError } from "../../../lib/household-screen";
 import { INVITE_TRY_AGAIN_SENTENCE } from "../../../lib/invite-rules";
-import { requireSession } from "../../../lib/session";
+import { requirePin } from "../../../lib/session";
 import { createInviteAction } from "./actions";
 import styles from "./page.module.css";
 import { BackButton } from "../back-button";
@@ -36,7 +36,7 @@ export default async function HouseholdPage({
 
   // The signed-in person, before anything is read. With no session, this
   // sends the visitor to /sign-in and nothing is read from the database.
-  await requireSession();
+  await requirePin();
 
   // An error code from the address, such as ?error=not_owner. Only a code
   // on the fixed list is shown, as its fixed sentence.

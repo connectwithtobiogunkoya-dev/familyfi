@@ -33,11 +33,15 @@ import {
 } from "../../../../lib/pay-core";
 import type { ConfirmState } from "../../../../lib/send-core";
 import { confirmSend } from "../../../../lib/sends";
-import { getSession } from "../../../../lib/session";
+import { getSession, requirePin } from "../../../../lib/session";
 
 export type LookupAnswer = { ok: true; name: string } | { ok: false; message: string };
 
 export async function lookUpPayeeAction(bank: unknown, accountNumber: unknown): Promise<LookupAnswer> {
+  // The PIN gate first (identity step 2): no session goes to /sign-in, no
+  // PIN yet goes to Set your PIN. It redirects, so it is not in a try block.
+  await requirePin();
+
   const person = await getSession();
   if (person === null) {
     return { ok: false, message: sendRefusalSentence("unknown") };
@@ -47,6 +51,10 @@ export async function lookUpPayeeAction(bank: unknown, accountNumber: unknown): 
 }
 
 export async function reviewSendAction(_previous: ReviewState, form: FormData): Promise<ReviewState> {
+  // The PIN gate first (identity step 2): no session goes to /sign-in, no
+  // PIN yet goes to Set your PIN. It redirects, so it is not in a try block.
+  await requirePin();
+
   const person = await getSession();
   if (person === null) {
     // redirect works by stopping the action, so it is never in a try block.
@@ -69,6 +77,10 @@ export async function reviewSendAction(_previous: ReviewState, form: FormData): 
 }
 
 export async function confirmSendAction(_previous: ConfirmState, form: FormData): Promise<ConfirmState> {
+  // The PIN gate first (identity step 2): no session goes to /sign-in, no
+  // PIN yet goes to Set your PIN. It redirects, so it is not in a try block.
+  await requirePin();
+
   // confirmSend never throws: it checks the write switch and the session
   // itself, and every outcome is an address or a refusal.
   const outcome = await confirmSend(form);

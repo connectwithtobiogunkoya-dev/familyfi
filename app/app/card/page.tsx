@@ -7,7 +7,7 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
 
-import { requireSession } from "../../../lib/session";
+import { requirePin } from "../../../lib/session";
 import { CardOffers } from "./card-offers";
 import styles from "./page.module.css";
 
@@ -20,7 +20,7 @@ export default async function CardPage() {
   await connection();
 
   // With no session, this sends the visitor to /sign-in.
-  await requireSession();
+  await requirePin();
 
   return (
     <div className={styles.screen}>

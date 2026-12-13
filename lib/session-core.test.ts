@@ -17,6 +17,8 @@ const PERSON: SessionPerson = {
   householdName: "Okafor household",
   fullName: "Ada Okafor",
   role: "wife",
+  testEmail: "ada.okafor.1234@familyfi.test",
+  hasPin: true,
 };
 
 function sessionReader(person: SessionPerson | null) {

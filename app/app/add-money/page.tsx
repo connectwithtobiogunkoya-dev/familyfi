@@ -15,7 +15,7 @@ import { readStartRefusalCode, startRefusalSentence } from "../../../lib/payment
 import { expirePendingPayments, recentMemberPayments } from "../../../lib/payments";
 import { PAYMENT_SCREEN_TEXT } from "../../../lib/payment-screen-text";
 import { loadRecentLines, type RecentLine } from "../../../lib/return-page-core";
-import { requireSession } from "../../../lib/session";
+import { requirePin } from "../../../lib/session";
 import { writesEnabled } from "../../../lib/settings";
 import { startPaymentAction } from "./actions";
 import styles from "./page.module.css";
@@ -63,7 +63,7 @@ export default async function AddMoneyPage({
   // The signed-in person, before anything is read. With no session, this
   // sends the visitor to /sign-in and nothing is read from the database.
   // The household is always this person's own, from their session.
-  const person = await requireSession();
+  const person = await requirePin();
 
   const backLink = (
     <BackButton />

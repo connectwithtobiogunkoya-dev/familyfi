@@ -47,7 +47,7 @@ function requireSetting(name: "SUPABASE_URL" | "SUPABASE_SECRET_KEY"): string {
   return value.trim();
 }
 
-const realRpc: Rpc = async (functionName, args) => {
+export const realRpc: Rpc = async (functionName, args) => {
   const client = createClient(requireSetting("SUPABASE_URL"), requireSetting("SUPABASE_SECRET_KEY"), {
     // Server code with no Supabase user: no login session is saved,
     // refreshed or read from a web address.

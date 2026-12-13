@@ -22,10 +22,14 @@ import { createInvite } from "../../../lib/auth-db";
 import { runCreateInviteAction } from "../../../lib/household-screen";
 import { generateInviteCode } from "../../../lib/invite-code";
 import { getAccessCodeKeys } from "../../../lib/secrets";
-import { getSession } from "../../../lib/session";
+import { getSession, requirePin } from "../../../lib/session";
 import { signupsEnabled } from "../../../lib/settings";
 
 export async function createInviteAction(): Promise<void> {
+  // The PIN gate first (identity step 2): no session goes to /sign-in, no
+  // PIN yet goes to Set your PIN. It redirects, so it is not in a try block.
+  await requirePin();
+
   // 1. The session, before anything else. With none: /sign-in, and no
   //    database call.
   const person = await getSession();

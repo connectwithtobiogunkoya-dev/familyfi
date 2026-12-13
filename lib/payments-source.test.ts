@@ -331,8 +331,8 @@ describe("Add money through the payment company (step 8b)", () => {
 
   it("the return page checks the session first, waits for a visit, and gives the standard not-found outside any try", () => {
     const code = stripComments(returnPage);
-    assert.ok(code.indexOf("await connection()") < code.indexOf("await requireSession()"));
-    assert.ok(code.indexOf("await requireSession()") < code.indexOf("loadReturnView("));
+    assert.ok(code.indexOf("await connection()") < code.indexOf("await requirePin()"));
+    assert.ok(code.indexOf("await requirePin()") < code.indexOf("loadReturnView("));
     assert.match(code, /if \(view\.kind === "not_found"\) \{\s+notFound\(\);/);
     assert.ok(!/\btry\b/.test(code));
   });

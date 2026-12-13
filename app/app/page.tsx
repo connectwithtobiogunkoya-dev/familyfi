@@ -25,7 +25,7 @@ import { showLoneOwnerBanner } from "../../lib/household-screen";
 import { getHouseholdBalances } from "../../lib/ledger";
 import { formatNaira } from "../../lib/money";
 import { readNotice } from "../../lib/notices";
-import { requireSession } from "../../lib/session";
+import { requirePin } from "../../lib/session";
 import { writesEnabled } from "../../lib/settings";
 import { HeroBalance } from "./hero-balance";
 import { HomeIcon, type HomeIconName } from "./home-icons";
@@ -72,7 +72,7 @@ export default async function AppHomePage({
   // The signed-in person, before anything is read. With no session, this
   // sends the visitor to /sign-in and nothing is read from the database.
   // The household is always this person's own, from their session.
-  const person = await requireSession();
+  const person = await requirePin();
 
   // Who is in the household, for the avatars and the banner. A failed read
   // just means no avatars and no banner.

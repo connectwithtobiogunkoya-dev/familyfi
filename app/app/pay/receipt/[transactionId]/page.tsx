@@ -17,7 +17,7 @@ import { connection } from "next/server";
 
 import { receiptDisplay, type PaymentReceipt } from "../../../../../lib/receipt-core";
 import { getPaymentReceipt } from "../../../../../lib/receipts";
-import { requireSession } from "../../../../../lib/session";
+import { requirePin } from "../../../../../lib/session";
 import styles from "./page.module.css";
 
 export const metadata: Metadata = {
@@ -29,7 +29,7 @@ export default async function ReceiptPage({ params }: { params: Promise<{ transa
   await connection();
 
   // With no session, this sends the visitor to /sign-in before anything is read.
-  const person = await requireSession();
+  const person = await requirePin();
 
   // In this version of Next.js the address parts arrive as a promise. The
   // id is only handed to getPaymentReceipt, which checks it.

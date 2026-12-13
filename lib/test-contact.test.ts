@@ -173,7 +173,7 @@ describe("the forms and pages", () => {
 
   it("the success page and Profile show the test email and phone, for the signed-in person only", () => {
     const welcome = read("app/welcome/page.tsx");
-    assert.match(welcome, /const person = await requireSession\(\);/);
+    assert.match(welcome, /const person = await requirePin\("welcome"\);/);
     assert.match(welcome, /getProfile\(person\.customerId\)/);
     assert.match(welcome, /<dt>\{TEST_EMAIL_LABEL\}<\/dt>\s*<dd>\{shown\.testEmail\}<\/dd>/);
     assert.match(welcome, /<dd>\{shown\.phone\}<\/dd>/);

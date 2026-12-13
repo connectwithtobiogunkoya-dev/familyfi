@@ -143,7 +143,7 @@ describe("runSignUpAction: a good sign-up", () => {
   it("passes the token to setCookie exactly once and says to go to /welcome", async () => {
     const s = standIn({ status: "ok", sessionToken: SESSION_TOKEN });
     const outcome = await runSignUpAction(formWith(TYPED), s.deps);
-    assert.deepEqual(outcome, { redirectTo: "/welcome" });
+    assert.deepEqual(outcome, { redirectTo: "/set-pin?then=welcome" });
     assert.deepEqual(s.cookies, [SESSION_TOKEN]);
   });
 

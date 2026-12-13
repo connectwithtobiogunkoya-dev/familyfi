@@ -14,7 +14,7 @@ import { connection } from "next/server";
 import { HISTORY_LINE_LIMIT, mergeHistory, type HistoryLine } from "../../../lib/history-core";
 import { getAccountStatement, getHouseholdBalances } from "../../../lib/ledger";
 import { formatNaira } from "../../../lib/money";
-import { requireSession } from "../../../lib/session";
+import { requirePin } from "../../../lib/session";
 import { describeAmount, formatStatementDate, madeByLine } from "../../../lib/statement";
 import { BackButton } from "../back-button";
 import styles from "./page.module.css";
@@ -29,7 +29,7 @@ export default async function HistoryPage() {
 
   // With no session, this sends the visitor to /sign-in before anything
   // is read. The household is always this person's own.
-  const person = await requireSession();
+  const person = await requirePin();
 
   let lines: HistoryLine[] | null = null;
   try {

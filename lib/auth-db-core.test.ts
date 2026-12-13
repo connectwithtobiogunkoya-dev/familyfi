@@ -190,7 +190,7 @@ describe("signInWithCodeCall", () => {
 });
 
 describe("getSessionRowCall", () => {
-  const person = { customer_id: CUSTOMER, household_id: HOUSEHOLD, household_name: "Okafor household", full_name: "Ada Okafor", role: "wife" };
+  const person = { customer_id: CUSTOMER, household_id: HOUSEHOLD, household_name: "Okafor household", full_name: "Ada Okafor", role: "wife", test_email: "ada.okafor.1234@familyfi.test", has_pin: true };
 
   it("sends only the fingerprint, and gives the person", async () => {
     const { rpc, calls } = standInRpc({ data: person, error: null, status: 200 });
@@ -200,6 +200,8 @@ describe("getSessionRowCall", () => {
       householdName: "Okafor household",
       fullName: "Ada Okafor",
       role: "wife",
+      testEmail: "ada.okafor.1234@familyfi.test",
+      hasPin: true,
     });
     assert.deepEqual(calls, [{ name: "get_session", args: { p_token_hash: HEX_C } }]);
   });

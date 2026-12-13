@@ -6,7 +6,7 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
 
-import { requireSession } from "../../../lib/session";
+import { requirePin } from "../../../lib/session";
 import { ComingSoon } from "../coming-soon";
 
 export const metadata: Metadata = {
@@ -18,7 +18,7 @@ export default async function InvestmentPage() {
   await connection();
 
   // With no session, this sends the visitor to /sign-in.
-  await requireSession();
+  await requirePin();
 
   return (
     <ComingSoon

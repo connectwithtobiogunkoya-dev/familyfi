@@ -7,6 +7,7 @@
 // No database is called: every database answer here is a stand-in.
 
 import assert from "node:assert/strict";
+import type { PinCheck } from "./pin-core.ts";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { describe, it } from "node:test";
 
@@ -54,6 +55,7 @@ const GOOD: Record<string, string> = {
   amount: "2,500",
   payFrom: WALLET,
   sendKey: KEY,
+  pin: "2580",
 };
 
 function form(fields: Record<string, string | undefined>): FormData {
@@ -70,16 +72,22 @@ type Harness = { deps: SendDeps; calls: string[]; sent: SendPaymentArgs[]; loade
 
 function harness(options: {
   writes?: boolean;
-  session?: { householdId: string; customerId: string } | null;
+  session?: { householdId: string; customerId: string; hasPin?: boolean } | null;
   answers?: (SendPaymentResult | "throw")[];
   loadFails?: boolean;
+  pinAnswer?: PinCheck | "throw";
 } = {}): Harness {
   const calls: string[] = [];
   const sent: SendPaymentArgs[] = [];
   const loadedFor: string[] = [];
   const logs: string[] = [];
   const answers = [...(options.answers ?? [{ status: "sent", replayed: false, transactionId: SENT_TX }])];
-  const session = options.session === undefined ? { householdId: HOUSEHOLD, customerId: PERSON } : options.session;
+  const session =
+    options.session === undefined
+      ? { householdId: HOUSEHOLD, customerId: PERSON, hasPin: true, testEmail: "ada.okafor.1234@familyfi.test" }
+      : options.session === null
+        ? null
+        : { hasPin: true, testEmail: "ada.okafor.1234@familyfi.test", ...options.session };
   const deps: SendDeps = {
     writesEnabled: () => {
       calls.push("writesEnabled");
@@ -103,6 +111,14 @@ function harness(options: {
       const answer = answers.shift() ?? { status: "sent", replayed: false, transactionId: SENT_TX };
       if (answer === "throw") {
         throw new Error("network");
+      }
+      return answer;
+    },
+    checkPin: async (_person, pin) => {
+      calls.push(`checkPin:${pin}`);
+      const answer = options.pinAnswer ?? { status: "ok" };
+      if (answer === "throw") {
+        throw new Error("down");
       }
       return answer;
     },
@@ -185,7 +201,7 @@ describe("runSend: the order of steps", () => {
     const run = harness();
     assert.deepEqual(await runSend(form(GOOD), run.deps), { kind: "redirect", path: receiptPath(SENT_TX) });
     assert.equal(receiptPath(SENT_TX), `/app/pay/receipt/${SENT_TX}`);
-    assert.deepEqual(run.calls, ["writesEnabled", "getSession", "loadAccounts", "sendPayment"]);
+    assert.deepEqual(run.calls, ["writesEnabled", "getSession", "checkPin:2580", "loadAccounts", "sendPayment"]);
     assert.deepEqual(run.sent, [
       {
         customerId: PERSON,
@@ -230,7 +246,7 @@ describe("runSend: the order of steps", () => {
   it("the accounts cannot be read: refused, nothing sent", async () => {
     const run = harness({ loadFails: true });
     assert.deepEqual(await runSend(form(GOOD), run.deps), { kind: "refused", message: sendRefusalSentence("unknown") });
-    assert.deepEqual(run.calls, ["writesEnabled", "getSession", "loadAccounts"]);
+    assert.deepEqual(run.calls, ["writesEnabled", "getSession", "checkPin:2580", "loadAccounts"]);
   });
 
   it("the review's checks run again: each refusal stops before send_payment_by", async () => {
@@ -297,9 +313,9 @@ describe("runSend: household, person and name come only from the server", () => 
     assert.ok(!run.calls.includes("sendPayment"));
   });
 
-  it("send-core reads only the key from the form itself; everything else goes through checkSend", () => {
+  it("send-core reads only the key and the PIN from the form itself; everything else goes through checkSend", () => {
     const source = read("lib/send-core.ts").replace(/^\s*\/\/.*$/gm, "");
-    assert.deepEqual([...source.matchAll(/form\.get\("([a-zA-Z]+)"\)/g)].map((match) => match[1]), ["sendKey"]);
+    assert.deepEqual([...source.matchAll(/form\.get\("([a-zA-Z]+)"\)/g)].map((match) => match[1]), ["sendKey", "pin"]);
     assert.ok(!/householdId: .*form|customerId: .*form|form\.get\("(accountName|name|householdId|customerId)"\)/.test(source));
   });
 });

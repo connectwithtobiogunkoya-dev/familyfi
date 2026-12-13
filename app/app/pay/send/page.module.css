@@ -213,3 +213,31 @@
   display: flex;
   flex-direction: column;
 }
+
+/* "Enter your PIN to send", above Confirm: four large, spaced dots. */
+.pinLabel {
+  margin: 4px 0 8px;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--ff-ink);
+}
+
+.inputPin {
+  width: 100%;
+  min-height: 52px;
+  margin: 0 0 4px;
+  padding: 12px 14px;
+  border: 1.5px solid var(--ff-line);
+  border-radius: 14px;
+  background: var(--ff-card);
+  box-sizing: border-box;
+  color: var(--ff-ink);
+  font-size: 1.5rem;
+  letter-spacing: 0.4em;
+  text-align: center;
+}
+
+.inputPin:focus-visible {
+  outline: 3px solid var(--ff-primary-deep);
+  outline-offset: 2px;
+}

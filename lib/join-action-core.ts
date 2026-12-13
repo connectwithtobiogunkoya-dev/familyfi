@@ -31,7 +31,7 @@ export const JOIN_FORM_FIELDS = [
   "terms",
 ] as const;
 
-export type JoinActionOutcome = { redirectTo: "/welcome" } | JoinFormState;
+export type JoinActionOutcome = { redirectTo: "/set-pin?then=welcome" } | JoinFormState;
 
 export type JoinActionDeps = {
   join: (rawForm: JoinInput, context: JoinContext) => Promise<JoinResult>;
@@ -81,7 +81,7 @@ export async function runJoinAction(form: FormSource, deps: JoinActionDeps): Pro
       } catch {
         return tryAgain();
       }
-      return { redirectTo: "/welcome" };
+      return { redirectTo: "/set-pin?then=welcome" };
     case "paused":
       return { status: "paused", fields: {}, message: result.message };
     case "field_errors": {

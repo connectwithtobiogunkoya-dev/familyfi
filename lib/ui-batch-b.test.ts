@@ -126,7 +126,7 @@ describe("Send ends on the receipt", () => {
   it("the page checks the session, reads by the person's own customer id, and Done goes Home", () => {
     const page = read("app/app/pay/receipt/[transactionId]/page.tsx");
     assert.match(page, /await connection\(\);/);
-    assert.match(page, /const person = await requireSession\(\);/);
+    assert.match(page, /const person = await requirePin\(\);/);
     assert.match(page, /getPaymentReceipt\(person\.customerId, transactionId\)/);
     assert.match(page, /<a href="\/app" className=\{styles\.button\}>\s*Done\s*<\/a>/);
     assert.match(page, /<circle className=\{styles\.tickCircle\}/);

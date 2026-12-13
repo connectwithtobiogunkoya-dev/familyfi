@@ -25,6 +25,8 @@ const OWNER: SessionPerson = {
   householdName: "Okafor household",
   fullName: "Ada Okafor",
   role: "wife",
+  testEmail: "ada.okafor.1234@familyfi.test",
+  hasPin: true,
 };
 const PARTNER: SessionPerson = { ...OWNER, customerId: "d1e2f3a4-b5c6-4d7e-8f9a-0b1c2d3e4f5a", fullName: "Tunde Okafor", role: "husband" };
 

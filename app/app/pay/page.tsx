@@ -9,7 +9,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 
 import { PURPOSES, sendPath } from "../../../lib/pay-core";
-import { requireSession } from "../../../lib/session";
+import { requirePin } from "../../../lib/session";
 import styles from "./page.module.css";
 import { BackButton } from "../back-button";
 import { PayIcon } from "./pay-icons";
@@ -23,7 +23,7 @@ export default async function PayPage() {
   await connection();
 
   // With no session, this sends the visitor to /sign-in. Nothing is read.
-  await requireSession();
+  await requirePin();
 
   return (
     <div className={styles.screen}>

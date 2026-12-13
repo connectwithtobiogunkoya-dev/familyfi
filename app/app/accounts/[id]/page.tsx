@@ -13,7 +13,7 @@ import { connection } from "next/server";
 
 import { getAccountStatement, STATEMENT_LINE_LIMIT, type AccountStatement } from "../../../../lib/ledger";
 import { formatNaira } from "../../../../lib/money";
-import { requireSession } from "../../../../lib/session";
+import { requirePin } from "../../../../lib/session";
 import { balancesAgree, describeAmount, formatStatementDate, madeByLine } from "../../../../lib/statement";
 import { BackButton } from "../../back-button";
 import styles from "./page.module.css";
@@ -30,7 +30,7 @@ export default async function AccountStatementPage({ params }: { params: Promise
   // The signed-in person, before anything is read. With no session, this
   // sends the visitor to /sign-in and nothing is read from the database.
   // The household is always this person's own, from their session.
-  const person = await requireSession();
+  const person = await requirePin();
 
   // In this version of Next.js the address parts arrive as a promise.
   // The id is only ever handed to getAccountStatement, which checks it.

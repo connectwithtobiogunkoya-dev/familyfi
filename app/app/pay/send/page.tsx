@@ -17,7 +17,7 @@ import { connection } from "next/server";
 import { getHouseholdBalances, type AccountBalance } from "../../../../lib/ledger";
 import { purposePotName } from "../../../../lib/home-core";
 import { purposeLabel, readPurpose } from "../../../../lib/pay-core";
-import { requireSession } from "../../../../lib/session";
+import { requirePin } from "../../../../lib/session";
 import styles from "./page.module.css";
 import { BackButton } from "../../back-button";
 import { SendForm } from "./send-form";
@@ -36,7 +36,7 @@ export default async function SendMoneyPage({
 
   // The signed-in person, before anything is read. With no session, this
   // sends the visitor to /sign-in.
-  const person = await requireSession();
+  const person = await requirePin();
 
   const purpose = readPurpose((await searchParams).purpose);
   if (purpose === null) {

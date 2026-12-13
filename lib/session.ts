@@ -2,6 +2,9 @@
 //
 //   getSession()       who is signed in on this browser, or null
 //   requireSession()   the same, or a redirect to /sign-in
+//   requirePin()       the same, and a redirect to Set your PIN for a
+//                      person with no PIN yet (identity step 2). Every
+//                      /app page and every /app action calls it itself.
 //   getMyAccessCode()  the signed-in person's own access code, or null
 //
 // The rules are in lib/session-core.ts. This file reads the real cookie
@@ -14,6 +17,7 @@ import { cache } from "react";
 
 import { getAccessCodeMaterial, getSessionRow } from "./auth-db.ts";
 import { getAccessCodeKeys } from "./secrets.ts";
+import { setPinPath, type PinNext } from "./pin-core.ts";
 import { SESSION_COOKIE_NAME } from "./session-cookie.ts";
 import { readMyAccessCode, resolveSession, type SessionPerson } from "./session-core.ts";
 
@@ -36,6 +40,20 @@ export async function requireSession(): Promise<SessionPerson> {
     redirect("/sign-in");
   }
   return session;
+}
+
+/**
+ * The signed-in person who has set a PIN. With no session: /sign-in. With
+ * no PIN yet: Set your PIN, which then goes on to "next" (Home, or the
+ * success page right after sign-up). The redirects work by stopping the
+ * page or action, so this is never called inside a try block.
+ */
+export async function requirePin(next: PinNext = "app"): Promise<SessionPerson> {
+  const person = await requireSession();
+  if (!person.hasPin) {
+    redirect(setPinPath(next));
+  }
+  return person;
 }
 
 /**

@@ -368,7 +368,7 @@ describe("Pay, Send and the coming-soon pages (source checks)", () => {
     ];
     for (const [folder, title, sentence] of pages) {
       const source = read(`app/app/${folder}/page.tsx`);
-      assert.match(source, /await requireSession\(\);/);
+      assert.match(source, /await requirePin\(\);/);
       assert.ok(source.includes(`title="${title}"`), folder);
       assert.ok(source.includes(`sentence="${sentence}"`), folder);
     }
@@ -380,7 +380,7 @@ describe("Pay, Send and the coming-soon pages (source checks)", () => {
   it("Card: a round Request a card button, then three swipeable simulated cards with the FamilyFi mark", () => {
     const offers = read("app/app/card/card-offers.tsx");
     const css = read("app/app/card/page.module.css");
-    assert.match(read("app/app/card/page.tsx"), /await requireSession\(\);/);
+    assert.match(read("app/app/card/page.tsx"), /await requirePin\(\);/);
     assert.match(offers, /^"use client";/);
     assert.match(offers, /Request a card/);
     for (const [name, status] of [["Regular debit card", "Available for your tier"], ["Virtual credit card", "Not available yet"], ["Virtual debit card", "Not available yet"]]) {

@@ -22,7 +22,7 @@ import { connection } from "next/server";
 import { PAYMENT_SCREEN_TEXT } from "../../../../lib/payment-screen-text";
 import { expirePendingPayments, getMemberPayment } from "../../../../lib/payments";
 import { BACK_TO_HOUSEHOLD_PATH, loadReturnView } from "../../../../lib/return-page-core";
-import { requireSession } from "../../../../lib/session";
+import { requirePin } from "../../../../lib/session";
 import { BackButton } from "../../back-button";
 import styles from "./page.module.css";
 
@@ -40,7 +40,7 @@ export default async function ReturnPage({
 
   // The signed-in person, before anything is read. With no session, this
   // sends the visitor to /sign-in.
-  const person = await requireSession();
+  const person = await requirePin();
 
   const { reference } = await searchParams;
   const view = await loadReturnView(person.customerId, reference, { expirePendingPayments, getMemberPayment });

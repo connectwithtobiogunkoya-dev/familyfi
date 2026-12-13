@@ -10,6 +10,11 @@
 //   2. the session; with none, the answer is /sign-in and nothing else
 //      happens
 //   3. the one-time key from the Confirm screen, sent as "out:<uuid>"
+//   3a. the PIN (identity step 2): a person with no PIN goes to Set your
+//      PIN; then the PIN typed on the Confirm screen, checked by the
+//      database (wrong tries counted, 5 lock it for 30 minutes). A PIN
+//      that is not right sends nothing. The PIN is never returned,
+//      logged or put in an address.
 //   4. the review's own checks (checkSend in lib/pay-core.ts) against the
 //      session household's accounts; the account name is worked out again
 //      here from the number, never read from the form
@@ -24,6 +29,7 @@
 // or a refusal with one fixed sentence.
 
 import { MAX_AMOUNT_KOBO } from "./amount.ts";
+import { PIN_TEXT, pinCheckSentence, readPin, setPinPath, type PinCheck } from "./pin-core.ts";
 import { errorSentence } from "./errors.ts";
 import {
   checkSend,
@@ -191,6 +197,8 @@ export type SendDeps = {
   /** The wallet and pots of this one household, with their balances. Throws on failure. */
   loadAccounts: (householdId: string) => Promise<readonly PayFromAccount[]>;
   sendPayment: (args: SendPaymentArgs) => Promise<SendPaymentResult>;
+  /** Checks the signed-in person's PIN. Never throws to the caller. */
+  checkPin: (person: SessionPerson, pin: string) => Promise<PinCheck>;
   logError: (line: string) => void;
 };
 
@@ -234,6 +242,28 @@ export async function runSend(form: SendFormSource, deps: SendDeps): Promise<Sen
     const key = readSendKey(form.get("sendKey"));
     if (key === null) {
       return refusedWith("unknown");
+    }
+
+    // 3a. The PIN. No PIN yet: Set your PIN. Then the PIN typed on the
+    //     Confirm screen; anything but a right PIN sends nothing.
+    if (!person.hasPin) {
+      return { kind: "redirect", path: setPinPath("app") };
+    }
+    const pin = readPin(form.get("pin"));
+    if (pin === null) {
+      return { kind: "refused", message: PIN_TEXT.notFourDigits };
+    }
+    let pinCheck: PinCheck;
+    try {
+      pinCheck = await deps.checkPin(person, pin);
+    } catch {
+      pinCheck = { status: "unknown" };
+    }
+    if (pinCheck.status === "no_pin") {
+      return { kind: "redirect", path: setPinPath("app") };
+    }
+    if (pinCheck.status !== "ok") {
+      return { kind: "refused", message: pinCheckSentence(pinCheck, sendOutcomeSentence("unknown")) as string };
     }
 
     // 4. The review's own checks, against this household's accounts only.

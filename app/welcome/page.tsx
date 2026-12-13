@@ -18,7 +18,7 @@ import { connection } from "next/server";
 import { getProfile } from "../../lib/auth-db";
 import { INTRO_TEXT } from "../../lib/intro-core";
 import { profileDisplay } from "../../lib/profile-core";
-import { requireSession } from "../../lib/session";
+import { requirePin } from "../../lib/session";
 import { TEST_EMAIL_LABEL } from "../../lib/test-contact-core";
 import { InfoNote } from "../info-note";
 import styles from "./page.module.css";
@@ -33,7 +33,7 @@ export default async function WelcomePage() {
 
   // No session: a redirect to /sign-in. It works by stopping the page, so
   // it is never inside a try block.
-  const person = await requireSession();
+  const person = await requirePin("welcome");
 
   // Only the signed-in person's own details, by the id in their session.
   const profile = await getProfile(person.customerId);

@@ -13,9 +13,14 @@
 
 import { redirect } from "next/navigation";
 
+import { requirePin } from "../../../lib/session";
 import { startPayment } from "../../../lib/start-payment";
 
 export async function startPaymentAction(formData: FormData): Promise<void> {
+  // The PIN gate first (identity step 2): no session goes to /sign-in, no
+  // PIN yet goes to Set your PIN. It redirects, so it is not in a try block.
+  await requirePin();
+
   const address = await startPayment(formData);
 
   // startPayment never throws, so there is no try block here. redirect
