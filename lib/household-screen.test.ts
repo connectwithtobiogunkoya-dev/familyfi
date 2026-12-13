@@ -234,10 +234,15 @@ describe("source checks", () => {
     assert.ok(!/clipboard|AccessCode/.test(PAGE));
   });
 
-  it("/app keeps the banner, read after the session; Household is reached from Profile (app shell)", () => {
+  it("/app keeps the banner, read after the session; Profile has the Household section, not the old button", () => {
     const app = code(read("../app/app/page.tsx"));
     assert.ok(!/className=\{styles\.profileLink\}/.test(app));
-    assert.match(code(read("../app/app/profile/page.tsx")), /href="\/app\/household" className=\{styles\.householdLink\}>\s+Household/);
+    const profile = code(read("../app/app/profile/page.tsx"));
+    assert.ok(!/householdLink|href="\/app\/household"/.test(profile));
+    assert.match(profile, /<section className=\{styles\.section\} aria-labelledby="household-members">/);
+    assert.ok(!/householdLink/.test(read("../app/app/profile/page.module.css")));
+    // The page itself stays, reached from Home's banner and the avatars' "+".
+    assert.match(read("../app/app/member-avatars.tsx"), /href="\/app\/household"/);
     assert.match(app, /You're the only one here yet\./);
     assert.match(app, /href="\/app\/household" className=\{styles\.inviteButton\}>\s+<HomeIcon name="invite" \/>\s+Invite your spouse/);
     assert.ok(app.indexOf("await requirePin()") < app.indexOf("readMyHouseholdMembers()", app.indexOf("export default")));

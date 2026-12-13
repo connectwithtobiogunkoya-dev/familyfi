@@ -172,31 +172,6 @@
   outline-offset: 2px;
 }
 
-/* "Household": the way to the members and the partner invite. Tall
- * enough to tap easily. */
-.householdLink {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 52px;
-  margin: 0 0 20px;
-  padding: 12px 20px;
-  border: none;
-  border-radius: 999px;
-  color: var(--ff-primary-deep);
-  font-size: var(--ff-text-body);
-  font-weight: 700;
-  text-decoration: none;
-  box-sizing: border-box;
-  background: var(--ff-tint);
-  width: 100%;
-}
-
-.householdLink:focus-visible {
-  outline: 3px solid var(--ff-primary-deep);
-  outline-offset: 2px;
-}
-
 /* The test email: long, so it may break anywhere rather than overflow. */
 .email {
   overflow-wrap: anywhere;

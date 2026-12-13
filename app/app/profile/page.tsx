@@ -60,20 +60,11 @@ export default async function ProfilePage() {
     </div>
   );
 
-  // Household (members and the partner invite) is reached from here,
-  // since Profile became a tab in the bottom navigation.
-  const householdLink = (
-    <a href="/app/household" className={styles.householdLink}>
-      Household
-    </a>
-  );
-
   if (profile === null) {
     return (
       <div className={styles.screen}>
         {backLink}
         <h1 className={styles.title}>Profile</h1>
-        {householdLink}
         <p className={styles.notice} role="status">
           {LOAD_FAILED_SENTENCE}
         </p>
@@ -97,7 +88,6 @@ export default async function ProfilePage() {
     <div className={styles.screen}>
       {backLink}
       <h1 className={styles.title}>Profile</h1>
-      {householdLink}
 
       <section className={styles.section} aria-labelledby="your-details">
         <h2 id="your-details" className={styles.heading}>
