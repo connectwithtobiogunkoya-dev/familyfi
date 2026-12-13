@@ -1,6 +1,6 @@
 /* Styles for the "coming soon" pages: Investment, Card and Credits.
- * Colours are palette variables only (lib/palette.ts). Gold is used only
- * as the panel's top edge, never for text.
+ * One white card, everything centred. Colours are palette variables
+ * only (lib/palette.ts): the icon is deep teal on mint (8.72 to 1).
  */
 
 .screen {
@@ -9,30 +9,55 @@
   color: var(--ff-ink);
 }
 
-.title {
+.card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 24px;
+  padding: 36px 24px 32px;
+  border-radius: 20px;
+  background: var(--ff-card);
+  box-shadow: var(--ff-shadow);
+  text-align: center;
+}
+
+/* The icon in its mint circle, drawn larger than in the tab bar. */
+.circle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 88px;
+  height: 88px;
   margin: 0 0 20px;
-  font-size: 1.5rem;
-  line-height: 1.3;
+  border-radius: 50%;
+  background: var(--ff-tint);
   color: var(--ff-primary-deep);
 }
 
-.panel {
-  padding: 24px 20px;
-  border: 2px solid var(--ff-line);
-  border-top: 6px solid var(--ff-primary);
-  border-radius: 16px;
-  background: var(--ff-card);
+.circle svg {
+  width: 40px;
+  height: 40px;
 }
 
-.soon {
-  margin: 0 0 8px;
-  font-size: 1.25rem;
+.title {
+  margin: 0 0 6px;
+  font-size: 1.5rem;
+  line-height: 1.3;
   font-weight: 700;
   color: var(--ff-primary-deep);
 }
 
+.soon {
+  margin: 0 0 12px;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--ff-primary);
+}
+
 .sentence {
+  max-width: 32ch;
   margin: 0;
   font-size: 1rem;
   line-height: 1.5;
+  color: var(--ff-muted);
 }

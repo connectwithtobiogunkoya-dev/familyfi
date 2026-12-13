@@ -2,31 +2,116 @@
  *
  * Mobile first: everything is one column, designed for a phone about
  * 400 px wide. On a wider screen the same column sits in the centre and
- * never grows beyond 480 px.
+ * never grows beyond 480 px. Colours, shadows and the gradient are
+ * palette variables only (lib/palette.ts).
  */
 
-/* The single column that holds the whole screen. */
 .screen {
   max-width: 480px;
   margin: 0 auto;
   color: var(--ff-ink);
 }
 
-/* The household's name at the top. */
-.header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin: 0 0 20px;
+/* The confirmation after money has moved: deep teal on mint. */
+.confirmation {
+  margin: 0 0 16px;
+  padding: 14px 18px;
+  border-radius: 20px;
+  background: var(--ff-tint);
+  color: var(--ff-primary-deep);
+  font-size: 1rem;
+  line-height: 1.5;
+  font-weight: 600;
 }
 
-.family {
+/* The hero card: deep teal fading to green, white text throughout
+ * (10.05 to 1 on deep teal, 4.75 on green). */
+.hero {
+  margin: 0 0 16px;
+  padding: 22px 20px 20px;
+  border-radius: 20px;
+  background: var(--ff-gradient);
+  box-shadow: var(--ff-shadow-raised);
+  color: var(--ff-card);
+}
+
+.greeting {
   margin: 0;
-  font-size: 1.5rem;
-  line-height: 1.3;
-  font-weight: 700;
+  font-size: 1.125rem;
+  line-height: 1.4;
+  font-weight: 600;
   overflow-wrap: anywhere;
+}
+
+/* The household's name, just above the total it labels. */
+.family {
+  margin: 14px 0 0;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.total {
+  margin: 2px 0 0;
+  font-size: 2.25rem;
+  line-height: 1.2;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+/* The three round action tiles, side by side. */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* One tile: the round icon with its label under it. The whole tile is
+ * the link, at least 88 px tall. */
+.tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-height: 88px;
+  padding: 6px 4px;
+  border-radius: 16px;
+  color: var(--ff-card);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  box-sizing: border-box;
+}
+
+/* The round icon: deep teal on white. */
+.tileIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--ff-card);
+  color: var(--ff-primary-deep);
+}
+
+.tile:focus-visible {
+  outline: 3px solid var(--ff-card);
+  outline-offset: 0;
+}
+
+/* Shown instead of the tiles when money movement is paused. */
+.paused {
+  margin: 16px 0 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
 }
 
 /* The banner for an owner on their own: a link to /app/household. */
@@ -34,10 +119,9 @@
   display: flex;
   align-items: center;
   min-height: 52px;
-  margin: 0 0 20px;
-  padding: 12px 16px;
-  border: 1px solid var(--ff-primary-deep);
-  border-radius: 12px;
+  margin: 0 0 16px;
+  padding: 14px 18px;
+  border-radius: 20px;
   background: var(--ff-tint);
   color: var(--ff-primary-deep);
   font-size: 1rem;
@@ -52,79 +136,62 @@
   outline-offset: 2px;
 }
 
-/* The large wallet card: forest with beige text. It is a link to the
- * wallet's statement, so it is shown as a block with no underline. */
-.wallet {
-  display: block;
-  position: relative;
-  text-decoration: none;
-  /* The right side is wider than the left to leave room for the chevron,
-   * so a long name or amount wraps before it reaches it. */
-  padding: 24px 48px 24px 20px;
-  border-radius: 16px;
-  background: var(--ff-primary-deep);
-  color: var(--ff-card);
-}
-
-.walletLabel {
-  margin: 0 0 8px;
-  font-size: 1rem;
-  line-height: 1.4;
-}
-
-.walletAmount {
+/* Shown instead of the cards when the balances could not be read. */
+.notice {
   margin: 0;
-  font-size: 2.25rem;
-  line-height: 1.2;
-  font-weight: 700;
-  /* Digits all take the same width, so amounts line up neatly. */
-  font-variant-numeric: tabular-nums;
-  /* A very long amount wraps onto a second line and never spills out. */
+  padding: 18px 20px;
+  border-radius: 20px;
+  background: var(--ff-card);
+  box-shadow: var(--ff-shadow);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+/* The wallet and the pots: white cards, one under another. */
+.accounts {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* One card: a link to that account's statement. */
+.account {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 72px;
+  padding: 16px 44px 16px 20px;
+  border-radius: 20px;
+  background: var(--ff-card);
+  box-shadow: var(--ff-shadow);
+  color: var(--ff-ink);
+  text-decoration: none;
+  box-sizing: border-box;
+}
+
+.account:focus-visible {
+  outline: 3px solid var(--ff-primary-deep);
+  outline-offset: 2px;
+}
+
+.accountName {
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  font-weight: 600;
+  color: var(--ff-muted);
   overflow-wrap: anywhere;
 }
 
-/* The list of pots under the wallet. */
-.pots {
-  margin: 16px 0 0;
-  padding: 0;
-  list-style: none;
-  display: grid;
-  gap: 12px;
-}
-
-/* One smaller pot card: light, with an outline. Also a link, to that
- * pot's statement. */
-.pot {
-  display: block;
-  position: relative;
-  text-decoration: none;
-  color: inherit;
-  /* Room on the right for the chevron, as on the wallet card. */
-  padding: 16px 48px 16px 20px;
-  border: 1px solid var(--ff-line);
-  border-radius: 12px;
-  background: var(--ff-card);
-}
-
-.potLabel {
-  margin: 0 0 4px;
-  font-size: 1rem;
-  line-height: 1.4;
-  color: var(--ff-ink);
-}
-
-.potAmount {
-  margin: 0;
-  font-size: 1.5rem;
+.accountAmount {
+  font-size: 1.375rem;
   line-height: 1.3;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
 }
 
-/* The "›" at the right edge of each card, a cue that it opens a
- * statement. It sits in the space kept free by the card's right padding,
- * centred from top to bottom, and is skipped by screen readers. */
 .chevron {
   position: absolute;
   top: 50%;
@@ -132,83 +199,6 @@
   transform: translateY(-50%);
   font-size: 1.5rem;
   line-height: 1;
+  color: var(--ff-primary);
   pointer-events: none;
-}
-
-/* On each card: beige on the forest wallet, muted on the light pots. */
-.wallet .chevron {
-  color: var(--ff-card);
-}
-
-.pot .chevron {
-  color: var(--ff-ink);
-}
-
-/* A clear outline when a card is reached with the keyboard. */
-.wallet:focus-visible,
-.pot:focus-visible {
-  outline: 3px solid var(--ff-primary-deep);
-  outline-offset: 2px;
-}
-
-/* The calm message shown when the balances cannot be loaded. */
-.notice {
-  margin: 0;
-  padding: 16px 20px;
-  border: 1px solid var(--ff-line);
-  border-radius: 12px;
-  background: var(--ff-card);
-  font-size: 1rem;
-  line-height: 1.5;
-  color: var(--ff-ink);
-}
-
-/* The confirmation line at the top, after money has moved. */
-.confirmation {
-  margin: 0 0 16px;
-  padding: 14px 16px;
-  border: 1px solid var(--ff-primary-deep);
-  border-radius: 12px;
-  background: var(--ff-card);
-  font-size: 1rem;
-  line-height: 1.5;
-  color: var(--ff-ink);
-}
-
-/* "Add money" and "Move money", stacked under the wallet card. */
-.actions {
-  margin: 12px 0 0;
-  display: grid;
-  gap: 12px;
-}
-
-/* One of those buttons: full width, at least 52 px tall, in the
- * wallet's forest. */
-.action {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 52px;
-  margin: 0;
-  padding: 12px 20px;
-  border: 2px solid var(--ff-primary-deep);
-  border-radius: 12px;
-  background: var(--ff-card);
-  color: var(--ff-primary-deep);
-  font-size: 1.125rem;
-  font-weight: 700;
-  text-decoration: none;
-}
-
-.action:focus-visible {
-  outline: 3px solid var(--ff-primary-deep);
-  outline-offset: 2px;
-}
-
-/* Shown instead of the button when money movement is paused. */
-.paused {
-  margin: 12px 0 0;
-  font-size: 0.875rem;
-  line-height: 1.4;
-  color: var(--ff-muted);
 }

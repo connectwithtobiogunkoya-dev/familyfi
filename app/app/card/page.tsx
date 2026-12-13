@@ -22,6 +22,7 @@ export default async function CardPage() {
 
   return (
     <ComingSoon
+      icon="card"
       title="Card"
       sentence="A simulated test card for your family wallet, with spending limits for each of you."
     />

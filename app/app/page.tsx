@@ -1,8 +1,9 @@
 // The home screen of the app, at the address /app.
 //
-// It shows the household's wallet and pots with their balances, a
-// confirmation line after money has moved, and the way to Add money.
-// Nothing on this screen moves money by itself.
+// A deep teal card at the top greets the signed-in person, shows what the
+// household holds in total, and has three round tiles: Add money, Send
+// and Move. The wallet and the pots are white cards below, each opening
+// its statement. Nothing on this screen moves money by itself.
 //
 // This is a server page. The server reads the balances, builds the
 // finished page, and sends only the result to the visitor's phone. No
@@ -12,6 +13,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 
 import { errorSentence } from "../../lib/errors";
+import { greeting, householdTotal } from "../../lib/home-core";
 import { readMyHouseholdMembers } from "../../lib/household";
 import { showLoneOwnerBanner } from "../../lib/household-screen";
 import { getHouseholdBalances } from "../../lib/ledger";
@@ -19,6 +21,7 @@ import { formatNaira } from "../../lib/money";
 import { readNotice } from "../../lib/notices";
 import { requireSession } from "../../lib/session";
 import { writesEnabled } from "../../lib/settings";
+import { HomeIcon } from "./home-icons";
 import styles from "./page.module.css";
 
 export const metadata: Metadata = {
@@ -64,6 +67,7 @@ export default async function AppHomePage({
 
   let wallet: Card | null = null;
   let pots: Card[] = [];
+  let total: string | null = null;
 
   try {
     const balances = await getHouseholdBalances(person.householdId);
@@ -81,11 +85,16 @@ export default async function AppHomePage({
         pots.push(card);
       }
     }
+
+    // The wallet and the pots together. The bank account is never read.
+    const totalKobo = householdTotal(balances);
+    total = totalKobo === null ? null : formatNaira(totalKobo);
   } catch {
     // Whatever went wrong, the visitor sees only the calm message below.
     // The reason is written to the server's log by the ledger reader.
     wallet = null;
     pots = [];
+    total = null;
   }
 
   return (
@@ -96,11 +105,50 @@ export default async function AppHomePage({
         </p>
       ) : null}
 
-      {/* Profile is a tab in the bottom navigation, and Household is
-          reached from Profile, so the header holds only the name. */}
-      <div className={styles.header}>
-        <h1 className={styles.family}>{person.householdName}</h1>
-      </div>
+      {/* The hero card. The greeting uses the name the session already
+          holds; Profile is a tab, and Household is reached from Profile. */}
+      <section className={styles.hero} aria-labelledby="greeting">
+        <h1 id="greeting" className={styles.greeting}>
+          {greeting(person.fullName)}
+        </h1>
+        <p className={styles.family}>{person.householdName}</p>
+        {wallet !== null && total !== null ? <p className={styles.total}>{total}</p> : null}
+
+        {/* The ways to Add money, Send money and Move money. When money
+            movement is paused, the tiles are replaced by the fixed paused
+            sentence. Send opens the Pay page, where the visitor chooses
+            what the payment is for. */}
+        {canMoveMoney ? (
+          <ul className={styles.tiles}>
+            <li>
+              <a href="/app/add-money" className={styles.tile}>
+                <span className={styles.tileIcon}>
+                  <HomeIcon name="add" />
+                </span>
+                Add money
+              </a>
+            </li>
+            <li>
+              <a href="/app/pay" className={styles.tile}>
+                <span className={styles.tileIcon}>
+                  <HomeIcon name="send" />
+                </span>
+                Send
+              </a>
+            </li>
+            <li>
+              <a href="/app/move-money" className={styles.tile}>
+                <span className={styles.tileIcon}>
+                  <HomeIcon name="move" />
+                </span>
+                Move
+              </a>
+            </li>
+          </ul>
+        ) : (
+          <p className={styles.paused}>{errorSentence("writes_off")}</p>
+        )}
+      </section>
 
       {/* Only for an owner who is the household's one member. If the
           members cannot be read, there is no banner and no error. */}
@@ -115,52 +163,23 @@ export default async function AppHomePage({
           We could not load the balances right now. Please try again in a moment.
         </p>
       ) : (
-        <>
+        <ul className={styles.accounts}>
           {/* Each card is a link to that account's statement. */}
-          <a href={statementAddress(wallet.id)} className={styles.wallet}>
-            <p className={styles.walletLabel}>{wallet.name}</p>
-            <p className={styles.walletAmount}>{wallet.amount}</p>
-            {/* A visual cue that the card opens a statement. Screen readers
-                skip it, and read the link by its name and amount. */}
-            <span className={styles.chevron} aria-hidden="true">
-              ›
-            </span>
-          </a>
-
-          {/* The ways to Add money, Send money and Move money. When money
-              movement is paused, the buttons are replaced by the fixed
-              paused sentence. Send money opens the Pay page, where the
-              visitor chooses what the payment is for. */}
-          {canMoveMoney ? (
-            <div className={styles.actions}>
-              <a href="/app/add-money" className={styles.action}>
-                Add money
+          {[wallet, ...pots].map((account) => (
+            <li key={account.id}>
+              <a href={statementAddress(account.id)} className={styles.account}>
+                <span className={styles.accountName}>{account.name}</span>
+                <span className={styles.accountAmount}>{account.amount}</span>
+                {/* A visual cue that the card opens a statement. Screen
+                    readers skip it, and read the link by its name and
+                    amount. */}
+                <span className={styles.chevron} aria-hidden="true">
+                  ›
+                </span>
               </a>
-              <a href="/app/pay" className={styles.action}>
-                Send money
-              </a>
-              <a href="/app/move-money" className={styles.action}>
-                Move money
-              </a>
-            </div>
-          ) : (
-            <p className={styles.paused}>{errorSentence("writes_off")}</p>
-          )}
-
-          <ul className={styles.pots}>
-            {pots.map((pot) => (
-              <li key={pot.id}>
-                <a href={statementAddress(pot.id)} className={styles.pot}>
-                  <p className={styles.potLabel}>{pot.name}</p>
-                  <p className={styles.potAmount}>{pot.amount}</p>
-                  <span className={styles.chevron} aria-hidden="true">
-                    ›
-                  </span>
-                </a>
-              </li>
-            ))}
-          </ul>
-        </>
+            </li>
+          ))}
+        </ul>
       )}
     </div>
   );

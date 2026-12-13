@@ -269,16 +269,22 @@ describe("Pay, Send and the coming-soon pages (source checks)", () => {
   const home = read("app/app/page.tsx");
   const code = (source: string) => source.replace(/^\s*\/\/.*$/gm, "").replace(/\{\/\*[\s\S]*?\*\/\}/g, "");
 
-  it("Home has Send money, opening the Pay page; Add money and Move money stay", () => {
-    assert.match(home, /href="\/app\/pay" className=\{styles\.action\}>\s+Send money/);
-    assert.match(home, /href="\/app\/add-money"/);
-    assert.match(home, /href="\/app\/move-money"/);
+  it("Home's hero has three round tiles: Add money, Send (opening Pay) and Move", () => {
+    assert.match(home, /href="\/app\/add-money" className=\{styles\.tile\}>[\s\S]*?Add money\s*<\/a>/);
+    assert.match(home, /href="\/app\/pay" className=\{styles\.tile\}>[\s\S]*?Send\s*<\/a>/);
+    assert.match(home, /href="\/app\/move-money" className=\{styles\.tile\}>[\s\S]*?Move\s*<\/a>/);
   });
 
-  it("the Holm App card says Coming soon. and has no link", () => {
+  it("Pay is one white card of six tiles in three columns; Holm App is marked Soon and has no link", () => {
+    const css = read("app/app/pay/page.module.css");
+    assert.match(css, /\.grid \{[^}]*grid-template-columns: repeat\(3, 1fr\);/);
+    assert.match(css, /\.card \{[^}]*background: var\(--ff-card\);[^}]*box-shadow: var\(--ff-shadow\);/);
+    for (const id of ["rent", "school_fees", "groceries", "utility", "giving", "holm"]) {
+      assert.match(css, new RegExp(`\\.${id} \\{\\s*background: var\\(--ff-[a-z-]*tint\\);`), id);
+    }
     const holm = pay.slice(pay.indexOf("Holm App: no link yet."));
     assert.match(holm, /Holm App<\/span>/);
-    assert.match(holm, /Coming soon\./);
+    assert.match(holm, /<span className=\{styles\.badge\}>Soon<\/span>/);
     assert.ok(!/href=|target=/.test(holm));
   });
 

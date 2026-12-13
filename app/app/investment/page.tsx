@@ -22,6 +22,7 @@ export default async function InvestmentPage() {
 
   return (
     <ComingSoon
+      icon="invest"
       title="Investment"
       sentence="Grow your family's savings together, with simulated test investments."
     />

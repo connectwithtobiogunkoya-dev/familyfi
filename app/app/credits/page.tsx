@@ -22,6 +22,7 @@ export default async function CreditsPage() {
 
   return (
     <ComingSoon
+      icon="credits"
       title="Credits"
       sentence="Buy now, pay later: spread the cost of big family purchases, with simulated test credit."
     />
