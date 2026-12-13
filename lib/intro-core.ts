@@ -51,6 +51,7 @@ export function showsSplash(stepValue: string | string[] | undefined): boolean {
 
 /** The only places the intro sends a visitor, by the word its form sends. */
 export const INTRO_DESTINATIONS = {
+  front: "/",
   sign_up: "/sign-up",
   sign_in: "/sign-in",
   join: "/join",
@@ -59,13 +60,15 @@ export const INTRO_DESTINATIONS = {
 export type IntroDestinationWord = keyof typeof INTRO_DESTINATIONS;
 
 /**
- * Where the visitor goes after Skip or a last-screen button. The form
- * sends one word; anything that is not one of the three words (missing,
+ * Where the visitor goes after Skip or "Test the App". The form sends one
+ * word; "front" is the front page, which offers Create your household,
+ * Sign in and I have an invite code. Anything that is not one of the
+ * four words (missing,
  * repeated, an address) goes to sign-up, so the form can never choose an
  * address of its own.
  */
 export function readIntroDestination(value: unknown): (typeof INTRO_DESTINATIONS)[IntroDestinationWord] {
-  if (value === "sign_in" || value === "join") {
+  if (value === "front" || value === "sign_in" || value === "join") {
     return INTRO_DESTINATIONS[value];
   }
   return INTRO_DESTINATIONS.sign_up;
@@ -82,7 +85,9 @@ export const INTRO_TEXT = {
   tagline: "Family money, planned together.",
   next: "Next",
   skip: "Skip",
-  stepLabel: (step: IntroStep) => `${step} of 3`,
+  back: "Back",
+  // Read aloud for the pagination dots; not shown.
+  stepLabel: (step: IntroStep) => `Screen ${step} of 3`,
   screens: {
     1: {
       title: "One wallet for the two of you",
@@ -97,14 +102,11 @@ export const INTRO_TEXT = {
     },
     3: {
       title: "This is a test environment",
-      lines: [
-        "Nothing here is real. No real money moves, and every number you type is a test number.",
-        "Built by Tobi Ogunkoya to show banking and fintech skills.",
-      ],
+      lines: ["Built by Tobi Ogunkoya to show her banking and fintech skills as a Product Manager."],
     },
   },
-  // The last screen's buttons: the front page's own approved labels.
-  createHousehold: "Create your household",
-  signIn: "Sign in",
-  haveInvite: "I have an invite code",
+  // The (i) note on the last screen, shown in italics.
+  sandboxNote: "Kindly note that no real money moves here, as this is a sandbox project.",
+  // The last screen's one button: it opens the front page.
+  testApp: "Test the App",
 } as const;

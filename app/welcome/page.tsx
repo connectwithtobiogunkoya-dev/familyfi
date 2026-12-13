@@ -1,47 +1,25 @@
-// The welcome screen, at /welcome, shown straight after a sign-up.
+// The account-created screen, at /welcome, shown straight after a sign-up
+// or a join.
 //
-// It is built fresh for every visit and never stored. Only a signed-in
-// person sees it, and it shows only their own access code: the person
-// comes from this browser's session, never from the address or a form.
-// A visitor with no session is sent to /sign-in.
+// It shows "Account created successfully" with a tick that draws itself in
+// a circle (it simply appears when the phone is set to reduce motion), the
+// (i) sandbox note, and one button home. The access code is not shown
+// here: it is always on the person's Profile.
 //
-// The code appears in this page's HTML and nowhere else: not in the
-// address, not in any cookie, not in the browser's storage, and not in
-// any log.
+// Only a signed-in person sees it: a visitor with no session is sent to
+// /sign-in. It is built fresh for every visit and never stored.
 
 import type { Metadata } from "next";
 import { connection } from "next/server";
 
-import { formatAccessCode, tidyAccessCode } from "../../lib/access-code";
-import { getMyAccessCode, requireSession } from "../../lib/session";
-import { AccessCode } from "./access-code";
+import { INTRO_TEXT } from "../../lib/intro-core";
+import { requireSession } from "../../lib/session";
+import { InfoNote } from "../info-note";
 import styles from "./page.module.css";
 
 export const metadata: Metadata = {
   title: "FamilyFi",
 };
-
-// The one sentence shown when something on this page cannot be read. It
-// reads correctly for an owner and a partner alike.
-const LOAD_FAILED_SENTENCE = "We could not load this right now. Please try again.";
-
-// "View my profile": a mint pill, full width and 52 px tall.
-const VIEW_PROFILE_LINK = {
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "center",
-  margin: "16px 0 0",
-  minHeight: "52px",
-  padding: "12px 20px",
-  border: "none",
-  background: "var(--ff-tint)",
-  borderRadius: "999px",
-  color: "var(--ff-primary-deep)",
-  fontSize: "1.125rem",
-  fontWeight: 700,
-  textDecoration: "none",
-  boxSizing: "border-box",
-} as const;
 
 export default async function WelcomePage() {
   // Wait for a real visit, so this page is never served from a stored copy.
@@ -51,32 +29,19 @@ export default async function WelcomePage() {
   // it is never inside a try block.
   await requireSession();
 
-  const code = await getMyAccessCode();
-
   return (
     <div className={styles.screen}>
-      <h1 className={styles.title}>Identity check passed (simulated).</h1>
+      <svg className={styles.tick} viewBox="0 0 96 96" width="96" height="96" aria-hidden="true" focusable="false">
+        <circle className={styles.tickCircle} cx="48" cy="48" r="44" pathLength="100" />
+        <path className={styles.tickMark} d="M28 50l13 13 27-29" pathLength="100" />
+      </svg>
 
-      {code === null ? (
-        <p className={styles.notice} role="status">
-          {LOAD_FAILED_SENTENCE}
-        </p>
-      ) : (
-        <>
-          {/* Tidied first, so it always shows as four groups of four. */}
-          <AccessCode code={formatAccessCode(tidyAccessCode(code))} />
-          <p className={styles.note}>
-            Write this down. You will need it to sign in on another phone. You can see it again on your profile.
-          </p>
-        </>
-      )}
+      <h1 className={styles.title}>Account created successfully</h1>
+
+      <InfoNote>{INTRO_TEXT.sandboxNote}</InfoNote>
 
       <a href="/app" className={styles.button}>
-        Go to my household
-      </a>
-
-      <a href="/app/profile" style={VIEW_PROFILE_LINK}>
-        View my profile
+        Proceed to home
       </a>
     </div>
   );

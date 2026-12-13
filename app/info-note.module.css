@@ -1,0 +1,19 @@
+/* The (i) note: muted grey, never opacity, so it passes 4.5 to 1. */
+.note {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin: 16px 0 0;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: var(--ff-muted);
+}
+
+.icon {
+  flex: none;
+  margin: 1px 0 0;
+}
+
+.text {
+  font-style: italic;
+}

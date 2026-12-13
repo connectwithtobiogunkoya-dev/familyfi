@@ -1,6 +1,6 @@
-// /welcome and /app/profile show one sentence when something cannot be
-// read, which reads correctly for an owner and a partner alike. Sign-up
-// keeps its own sentence.
+// /app/profile shows one sentence when something cannot be read, which
+// reads correctly for an owner and a partner alike. Sign-up keeps its own
+// sentence. /welcome is now the account-created screen and reads nothing.
 //
 // Run with:  npm test
 
@@ -13,8 +13,8 @@ import { signUpRefusalSentence } from "./auth-limits.ts";
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
 const NEW_SENTENCE = "We could not load this right now. Please try again.";
 
-describe("the load-failed sentence on /welcome and /app/profile", () => {
-  for (const path of ["../app/welcome/page.tsx", "../app/app/profile/page.tsx"]) {
+describe("the load-failed sentence on /app/profile", () => {
+  for (const path of ["../app/app/profile/page.tsx"]) {
     it(`${path} shows the new sentence, and not sign-up's`, () => {
       const source = read(path);
       assert.ok(source.includes(`const LOAD_FAILED_SENTENCE = "${NEW_SENTENCE}";`));

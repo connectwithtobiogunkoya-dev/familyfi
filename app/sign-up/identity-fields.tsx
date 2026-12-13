@@ -1,29 +1,36 @@
 // The person's details and the test-terms box: shared by the sign-up form
 // and the Join form, so both ask for them in exactly the same way.
 //
-// These pieces hold no state of their own. Each form keeps the typed
-// values in the browser and passes them in, with the one sentence for each
-// field the server said has a problem. The server never sends the typed
-// values back.
+// These pieces hold no typed values of their own. Each form keeps the
+// typed values in the browser and passes them in. The server never sends
+// the typed values back.
+//
+// First name and Last name are two boxes with no name of their own, so
+// they are never sent. One hidden field, full_name, sends them joined by a
+// space: the one full name the server already reads and checks.
+//
+// usePersonChecks runs the server's own rules on the phone
+// (lib/person-form-core.ts): a field's sentence shows once the visitor
+// leaves that field, and every sentence shows when they press the button,
+// which then sends nothing until the problems are fixed. The server checks
+// everything again, and its sentences show until the next try.
 
-import type { IdentityField } from "../../lib/identity";
+import { useState, type FocusEvent, type FormEvent } from "react";
+
+import {
+  checkPersonOnDevice,
+  joinFullName,
+  type PersonFormField,
+  type PersonProblems,
+  type PersonValues,
+} from "../../lib/person-form-core";
 import styles from "./page.module.css";
 
-/** The details both forms ask for. */
-export type PersonValues = {
-  fullName: string;
-  phone: string;
-  dateOfBirth: string;
-  role: "" | "husband" | "wife";
-  nin: string;
-  bvn: string;
-};
-
-export const EMPTY_PERSON: PersonValues = { fullName: "", phone: "", dateOfBirth: "", role: "", nin: "", bvn: "" };
+export { EMPTY_PERSON, type PersonValues } from "../../lib/person-form-core";
 
 /**
  * A number from 0 up to (but not including) 1, from the browser's secure
- * random number source. For the "Fill in test details" button.
+ * random number source. For the "Fill in test details" button on Join.
  */
 export function secureRandom(): number {
   const buffer = new Uint32Array(1);
@@ -31,10 +38,8 @@ export function secureRandom(): number {
   return buffer[0] / 2 ** 32;
 }
 
-type Problems = Partial<Record<IdentityField, string>>;
-
-/** The sentence beside a field, if the server gave one. */
-export function FieldProblem({ field, problems }: { field: IdentityField; problems: Problems }) {
+/** The sentence under a field, if there is one. */
+export function FieldProblem({ field, problems }: { field: PersonFormField; problems: PersonProblems }) {
   const sentence = problems[field];
   return sentence === undefined ? null : (
     <p id={`${field}-problem`} className={styles.problem} role="alert">
@@ -44,11 +49,51 @@ export function FieldProblem({ field, problems }: { field: IdentityField; proble
 }
 
 /** The id of a field's problem sentence, for aria-describedby, or nothing. */
-export function describedBy(field: IdentityField, problems: Problems): string | undefined {
+export function describedBy(field: PersonFormField, problems: PersonProblems): string | undefined {
   return problems[field] === undefined ? undefined : `${field}-problem`;
 }
 
-/** Full name, phone, date of birth, Husband or Wife, NIN and BVN. */
+/**
+ * The sentences to show, and the two handlers that decide when. The
+ * form's onBlur marks a field as visited (each box names its field in
+ * data-field); onSubmit shows every sentence and stops the send while any
+ * problem is left.
+ */
+export function usePersonChecks(
+  values: PersonValues & { householdName?: string; termsTicked: boolean },
+  serverProblems: PersonProblems,
+) {
+  const [visited, setVisited] = useState<ReadonlySet<string>>(new Set());
+  const [pressed, setPressed] = useState(false);
+  const device = checkPersonOnDevice(values, new Date());
+
+  const shown: PersonProblems = {};
+  for (const field of new Set([...Object.keys(device), ...Object.keys(serverProblems)]) as Set<PersonFormField>) {
+    const onDevice = pressed || visited.has(field) || (field === "fullName" && visited.has("lastName")) ? device[field] : undefined;
+    const sentence = onDevice ?? serverProblems[field];
+    if (sentence !== undefined) {
+      shown[field] = sentence;
+    }
+  }
+
+  function onBlur(event: FocusEvent<HTMLFormElement>) {
+    const field = (event.target as HTMLElement).dataset.field;
+    if (field !== undefined && !visited.has(field)) {
+      setVisited(new Set([...visited, field]));
+    }
+  }
+
+  function onSubmit(event: FormEvent<HTMLFormElement>) {
+    setPressed(true);
+    if (Object.keys(device).length > 0) {
+      event.preventDefault();
+    }
+  }
+
+  return { problems: shown, onBlur, onSubmit };
+}
+
+/** First name, Last name, phone, date of birth, Husband or Wife, NIN and BVN. */
 export function PersonFields({
   values,
   onChange,
@@ -56,25 +101,49 @@ export function PersonFields({
 }: {
   values: PersonValues;
   onChange: <K extends keyof PersonValues>(name: K, value: PersonValues[K]) => void;
-  problems: Problems;
+  problems: PersonProblems;
 }) {
+  // A rule about the whole name (too long, a character that cannot be
+  // used) sits under Last name, the second of the two boxes.
+  const lastNameProblems: PersonProblems = { lastName: problems.lastName ?? problems.fullName };
+
   return (
     <>
-      <label htmlFor="full_name" className={styles.label}>
-        Full name
+      <input type="hidden" name="full_name" value={joinFullName(values.firstName, values.lastName)} />
+
+      <label htmlFor="first_name" className={styles.label}>
+        First name
       </label>
       <input
-        id="full_name"
-        name="full_name"
+        id="first_name"
+        data-field="firstName"
         type="text"
         autoComplete="off"
-        value={values.fullName}
-        onChange={(event) => onChange("fullName", event.target.value)}
-        aria-invalid={problems.fullName !== undefined}
-        aria-describedby={describedBy("fullName", problems)}
+        placeholder="e.g. Ada"
+        value={values.firstName}
+        onChange={(event) => onChange("firstName", event.target.value)}
+        aria-invalid={problems.firstName !== undefined}
+        aria-describedby={describedBy("firstName", problems)}
         className={styles.input}
       />
-      <FieldProblem field="fullName" problems={problems} />
+      <FieldProblem field="firstName" problems={problems} />
+
+      <label htmlFor="last_name" className={styles.label}>
+        Last name
+      </label>
+      <input
+        id="last_name"
+        data-field="lastName"
+        type="text"
+        autoComplete="off"
+        placeholder="e.g. Okafor"
+        value={values.lastName}
+        onChange={(event) => onChange("lastName", event.target.value)}
+        aria-invalid={lastNameProblems.lastName !== undefined}
+        aria-describedby={describedBy("lastName", lastNameProblems)}
+        className={styles.input}
+      />
+      <FieldProblem field="lastName" problems={lastNameProblems} />
 
       <label htmlFor="phone" className={styles.label}>
         Phone
@@ -82,9 +151,11 @@ export function PersonFields({
       <input
         id="phone"
         name="phone"
+        data-field="phone"
         type="tel"
         inputMode="numeric"
         autoComplete="off"
+        placeholder="11 digits starting with 000"
         value={values.phone}
         onChange={(event) => onChange("phone", event.target.value)}
         aria-invalid={problems.phone !== undefined}
@@ -99,6 +170,7 @@ export function PersonFields({
       <input
         id="date_of_birth"
         name="date_of_birth"
+        data-field="dateOfBirth"
         type="date"
         autoComplete="off"
         value={values.dateOfBirth}
@@ -117,6 +189,7 @@ export function PersonFields({
                 type="radio"
                 name="role"
                 value={role}
+                data-field="role"
                 checked={values.role === role}
                 onChange={() => onChange("role", role)}
                 className={styles.roleInput}
@@ -134,9 +207,11 @@ export function PersonFields({
       <input
         id="nin"
         name="nin"
+        data-field="nin"
         type="tel"
         inputMode="numeric"
         autoComplete="off"
+        placeholder="11 digits starting with 000"
         value={values.nin}
         onChange={(event) => onChange("nin", event.target.value)}
         aria-invalid={problems.nin !== undefined}
@@ -151,9 +226,11 @@ export function PersonFields({
       <input
         id="bvn"
         name="bvn"
+        data-field="bvn"
         type="tel"
         inputMode="numeric"
         autoComplete="off"
+        placeholder="11 digits starting with 000"
         value={values.bvn}
         onChange={(event) => onChange("bvn", event.target.value)}
         aria-invalid={problems.bvn !== undefined}
@@ -165,7 +242,7 @@ export function PersonFields({
   );
 }
 
-/** The test-terms box, with its approved wording. */
+/** The test-terms box, with its approved wording, in italics. */
 export function TermsField({
   ticked,
   onChange,
@@ -173,7 +250,7 @@ export function TermsField({
 }: {
   ticked: boolean;
   onChange: (ticked: boolean) => void;
-  problems: Problems;
+  problems: PersonProblems;
 }) {
   return (
     <>
@@ -181,12 +258,15 @@ export function TermsField({
         <input
           type="checkbox"
           name="terms"
+          data-field="testTermsAccepted"
           checked={ticked}
           onChange={(event) => onChange(event.target.checked)}
           aria-describedby={describedBy("testTermsAccepted", problems)}
           className={styles.termsBox}
         />
-        <span>I understand this is a test environment: no real money moves, and the identity check is simulated.</span>
+        <em className={styles.termsText}>
+          I understand this is a test environment: no real money moves, and the identity check is simulated.
+        </em>
       </label>
       <FieldProblem field="testTermsAccepted" problems={problems} />
     </>

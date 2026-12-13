@@ -29,7 +29,7 @@ export default async function SignUpPage() {
           {SIGNUPS_PAUSED_SENTENCE}
         </p>
         <a href="/" className={styles.back}>
-          ‹ Back to FamilyFi
+          ‹ Back
         </a>
       </div>
     );
@@ -38,13 +38,9 @@ export default async function SignUpPage() {
   return (
     <div className={styles.screen}>
       <a href="/" className={styles.back}>
-        ‹ Back to FamilyFi
+        ‹ Back
       </a>
       <h1 className={styles.title}>Create your household</h1>
-      <p className={styles.notice}>
-        This is a test environment. Use test numbers only: 11 digits starting with 000. A number ending in 99 shows a
-        failed check.
-      </p>
       <SignUpForm />
     </div>
   );

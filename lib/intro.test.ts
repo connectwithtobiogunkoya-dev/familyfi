@@ -57,15 +57,16 @@ describe("the intro's steps and splash", () => {
 });
 
 describe("where the intro sends a visitor", () => {
-  it("only to sign-up, sign-in or join", () => {
-    assert.deepEqual(INTRO_DESTINATIONS, { sign_up: "/sign-up", sign_in: "/sign-in", join: "/join" });
+  it("only to the front page, sign-up, sign-in or join", () => {
+    assert.deepEqual(INTRO_DESTINATIONS, { front: "/", sign_up: "/sign-up", sign_in: "/sign-in", join: "/join" });
+    assert.equal(readIntroDestination("front"), "/");
     assert.equal(readIntroDestination("sign_up"), "/sign-up");
     assert.equal(readIntroDestination("sign_in"), "/sign-in");
     assert.equal(readIntroDestination("join"), "/join");
   });
 
   it("anything else goes to sign-up, never to an address of the form's choosing", () => {
-    for (const value of [null, undefined, "", "/app", "https://example.com", "//example.com", "SIGN_IN", ["join"], 3]) {
+    for (const value of [null, undefined, "", "/", "/app", "https://example.com", "//example.com", "SIGN_IN", "FRONT", ["join"], 3]) {
       assert.equal(readIntroDestination(value), "/sign-up", JSON.stringify(value));
     }
   });
@@ -92,13 +93,14 @@ describe("the intro cookie", () => {
 });
 
 describe("the approved wording", () => {
-  it("the splash, the controls and the step label", () => {
+  it("the splash, the controls and the step label read aloud for the dots", () => {
     assert.equal(INTRO_TEXT.name, "FamilyFi");
     assert.equal(INTRO_TEXT.tagline, "Family money, planned together.");
     assert.equal(INTRO_TEXT.next, "Next");
     assert.equal(INTRO_TEXT.skip, "Skip");
-    assert.equal(INTRO_TEXT.stepLabel(1), "1 of 3");
-    assert.equal(INTRO_TEXT.stepLabel(3), "3 of 3");
+    assert.equal(INTRO_TEXT.back, "Back");
+    assert.equal(INTRO_TEXT.stepLabel(1), "Screen 1 of 3");
+    assert.equal(INTRO_TEXT.stepLabel(3), "Screen 3 of 3");
   });
 
   it("the three screens", () => {
@@ -110,17 +112,19 @@ describe("the approved wording", () => {
       2: { title: "Plan it together", lines: ["Invite your partner with a one-time code.", "You both see every naira, and who moved it."] },
       3: {
         title: "This is a test environment",
-        lines: [
-          "Nothing here is real. No real money moves, and every number you type is a test number.",
-          "Built by Tobi Ogunkoya to show banking and fintech skills.",
-        ],
+        lines: ["Built by Tobi Ogunkoya to show her banking and fintech skills as a Product Manager."],
       },
     });
   });
 
-  it("the last screen reuses the front page's three labels", () => {
+  it("the last screen: the sandbox note and one button, Test the App", () => {
+    assert.equal(INTRO_TEXT.sandboxNote, "Kindly note that no real money moves here, as this is a sandbox project.");
+    assert.equal(INTRO_TEXT.testApp, "Test the App");
+  });
+
+  it("the front page, where Test the App leads, offers the three ways in", () => {
     const front = read("app/page.tsx");
-    for (const label of [INTRO_TEXT.createHousehold, INTRO_TEXT.signIn, INTRO_TEXT.haveInvite]) {
+    for (const label of ["Create your household", "Sign in", "I have an invite code"]) {
       assert.ok(front.includes(label), label);
     }
   });
@@ -134,7 +138,7 @@ describe("the intro's source files", () => {
   const front = read("app/page.tsx");
 
   it("finds exactly the intro's files", () => {
-    assert.deepEqual(INTRO_FILES.sort(), ["app/intro/actions.ts", "app/intro/page.module.css", "app/intro/page.tsx"]);
+    assert.deepEqual(INTRO_FILES.sort(), ["app/intro/actions.ts", "app/intro/illustrations.tsx", "app/intro/page.module.css", "app/intro/page.tsx"]);
   });
 
   it("the page waits for a visit, sends a signed-in visitor home, and redirects outside any try block", () => {
@@ -150,9 +154,10 @@ describe("the intro's source files", () => {
     assert.deepEqual(between, []);
   });
 
-  it("Skip and the last screen send only the three words; Next is a plain link", () => {
+  it("Skip sends sign_up and Test the App sends front; Next and Back are plain links", () => {
     const words = [...page.matchAll(/(?:name="to" )?value="([a-z_]+)"/g)].map((m) => m[1]).sort();
-    assert.deepEqual(words, ["join", "sign_in", "sign_up", "sign_up"]);
+    assert.deepEqual(words, ["front", "sign_up"]);
+    assert.match(page, /<a href=\{introStepPath\(step === 2 \? 1 : 2\)\} className=\{styles\.back\}>/);
     assert.match(page, /<a href=\{introStepPath\(step === 1 \? 2 : 3\)\} className=\{styles\.primary\}>/);
     assert.equal((page.match(/action=\{finishIntroAction\}/g) ?? []).length, 2);
   });
@@ -168,11 +173,11 @@ describe("the intro's source files", () => {
   });
 
   it("the intro imports no sign-up, sign-in, join, identity, money or database code", () => {
-    for (const source of [page, action, read("lib/intro-core.ts"), read("lib/intro-cookie.ts")]) {
+    for (const source of [page, action, read("app/intro/illustrations.tsx"), read("lib/intro-core.ts"), read("lib/intro-cookie.ts")]) {
       const imports = [...source.matchAll(/from "([^"]+)"/g)].map((m) => m[1]);
       for (const path of imports) {
         assert.ok(
-          ["next", "next/server", "next/navigation", "next/headers", "../../lib/intro-core", "../../lib/intro-cookie", "../../lib/session", "./actions", "./page.module.css"].includes(path),
+          ["next", "next/server", "next/navigation", "next/headers", "../../lib/intro-core", "../../lib/intro-cookie", "../../lib/session", "../info-note", "./actions", "./illustrations", "./page.module.css"].includes(path),
           path,
         );
       }
@@ -205,8 +210,17 @@ describe("the intro's source files", () => {
     assert.match(css, /pointer-events: none;/);
   });
 
-  it("gold is never a text colour", () => {
-    assert.ok(!/(^|[^-])color: var\(--ff-gold\)/m.test(css));
+  it("green is never a text colour here: the card sheet is white but the top is the page", () => {
+    assert.ok(!/(^|[^-])color: var\(--ff-primary\)/m.test(css));
+  });
+
+  it("each screen has a drawing in palette colours and pagination dots", () => {
+    const drawings = read("app/intro/illustrations.tsx");
+    assert.ok(!/#[0-9a-f]{3,6}\b|rgb\(/i.test(drawings));
+    assert.equal((drawings.match(/<svg /g) ?? []).length, 3);
+    assert.match(page, /<IntroIllustration step=\{step\} \/>/);
+    assert.match(page, /<ol className=\{styles\.dots\} aria-label=\{INTRO_TEXT\.stepLabel\(step\)\}>/);
+    assert.match(css, /\.dotCurrent \{[^}]*background: var\(--ff-primary\);/);
   });
 
   it("no console calls, no forbidden words, no em dashes", () => {

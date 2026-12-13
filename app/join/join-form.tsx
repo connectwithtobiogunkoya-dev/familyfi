@@ -20,7 +20,8 @@ import { useActionState, useState } from "react";
 
 import { generateTestDetails } from "../../lib/identity";
 import { INITIAL_JOIN_STATE, joinGeneralSentence } from "../../lib/join-form-state";
-import { EMPTY_PERSON, PersonFields, secureRandom, TermsField, type PersonValues } from "../sign-up/identity-fields";
+import { splitFullName } from "../../lib/person-form-core";
+import { EMPTY_PERSON, PersonFields, secureRandom, TermsField, usePersonChecks, type PersonValues } from "../sign-up/identity-fields";
 import styles from "../sign-up/page.module.css";
 import { joinAction } from "./actions";
 import { SubmitButton } from "./submit-button";
@@ -30,6 +31,7 @@ export function JoinForm() {
   const [inviteCode, setInviteCode] = useState("");
   const [person, setPerson] = useState<PersonValues>(EMPTY_PERSON);
   const [termsTicked, setTermsTicked] = useState(false);
+  const { problems, onBlur, onSubmit } = usePersonChecks({ ...person, termsTicked }, state.fields);
 
   function setField<K extends keyof PersonValues>(name: K, value: PersonValues[K]) {
     setPerson((current) => ({ ...current, [name]: value }));
@@ -38,7 +40,7 @@ export function JoinForm() {
   function fillTestDetails() {
     const details = generateTestDetails(secureRandom, new Date());
     setPerson({
-      fullName: details.fullName,
+      ...splitFullName(details.fullName),
       phone: details.phone,
       dateOfBirth: details.dateOfBirth,
       role: details.role,
@@ -50,7 +52,7 @@ export function JoinForm() {
   const general = joinGeneralSentence(state);
 
   return (
-    <form action={formAction} className={styles.form} noValidate>
+    <form action={formAction} onBlur={onBlur} onSubmit={onSubmit} className={styles.form} noValidate>
       <button type="button" className={styles.secondary} onClick={fillTestDetails}>
         Fill in test details
       </button>
@@ -71,9 +73,9 @@ export function JoinForm() {
         className={styles.input}
       />
 
-      <PersonFields values={person} onChange={setField} problems={state.fields} />
+      <PersonFields values={person} onChange={setField} problems={problems} />
 
-      <TermsField ticked={termsTicked} onChange={setTermsTicked} problems={state.fields} />
+      <TermsField ticked={termsTicked} onChange={setTermsTicked} problems={problems} />
 
       {general !== null ? (
         <p className={styles.error} role="alert">

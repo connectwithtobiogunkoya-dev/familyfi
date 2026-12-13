@@ -219,3 +219,16 @@
   z-index: -1;
   background: var(--ff-gradient) top / 100% 240px no-repeat, var(--ff-page);
 }
+
+/* Text other than labels and buttons is in italics: the examples inside
+ * the boxes, and the test-terms sentence. The examples use the muted grey,
+ * which passes 4.5 to 1 on white. */
+.input::placeholder {
+  font-style: italic;
+  color: var(--ff-muted);
+  opacity: 1;
+}
+
+.termsText {
+  font-style: italic;
+}
