@@ -15,7 +15,7 @@
   display: inline-block;
   margin: 0 0 16px;
   padding: 8px 0;
-  font-size: 1rem;
+  font-size: var(--ff-text-body);
   color: var(--ff-primary-deep);
   font-weight: 600;
   text-decoration: none;
@@ -29,15 +29,15 @@
 /* The account name and its balance at the top. */
 .name {
   margin: 0 0 4px;
-  font-size: 1.5rem;
-  line-height: 1.3;
+  font-size: var(--ff-text-title);
+  line-height: var(--ff-line-title);
   font-weight: 700;
 }
 
 .balanceLabel {
   margin: 0;
-  font-size: 1rem;
-  line-height: 1.4;
+  font-size: var(--ff-text-body);
+  line-height: var(--ff-line-body);
   color: var(--ff-ink);
 }
 
@@ -77,48 +77,49 @@
 
 .description {
   margin: 0;
-  font-size: 1rem;
-  line-height: 1.4;
+  font-size: var(--ff-text-body);
+  line-height: var(--ff-line-body);
   font-weight: 600;
   overflow-wrap: anywhere;
 }
 
 .amount {
   margin: 0;
-  font-size: 1rem;
-  line-height: 1.4;
+  font-size: var(--ff-text-body);
+  line-height: var(--ff-line-body);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
 .date {
-  font-size: 0.875rem;
-  line-height: 1.4;
+  font-size: var(--ff-text-small);
+  line-height: var(--ff-line-small);
   color: var(--ff-muted);
 }
 
-/* "In" and "Out". The word carries the meaning; colour only helps. */
+/* "In" and "Out". The word carries the meaning; colour only helps:
+ * money in is emerald (4.91 to 1 on the white line), money out is ink. */
 .directionIn,
 .directionOut {
   margin: 0;
-  font-size: 0.875rem;
-  line-height: 1.4;
+  font-size: var(--ff-text-small);
+  line-height: var(--ff-line-small);
   font-weight: 600;
 }
 
 .directionIn {
-  color: var(--ff-primary-deep);
+  color: var(--ff-primary);
 }
 
 .directionOut {
-  color: var(--ff-danger);
+  color: var(--ff-ink);
 }
 
 .after {
   margin: 8px 0 0;
-  font-size: 0.875rem;
-  line-height: 1.4;
+  font-size: var(--ff-text-small);
+  line-height: var(--ff-line-small);
   color: var(--ff-ink);
   font-variant-numeric: tabular-nums;
 }
@@ -126,8 +127,8 @@
 /* "by <full name>": who made the line, in small text. */
 .madeBy {
   margin: 6px 0 0;
-  font-size: 0.875rem;
-  line-height: 1.4;
+  font-size: var(--ff-text-small);
+  line-height: var(--ff-line-small);
   color: var(--ff-muted);
   overflow-wrap: anywhere;
 }
@@ -138,16 +139,16 @@
   padding: 16px 20px;
   border-radius: 20px;
   background: var(--ff-card);
-  font-size: 1rem;
-  line-height: 1.5;
+  font-size: var(--ff-text-body);
+  line-height: var(--ff-line-body);
   box-shadow: var(--ff-shadow);
 }
 
 /* "Showing the latest 100 lines." */
 .note {
   margin: 16px 0 0;
-  font-size: 0.875rem;
-  line-height: 1.4;
+  font-size: var(--ff-text-small);
+  line-height: var(--ff-line-small);
   color: var(--ff-muted);
   text-align: center;
 }

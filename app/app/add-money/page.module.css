@@ -15,7 +15,7 @@
   display: inline-block;
   margin: 0 0 16px;
   padding: 8px 0;
-  font-size: 1rem;
+  font-size: var(--ff-text-body);
   color: var(--ff-primary-deep);
   font-weight: 600;
   text-decoration: none;
@@ -23,8 +23,8 @@
 
 .title {
   margin: 0 0 16px;
-  font-size: 1.5rem;
-  line-height: 1.3;
+  font-size: var(--ff-text-title);
+  line-height: var(--ff-line-title);
   font-weight: 700;
   color: var(--ff-primary-deep);
 }
@@ -40,8 +40,8 @@
 
 .walletLabel {
   margin: 0 0 6px;
-  font-size: 1rem;
-  line-height: 1.4;
+  font-size: var(--ff-text-body);
+  line-height: var(--ff-line-body);
 }
 
 .walletAmount {
@@ -59,8 +59,8 @@
   padding: 14px 16px;
   border-radius: 20px;
   background: var(--ff-card);
-  font-size: 1rem;
-  line-height: 1.5;
+  font-size: var(--ff-text-body);
+  line-height: var(--ff-line-body);
   color: var(--ff-danger);
   box-shadow: var(--ff-shadow);
   font-weight: 600;
@@ -72,8 +72,8 @@
   padding: 16px 20px;
   border-radius: 20px;
   background: var(--ff-card);
-  font-size: 1rem;
-  line-height: 1.5;
+  font-size: var(--ff-text-body);
+  line-height: var(--ff-line-body);
   box-shadow: var(--ff-shadow);
 }
 
@@ -88,7 +88,7 @@
 
 .label {
   margin: 0 0 8px;
-  font-size: 1rem;
+  font-size: var(--ff-text-body);
   font-weight: 600;
 }
 
@@ -98,7 +98,7 @@
   padding: 12px 14px;
   border: 1.5px solid var(--ff-line);
   border-radius: 14px;
-  font-size: 1.25rem;
+  font-size: var(--ff-text-section);
   font-family: inherit;
   color: var(--ff-ink);
   background: var(--ff-card);
@@ -114,8 +114,8 @@
 
 .hint {
   margin: 8px 0 20px;
-  font-size: 0.875rem;
-  line-height: 1.4;
+  font-size: var(--ff-text-small);
+  line-height: var(--ff-line-small);
   color: var(--ff-muted);
 }
 
@@ -127,7 +127,7 @@
   border-radius: 999px;
   background: var(--ff-primary);
   color: var(--ff-card);
-  font-size: 1.125rem;
+  font-size: var(--ff-text-section);
   font-weight: 700;
   font-family: inherit;
   cursor: pointer;
@@ -143,8 +143,8 @@
 /* The note under the button: where the person is about to go. */
 .note {
   margin: 12px 0 0;
-  font-size: 0.875rem;
-  line-height: 1.4;
+  font-size: var(--ff-text-small);
+  line-height: var(--ff-line-small);
   color: var(--ff-muted);
 }
 
@@ -160,8 +160,8 @@
 
 .recentTitle {
   margin: 0 0 8px;
-  font-size: 1.125rem;
-  line-height: 1.3;
+  font-size: var(--ff-text-section);
+  line-height: var(--ff-line-section);
   font-weight: 700;
 }
 
@@ -189,13 +189,13 @@
 }
 
 .recentAmount {
-  font-size: 1rem;
+  font-size: var(--ff-text-body);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
 .recentWord {
-  font-size: 1rem;
+  font-size: var(--ff-text-body);
   color: var(--ff-primary-deep);
   font-weight: 600;
 }

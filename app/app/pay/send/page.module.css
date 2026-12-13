@@ -14,15 +14,15 @@
 
 .title {
   margin: 0 0 4px;
-  font-size: 1.5rem;
-  line-height: 1.3;
+  font-size: var(--ff-text-title);
+  line-height: var(--ff-line-title);
   font-weight: 700;
   color: var(--ff-primary-deep);
 }
 
 .purpose {
   margin: 0 0 16px;
-  font-size: 1rem;
+  font-size: var(--ff-text-body);
   font-weight: 600;
   color: var(--ff-muted);
 }
@@ -33,8 +33,8 @@
   border-radius: 20px;
   background: var(--ff-card);
   box-shadow: var(--ff-shadow);
-  font-size: 1rem;
-  line-height: 1.5;
+  font-size: var(--ff-text-body);
+  line-height: var(--ff-line-body);
 }
 
 /* The form's white card. */
@@ -49,7 +49,7 @@
 
 .label {
   margin: 16px 0 6px;
-  font-size: 0.9375rem;
+  font-size: var(--ff-text-small);
   font-weight: 600;
 }
 
@@ -66,7 +66,7 @@
   border-radius: 14px;
   background: var(--ff-card);
   color: var(--ff-ink);
-  font-size: 1.0625rem;
+  font-size: var(--ff-text-body);
   box-sizing: border-box;
   width: 100%;
 }
@@ -88,15 +88,15 @@
 
 .hint {
   margin: 6px 0 0;
-  font-size: 0.875rem;
-  line-height: 1.4;
+  font-size: var(--ff-text-small);
+  line-height: var(--ff-line-small);
   color: var(--ff-muted);
 }
 
 .error {
   margin: 16px 0 0;
-  font-size: 1rem;
-  line-height: 1.5;
+  font-size: var(--ff-text-body);
+  line-height: var(--ff-line-body);
   font-weight: 600;
   color: var(--ff-danger);
 }
@@ -116,7 +116,7 @@
   border-radius: 999px;
   background: var(--ff-tint);
   color: var(--ff-primary-deep);
-  font-size: 0.9375rem;
+  font-size: var(--ff-text-small);
   font-weight: 700;
   text-decoration: none;
   box-sizing: border-box;
@@ -136,7 +136,7 @@
   padding: 12px 24px;
   border: none;
   border-radius: 999px;
-  font-size: 1.0625rem;
+  font-size: var(--ff-text-body);
   font-weight: 700;
   cursor: pointer;
 }
@@ -161,8 +161,8 @@
 
 .note {
   margin: 16px 4px 0;
-  font-size: 0.875rem;
-  line-height: 1.4;
+  font-size: var(--ff-text-small);
+  line-height: var(--ff-line-small);
   color: var(--ff-muted);
 }
 
@@ -176,7 +176,7 @@
 
 .confirmTitle {
   margin: 0 0 8px;
-  font-size: 1.25rem;
+  font-size: var(--ff-text-section);
   font-weight: 700;
   color: var(--ff-primary-deep);
 }
@@ -190,8 +190,8 @@
   justify-content: space-between;
   gap: 16px;
   padding: 12px 0;
-  font-size: 1rem;
-  line-height: 1.4;
+  font-size: var(--ff-text-body);
+  line-height: var(--ff-line-body);
 }
 
 .summaryRow + .summaryRow {
@@ -217,7 +217,7 @@
 /* "Enter your PIN to send", above Confirm: four large, spaced dots. */
 .pinLabel {
   margin: 4px 0 8px;
-  font-size: 1rem;
+  font-size: var(--ff-text-body);
   font-weight: 600;
   color: var(--ff-ink);
 }
@@ -232,7 +232,7 @@
   background: var(--ff-card);
   box-sizing: border-box;
   color: var(--ff-ink);
-  font-size: 1.5rem;
+  font-size: var(--ff-text-title);
   letter-spacing: 0.4em;
   text-align: center;
 }
