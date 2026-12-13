@@ -54,6 +54,7 @@ const PERSON_A: SessionPerson = {
   role: "wife",
   testEmail: "ada.okafor.1234@familyfi.test",
   hasPin: true,
+  signedInWith: null,
 };
 
 // The money database: each household sees only its own accounts.
@@ -282,6 +283,10 @@ describe("the page source files", () => {
       "app/app/pay/receipt/[transactionId]/page.tsx",
       "app/app/pay/send/page.tsx",
       "app/app/profile/page.tsx",
+      "app/app/settings/feedback/page.tsx",
+      "app/app/settings/help/page.tsx",
+      "app/app/settings/page.tsx",
+      "app/app/settings/pin/page.tsx",
     ]);
   });
 

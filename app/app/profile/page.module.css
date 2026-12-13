@@ -23,6 +23,37 @@
   text-decoration: none;
 }
 
+/* The back link and the Settings gear, on one row. */
+.topRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 8px;
+}
+
+.topRow .back {
+  margin: 0;
+}
+
+/* The gear: a 52 px round target, deep teal on the page. */
+.gear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  color: var(--ff-primary-deep);
+  background: var(--ff-card);
+  box-shadow: var(--ff-shadow);
+}
+
+.gear:focus-visible {
+  outline: 3px solid var(--ff-primary-deep);
+  outline-offset: 2px;
+}
+
 .title {
   margin: 0 0 16px;
   font-size: var(--ff-text-title);

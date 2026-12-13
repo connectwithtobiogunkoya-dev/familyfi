@@ -257,6 +257,12 @@ export type SessionPerson = {
   testEmail: string;
   /** Whether the person has set a PIN (identity step 2). */
   hasPin: boolean;
+  /**
+   * How this session began (identity step 3): "access_code", "pin", or
+   * null for sign-up, Join, a session made before step 3, or anything
+   * unexpected. Only "access_code" may set a new PIN without the old one.
+   */
+  signedInWith: "access_code" | "pin" | null;
 };
 
 /**
@@ -296,6 +302,7 @@ export async function getSessionRowCall(tokenHash: string, rpc: Rpc): Promise<Se
     role: data.role,
     testEmail: data.test_email,
     hasPin: data.has_pin,
+    signedInWith: data.signed_in_with === "access_code" || data.signed_in_with === "pin" ? data.signed_in_with : null,
   };
 }
 

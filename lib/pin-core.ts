@@ -186,3 +186,64 @@ export function setPinPath(next: PinNext): string {
 export function afterPinPath(next: PinNext): string {
   return next === "welcome" ? "/welcome" : "/app";
 }
+
+// ---------------------------------------------------------------------
+// Changing a PIN (identity step 4)
+// ---------------------------------------------------------------------
+
+/** The approved sentences for Change PIN. */
+export const CHANGE_PIN_TEXT = {
+  title: "Change PIN",
+  currentLabel: "Current PIN",
+  newLabel: "New PIN",
+  confirmLabel: "Confirm PIN",
+  button: "Change PIN",
+  changed: "PIN changed.",
+} as const;
+
+/** change_pin: the current PIN is needed, and a wrong one is counted. */
+export async function changePinCall(customerId: string, currentHash: string, newHash: string, rpc: Rpc): Promise<PinCheck> {
+  if (normaliseAccountId(customerId) === null || !HEX_64.test(currentHash) || !HEX_64.test(newHash)) {
+    return { status: "unknown" };
+  }
+  try {
+    const answer = await rpc("change_pin", {
+      p_customer_id: customerId,
+      p_current_pin_hash: currentHash,
+      p_new_pin_hash: newHash,
+      p_max_wrong: PIN_LIMITS.maxWrong,
+      p_lock_minutes: PIN_LIMITS.lockMinutes,
+    });
+    return answer.error ? { status: "unknown" } : readPinCheck(answer.data);
+  } catch {
+    return { status: "unknown" };
+  }
+}
+
+/** What reset_pin_with_access_code answered. */
+export type ResetPinResult = "changed" | "no_pin" | "not_allowed" | "no_key" | "unknown";
+
+/**
+ * reset_pin_with_access_code: a new PIN without the old one. The database
+ * allows it only for a live session of this person that began with the
+ * access code, found by the fingerprint of its token.
+ */
+export async function resetPinCall(customerId: string, tokenHash: string, newHash: string, rpc: Rpc): Promise<ResetPinResult> {
+  if (normaliseAccountId(customerId) === null || !HEX_64.test(tokenHash) || !HEX_64.test(newHash)) {
+    return "unknown";
+  }
+  try {
+    const answer = await rpc("reset_pin_with_access_code", {
+      p_customer_id: customerId,
+      p_token_hash: tokenHash,
+      p_new_pin_hash: newHash,
+    });
+    if (answer.error) {
+      return message(answer.error).startsWith("not_allowed:") ? "not_allowed" : "unknown";
+    }
+    const status = (answer.data as { status?: unknown } | null)?.status;
+    return status === "changed" || status === "no_pin" ? status : "unknown";
+  } catch {
+    return "unknown";
+  }
+}

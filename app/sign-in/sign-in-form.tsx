@@ -5,7 +5,8 @@
 // This runs in the browser. The main form asks for the test email and the
 // PIN. "Use my access code instead" swaps it for the access-code form, the
 // way back in for anyone who has forgotten their PIN: signing in with the
-// access code skips the PIN.
+// access code skips the PIN. "Use my test email and PIN instead" swaps
+// back.
 //
 // What was typed is kept here, so it stays in the boxes after a refusal
 // (except the PIN, which is cleared). The server never sends anything typed
@@ -25,7 +26,14 @@ export function SignInForm() {
   const [useCode, setUseCode] = useState(false);
 
   if (useCode) {
-    return <AccessCodeForm />;
+    return (
+      <>
+        <AccessCodeForm />
+        <button type="button" className={styles.switchButton} onClick={() => setUseCode(false)}>
+          Use my test email and PIN instead
+        </button>
+      </>
+    );
   }
   return (
     <>

@@ -210,8 +210,16 @@ describe("getSessionRowCall", () => {
       role: "wife",
       testEmail: "ada.okafor.1234@familyfi.test",
       hasPin: true,
+      signedInWith: null,
     });
     assert.deepEqual(calls, [{ name: "get_session", args: { p_token_hash: HEX_C } }]);
+  });
+
+  it("reads how the session began: access_code or pin; anything else is null", async () => {
+    for (const [given, expected] of [["access_code", "access_code"], ["pin", "pin"], [null, null], ["password", null], [1, null]] as const) {
+      const { rpc } = standInRpc({ data: { ...person, signed_in_with: given }, error: null, status: 200 });
+      assert.equal((await getSessionRowCall(HEX_C, rpc))?.signedInWith, expected, String(given));
+    }
   });
 
   it("no session (null) gives null", async () => {

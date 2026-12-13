@@ -2,6 +2,10 @@
 //
 //   setMyPin(person, pin)    the first PIN for the signed-in person
 //   checkMyPin(person, pin)  is this the signed-in person's PIN?
+//   changeMyPin(person, current, new)  change it, giving the current PIN
+//   resetMyPin(person, new)  change it without the current PIN; the
+//                            database allows it only for a session that
+//                            began with the access code
 //
 // The person is always the one from this browser's session, never an id
 // from a form or an address. The PIN is hashed here (lib/pin-hash.ts) with
@@ -11,9 +15,18 @@ import "server-only";
 
 import { realRpc } from "./auth-db.ts";
 import type { SessionPerson } from "./auth-db-core.ts";
-import { checkPinCall, setPinCall, type PinCheck, type SetPinResult } from "./pin-core.ts";
+import {
+  changePinCall,
+  checkPinCall,
+  resetPinCall,
+  setPinCall,
+  type PinCheck,
+  type ResetPinResult,
+  type SetPinResult,
+} from "./pin-core.ts";
 import { hashPin } from "./pin-hash.ts";
 import { getPinHashKey } from "./secrets.ts";
+import { getMySessionTokenHash } from "./session.ts";
 
 async function hashFor(person: SessionPerson, pin: string): Promise<string | null> {
   const key = getPinHashKey();
@@ -41,5 +54,36 @@ export async function checkMyPin(person: SessionPerson, pin: string): Promise<Pi
     return hash === null ? { status: "no_key" } : await checkPinCall(person.customerId, hash, realRpc);
   } catch {
     return { status: "unknown" };
+  }
+}
+
+/** Change the signed-in person's PIN, giving the current one (counted if wrong). */
+export async function changeMyPin(person: SessionPerson, currentPin: string, newPin: string): Promise<PinCheck> {
+  try {
+    const currentHash = await hashFor(person, currentPin);
+    const newHash = await hashFor(person, newPin);
+    return currentHash === null || newHash === null
+      ? { status: "no_key" }
+      : await changePinCall(person.customerId, currentHash, newHash, realRpc);
+  } catch {
+    return { status: "unknown" };
+  }
+}
+
+/**
+ * Change the signed-in person's PIN without the current one. The token's
+ * fingerprint comes from this browser's own cookie; the database checks
+ * that the session began with the access code.
+ */
+export async function resetMyPin(person: SessionPerson, newPin: string): Promise<ResetPinResult> {
+  try {
+    const tokenHash = await getMySessionTokenHash();
+    if (tokenHash === null) {
+      return "not_allowed";
+    }
+    const newHash = await hashFor(person, newPin);
+    return newHash === null ? "no_key" : await resetPinCall(person.customerId, tokenHash, newHash, realRpc);
+  } catch {
+    return "unknown";
   }
 }

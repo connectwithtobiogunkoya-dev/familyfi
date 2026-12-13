@@ -350,7 +350,8 @@ describe("the sign-in screen", () => {
 
   it("\"Use my access code instead\" opens the existing access-code form", () => {
     assert.match(form, /onClick=\{\(\) => setUseCode\(true\)\}>\s*Use my access code instead\s*<\/button>/);
-    assert.match(form, /if \(useCode\) \{\s*return <AccessCodeForm \/>;/);
+    assert.match(form, /if \(useCode\) \{\s*return \(\s*<>\s*<AccessCodeForm \/>/);
+    assert.match(form, /onClick=\{\(\) => setUseCode\(false\)\}>\s*Use my test email and PIN instead\s*<\/button>/);
     assert.match(form, /name="access_code"/);
     assert.match(form, /useActionState\(signInAction, INITIAL_SIGN_IN_STATE\)/);
   });

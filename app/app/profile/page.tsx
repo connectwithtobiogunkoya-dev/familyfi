@@ -19,6 +19,7 @@ import { profileDisplay } from "../../../lib/profile-core";
 import { TEST_EMAIL_LABEL } from "../../../lib/test-contact-core";
 import { getMyAccessCode, requirePin } from "../../../lib/session";
 import { AccessCode } from "../../welcome/access-code";
+import { GearIcon } from "../settings/gear-icon";
 import styles from "./page.module.css";
 import { SignOutButton } from "./sign-out-button";
 
@@ -40,10 +41,17 @@ export default async function ProfilePage() {
 
   const [profile, code] = await Promise.all([getProfile(person.customerId), getMyAccessCode()]);
 
+  // "‹ Back to my household" on the left; the gear that opens Settings
+  // (identity step 4) on the right.
   const backLink = (
-    <a href="/app" className={styles.back}>
-      ‹ Back to my household
-    </a>
+    <div className={styles.topRow}>
+      <a href="/app" className={styles.back}>
+        ‹ Back to my household
+      </a>
+      <a href="/app/settings" className={styles.gear} aria-label="Settings">
+        <GearIcon />
+      </a>
+    </div>
   );
 
   // Household (members and the partner invite) is reached from here,

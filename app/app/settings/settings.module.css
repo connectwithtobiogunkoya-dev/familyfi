@@ -1,0 +1,197 @@
+/* Styles for Settings, Change PIN, Help and FAQs, and Feedback.
+ *
+ * Mobile first, matching the other /app screens: one column for a phone
+ * about 400 px wide, centred and never wider than 480 px. Every tap target
+ * is at least 52 px tall. Colours come only from the palette variables.
+ */
+
+.screen {
+  max-width: 480px;
+  margin: 0 auto;
+  color: var(--ff-ink);
+}
+
+.title {
+  margin: 0 0 16px;
+  font-size: var(--ff-text-title);
+  line-height: var(--ff-line-title);
+  font-weight: 700;
+}
+
+/* The Settings rows: one white card, divider lines between rows. */
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-radius: 20px;
+  background: var(--ff-card);
+  box-shadow: var(--ff-shadow);
+}
+
+.list > li {
+  border-top: 1px solid var(--ff-divider);
+}
+
+.list > li:first-child {
+  border-top: 0;
+}
+
+.rowLink,
+.rowSoon {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 52px;
+  padding: 0 16px;
+  font-size: var(--ff-text-body);
+  line-height: var(--ff-line-body);
+  font-weight: 600;
+  color: var(--ff-ink);
+  text-decoration: none;
+  box-sizing: border-box;
+}
+
+.rowLink:focus-visible {
+  outline: 3px solid var(--ff-primary-deep);
+  outline-offset: -3px;
+  border-radius: 20px;
+}
+
+.chevron {
+  color: var(--ff-primary-deep);
+  font-size: var(--ff-text-section);
+}
+
+/* A row not built yet: its label, and the "Coming soon" tag. */
+.soon {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--ff-page);
+  color: var(--ff-muted);
+  font-size: var(--ff-text-small);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Help and FAQs: one card per question. */
+.faq {
+  margin: 0 0 12px;
+  padding: 16px;
+  border-radius: 20px;
+  background: var(--ff-card);
+  box-shadow: var(--ff-shadow);
+}
+
+.question {
+  margin: 0 0 6px;
+  font-size: var(--ff-text-body);
+  line-height: var(--ff-line-body);
+  font-weight: 700;
+}
+
+.answer {
+  margin: 0;
+  font-size: var(--ff-text-body);
+  line-height: var(--ff-line-body);
+  color: var(--ff-muted);
+}
+
+/* The forms: Change PIN and Feedback. */
+.form {
+  display: grid;
+  padding: 20px 16px;
+  border-radius: 20px;
+  background: var(--ff-card);
+  box-shadow: var(--ff-shadow);
+}
+
+.label {
+  margin: 0 0 8px;
+  font-size: var(--ff-text-body);
+  font-weight: 600;
+}
+
+.second {
+  margin-top: 20px;
+}
+
+.input,
+.textarea {
+  min-height: 52px;
+  padding: 12px 14px;
+  border: 1.5px solid var(--ff-line);
+  border-radius: 14px;
+  font-size: var(--ff-text-section);
+  font-family: inherit;
+  color: var(--ff-ink);
+  background: var(--ff-card);
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.textarea {
+  min-height: 160px;
+  font-size: var(--ff-text-body);
+  line-height: var(--ff-line-body);
+  resize: vertical;
+}
+
+.input[aria-invalid="true"],
+.textarea[aria-invalid="true"] {
+  border-color: var(--ff-danger);
+}
+
+.fieldError,
+.error {
+  margin: 8px 0 0;
+  font-size: var(--ff-text-small);
+  line-height: var(--ff-line-small);
+  color: var(--ff-danger);
+  font-weight: 600;
+}
+
+.error {
+  margin-top: 16px;
+  font-size: var(--ff-text-body);
+  line-height: var(--ff-line-body);
+}
+
+/* "PIN changed." and "Thanks. Your feedback has been sent." */
+.success {
+  margin: 16px 0 0;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: var(--ff-tint);
+  color: var(--ff-primary-deep);
+  font-size: var(--ff-text-body);
+  line-height: var(--ff-line-body);
+  font-weight: 600;
+}
+
+.button {
+  margin: 20px 0 0;
+  min-height: 52px;
+  padding: 12px 20px;
+  border: none;
+  border-radius: 999px;
+  background: var(--ff-primary);
+  color: var(--ff-card);
+  font-size: var(--ff-text-section);
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  width: 100%;
+}
+
+.button:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.input:focus-visible,
+.textarea:focus-visible,
+.button:focus-visible {
+  outline: 3px solid var(--ff-primary-deep);
+  outline-offset: 2px;
+}

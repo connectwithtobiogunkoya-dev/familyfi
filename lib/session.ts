@@ -6,6 +6,8 @@
 //                      person with no PIN yet (identity step 2). Every
 //                      /app page and every /app action calls it itself.
 //   getMyAccessCode()  the signed-in person's own access code, or null
+//   getMySessionTokenHash()  the fingerprint of this browser's session
+//                      token, or null (for reset_pin_with_access_code)
 //
 // The rules are in lib/session-core.ts. This file reads the real cookie
 // (cookies() is async in this version of Next.js) and the real database.
@@ -19,6 +21,7 @@ import { getAccessCodeMaterial, getSessionRow } from "./auth-db.ts";
 import { getAccessCodeKeys } from "./secrets.ts";
 import { setPinPath, type PinNext } from "./pin-core.ts";
 import { SESSION_COOKIE_NAME } from "./session-cookie.ts";
+import { sessionTokenFingerprint } from "./session-token.ts";
 import { readMyAccessCode, resolveSession, type SessionPerson } from "./session-core.ts";
 
 /**
@@ -65,4 +68,13 @@ export async function getMyAccessCode(): Promise<string | null> {
     getAccessCodeMaterial,
     accessCodeKeys: getAccessCodeKeys,
   });
+}
+
+/**
+ * The fingerprint of this browser's session token, or null with no
+ * cookie. The token itself never leaves this function.
+ */
+export async function getMySessionTokenHash(): Promise<string | null> {
+  const token = (await cookies()).get(SESSION_COOKIE_NAME)?.value;
+  return typeof token === "string" && token !== "" ? sessionTokenFingerprint(token) : null;
 }

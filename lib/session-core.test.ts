@@ -19,6 +19,7 @@ const PERSON: SessionPerson = {
   role: "wife",
   testEmail: "ada.okafor.1234@familyfi.test",
   hasPin: true,
+  signedInWith: null,
 };
 
 function sessionReader(person: SessionPerson | null) {
