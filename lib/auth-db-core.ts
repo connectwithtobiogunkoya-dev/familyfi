@@ -3,6 +3,7 @@
 // One thin function for each database function in the Slice 5 migrations:
 //   createHouseholdCall       create_household (18 arguments)
 //   signInWithCodeCall        sign_in_with_code
+//   signInWithPinCall         sign_in_with_pin (identity step 3)
 //   getSessionRowCall         get_session
 //   endSessionRowCall         end_session
 //   getAccessCodeMaterialCall get_access_code_material
@@ -151,6 +152,65 @@ export type SignInCallResult =
   | { status: "signed_in"; customerId: string; householdId: string }
   | { status: Exclude<SignInStatus, "signed_in"> }
   | { status: "unknown" };
+
+/** Everything sign_in_with_pin needs, already tidied and hashed on the server. */
+export type SignInWithPinArgs = {
+  testEmail: string;
+  pinHash: string;
+  tokenHash: string;
+  visitorHash: string;
+  maxWrongPer15Minutes: number;
+  maxWrongPer24Hours: number;
+  maxWrongPin: number;
+  lockMinutes: number;
+  idleDays: number;
+  absoluteDays: number;
+};
+
+export const SIGN_IN_PIN_STATUSES = ["signed_in", "no_match", "too_many_attempts", "no_household"] as const;
+
+export type SignInWithPinCallResult =
+  | { status: "signed_in"; customerId: string; householdId: string }
+  | { status: Exclude<(typeof SIGN_IN_PIN_STATUSES)[number], "signed_in"> }
+  | { status: "unknown" };
+
+/**
+ * Call sign_in_with_pin once, with its 10 arguments in the migration's
+ * order. There is no retry: a second try would be counted again.
+ */
+export async function signInWithPinCall(args: SignInWithPinArgs, rpc: Rpc): Promise<SignInWithPinCallResult> {
+  const answer = await call(rpc, "sign_in_with_pin", {
+    p_test_email: args.testEmail,
+    p_pin_hash: args.pinHash,
+    p_token_hash: args.tokenHash,
+    p_visitor_hash: args.visitorHash,
+    p_max_wrong_per_15_minutes: args.maxWrongPer15Minutes,
+    p_max_wrong_per_24_hours: args.maxWrongPer24Hours,
+    p_max_wrong_pin: args.maxWrongPin,
+    p_lock_minutes: args.lockMinutes,
+    p_idle_days: args.idleDays,
+    p_absolute_days: args.absoluteDays,
+  });
+  if (answer === null || answer.status === 0 || answer.error) {
+    return { status: "unknown" };
+  }
+  const data = answer.data;
+  if (data === null || typeof data !== "object" || Array.isArray(data)) {
+    return { status: "unknown" };
+  }
+  const record = data as Record<string, unknown>;
+  const status = SIGN_IN_PIN_STATUSES.find((known) => known === record.status);
+  if (status === undefined) {
+    return { status: "unknown" };
+  }
+  if (status === "signed_in") {
+    if (!isUuid(record.customer_id) || !isUuid(record.household_id)) {
+      return { status: "unknown" };
+    }
+    return { status: "signed_in", customerId: record.customer_id as string, householdId: record.household_id as string };
+  }
+  return { status };
+}
 
 /** Call sign_in_with_code once, with its 7 arguments in the migration's order. */
 export async function signInWithCodeCall(args: SignInArgs, rpc: Rpc): Promise<SignInCallResult> {

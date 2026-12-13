@@ -1,7 +1,8 @@
 // The sign-in screen, at /sign-in.
 //
-// One box for the access code, a "Sign in" button, and a link to create a
-// household instead. It is built fresh for every visit and never stored.
+// The test email and PIN, with "Use my access code instead" as the way
+// back in without the PIN (identity step 3), a "Sign in" button, and a
+// link to create a household instead. It is built fresh for every visit and never stored.
 
 import type { Metadata } from "next";
 import { connection } from "next/server";

@@ -57,6 +57,18 @@
   text-transform: uppercase;
 }
 
+/* The test email: plain lowercase letters, as the email is written. */
+.plainInput {
+  font-family: inherit;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+/* Space above the second label (PIN). */
+.nextLabel {
+  margin-top: 20px;
+}
+
 .input[aria-invalid="true"] {
   border-color: var(--ff-danger);
 }
@@ -136,6 +148,27 @@
   text-underline-offset: 3px;
 }
 
+/* "Use my access code instead": a quiet text button below the form. */
+.switchButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  margin: 8px 0 0;
+  padding: 0 12px;
+  border: none;
+  background: none;
+  color: var(--ff-primary-deep);
+  font-size: var(--ff-text-body);
+  font-weight: 600;
+  font-family: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  width: 100%;
+}
+
+.switchButton:focus-visible,
 .inviteLink:focus-visible {
   outline: 3px solid var(--ff-primary-deep);
   outline-offset: 2px;

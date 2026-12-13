@@ -12,8 +12,11 @@ import {
   getAccessCodeMaterialCall,
   getSessionRowCall,
   signInWithCodeCall,
+  signInWithPinCall,
   type AccessCodeMaterial,
   type CreateHouseholdArgs,
+  type SignInWithPinArgs,
+  type SignInWithPinCallResult,
   type CreateHouseholdResult,
   type Rpc,
   type SessionPerson,
@@ -65,6 +68,10 @@ export async function createHousehold(args: CreateHouseholdArgs): Promise<Create
 
 export async function signInWithCode(args: SignInArgs): Promise<SignInCallResult> {
   return signInWithCodeCall(args, realRpc);
+}
+
+export async function signInWithPin(args: SignInWithPinArgs): Promise<SignInWithPinCallResult> {
+  return signInWithPinCall(args, realRpc);
 }
 
 export async function getSessionRow(tokenHash: string): Promise<SessionPerson | null> {
