@@ -101,6 +101,32 @@
   color: var(--ff-danger);
 }
 
+.errorText {
+  margin: 0;
+}
+
+/* "Move money into <pot>": a mint pill under the sentence, deep teal text
+ * (8.72 to 1), 44 px tall. */
+.topUp {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin: 8px 0 0;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: var(--ff-tint);
+  color: var(--ff-primary-deep);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  text-decoration: none;
+  box-sizing: border-box;
+}
+
+.topUp:focus-visible {
+  outline: 3px solid var(--ff-primary-deep);
+  outline-offset: 2px;
+}
+
 /* The buttons: full width, pill shaped. */
 .button,
 .secondary {

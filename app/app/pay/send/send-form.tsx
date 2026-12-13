@@ -14,6 +14,7 @@ import { useActionState, useRef, useState, useTransition } from "react";
 
 import {
   INITIAL_REVIEW_STATE,
+  moveMoneyIntoPath,
   TEST_BANKS,
   type PurposeId,
   type ReviewState,
@@ -24,7 +25,16 @@ import { ReviewButton } from "./review-button";
 
 export type PayFromChoice = { id: string; name: string };
 
-export function SendForm({ purpose, payFrom }: { purpose: PurposeId; payFrom: readonly PayFromChoice[] }) {
+export function SendForm({
+  purpose,
+  payFrom,
+  startOn,
+}: {
+  purpose: PurposeId;
+  payFrom: readonly PayFromChoice[];
+  // The account Pay from starts on: the matching pot, or the wallet.
+  startOn: string;
+}) {
   const [state, formAction] = useActionState(reviewSendAction, INITIAL_REVIEW_STATE);
 
   // What the visitor typed, kept here so it survives a refusal and "Change".
@@ -32,7 +42,7 @@ export function SendForm({ purpose, payFrom }: { purpose: PurposeId; payFrom: re
   const [accountNumber, setAccountNumber] = useState("");
   const [narration, setNarration] = useState("");
   const [amount, setAmount] = useState("");
-  const [source, setSource] = useState(payFrom[0]?.id ?? "");
+  const [source, setSource] = useState(startOn);
 
   // The simulated name lookup's answer for the current bank and number.
   const [lookup, setLookup] = useState<{ name: string | null; message: string | null }>({ name: null, message: null });
@@ -107,9 +117,16 @@ export function SendForm({ purpose, payFrom }: { purpose: PurposeId; payFrom: re
       <input type="hidden" name="purpose" value={purpose} />
 
       {state.kind === "refused" ? (
-        <p className={styles.error} role="alert">
-          {state.message}
-        </p>
+        <div className={styles.error} role="alert">
+          <p className={styles.errorText}>{state.message}</p>
+          {/* A pot that is short: a way to top it up, opening Move money
+              with that pot already chosen as "To". */}
+          {state.topUp !== undefined ? (
+            <a href={moveMoneyIntoPath(state.topUp.accountId)} className={styles.topUp}>
+              Move money into {state.topUp.name}
+            </a>
+          ) : null}
+        </div>
       ) : null}
 
       <label htmlFor="bank" className={styles.label}>

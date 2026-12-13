@@ -11,6 +11,7 @@ import { connection } from "next/server";
 import { PURPOSES, sendPath } from "../../../lib/pay-core";
 import { requireSession } from "../../../lib/session";
 import styles from "./page.module.css";
+import { BackButton } from "../back-button";
 import { PayIcon } from "./pay-icons";
 
 export const metadata: Metadata = {
@@ -26,6 +27,7 @@ export default async function PayPage() {
 
   return (
     <div className={styles.screen}>
+      <BackButton />
       <h1 className={styles.title}>Pay</h1>
       <p className={styles.lead}>Choose what you are paying for.</p>
 

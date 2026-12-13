@@ -14,9 +14,11 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 
 import { getHouseholdBalances, type AccountBalance } from "../../../../lib/ledger";
+import { purposePotName } from "../../../../lib/home-core";
 import { purposeLabel, readPurpose } from "../../../../lib/pay-core";
 import { requireSession } from "../../../../lib/session";
 import styles from "./page.module.css";
+import { BackButton } from "../../back-button";
 import { SendForm } from "./send-form";
 
 export const metadata: Metadata = {
@@ -53,8 +55,13 @@ export default async function SendMoneyPage({
   const wallet = accounts.find((account) => account.kind === "wallet");
   const pots = accounts.filter((account) => account.kind === "pot");
 
+  // Pay from starts on the pot that matches the purpose (Rent, School
+  // fees, Groceries), or on the wallet when none does.
+  const matchingPot = pots.find((pot) => pot.name === purposePotName(purpose));
+
   return (
     <div className={styles.screen}>
+      <BackButton />
       <h1 className={styles.title}>Send money</h1>
       <p className={styles.purpose}>Paying for: {purposeLabel(purpose)}</p>
 
@@ -64,10 +71,10 @@ export default async function SendMoneyPage({
         </p>
       ) : (
         <>
-          {/* Pay from starts on the wallet. */}
           <SendForm
             purpose={purpose}
             payFrom={[wallet, ...pots].map((account) => ({ id: account.account_id, name: account.name }))}
+            startOn={(matchingPot ?? wallet).account_id}
           />
           <p className={styles.note}>This is a simulated payment. No real money leaves FamilyFi.</p>
         </>

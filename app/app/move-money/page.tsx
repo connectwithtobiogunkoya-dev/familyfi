@@ -17,6 +17,7 @@ import { requireSession } from "../../../lib/session";
 import { writesEnabled } from "../../../lib/settings";
 import { moveMoneyAction } from "./actions";
 import styles from "./page.module.css";
+import { BackButton } from "../back-button";
 import { SubmitButton } from "./submit-button";
 
 export const metadata: Metadata = {
@@ -38,9 +39,7 @@ export default async function MoveMoneyPage({
   const person = await requireSession();
 
   const backLink = (
-    <a href="/app" className={styles.back}>
-      ‹ Back to balances
-    </a>
+    <BackButton />
   );
 
   // The kill switch. When money movement is paused, there is no form at
@@ -59,7 +58,8 @@ export default async function MoveMoneyPage({
 
   // An error code from the address, such as ?error=bad_accounts. Only a
   // code on the fixed list is shown, as its fixed sentence.
-  const errorCode = readErrorCode((await searchParams).error);
+  const { error, to } = await searchParams;
+  const errorCode = readErrorCode(error);
 
   // The wallet and the pots, from the database. getHouseholdBalances never
   // returns the bank account, so it cannot appear anywhere on this screen.
@@ -90,6 +90,12 @@ export default async function MoveMoneyPage({
   // the same order as on /app. Each value is the account's id from the
   // database.
   const choices = [wallet, ...pots];
+
+  // "To" starts on the pot named by ?to= (from Send's "Move money into
+  // <pot>"), but only if it is one of this household's own pots; otherwise
+  // on the first pot. It only picks a choice: the action checks the
+  // accounts again when the form is sent.
+  const startTo = pots.find((pot) => pot.account_id === to) ?? pots[0];
 
   // A new random key every time the screen is built. If the same form is
   // sent twice (a double tap, a resend), the key is the same, and the
@@ -131,7 +137,7 @@ export default async function MoveMoneyPage({
         <label htmlFor="toAccountId" className={styles.label}>
           To
         </label>
-        <select id="toAccountId" name="toAccountId" defaultValue={pots[0].account_id} required className={styles.select}>
+        <select id="toAccountId" name="toAccountId" defaultValue={startTo.account_id} required className={styles.select}>
           {choices.map((account) => (
             <AccountOption key={account.account_id} account={account} />
           ))}

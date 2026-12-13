@@ -23,6 +23,7 @@ import { PAYMENT_SCREEN_TEXT } from "../../../../lib/payment-screen-text";
 import { expirePendingPayments, getMemberPayment } from "../../../../lib/payments";
 import { BACK_TO_HOUSEHOLD_PATH, loadReturnView } from "../../../../lib/return-page-core";
 import { requireSession } from "../../../../lib/session";
+import { BackButton } from "../../back-button";
 import styles from "./page.module.css";
 
 export const metadata: Metadata = {
@@ -51,6 +52,7 @@ export default async function ReturnPage({
 
   return (
     <div className={styles.screen}>
+      <BackButton />
       <h1 className={styles.title}>{PAYMENT_SCREEN_TEXT.returnTitle}</h1>
       <p className={styles.sentence} role="status">
         {view.sentence}

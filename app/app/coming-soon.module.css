@@ -1,10 +1,16 @@
-/* Styles for the "coming soon" pages: Investment, Card and Credits.
- * One white card, everything centred. Colours are palette variables
+/* Styles for the "coming soon" pages: Investment and Credits.
+ * One white card, centred across and down the screen. Colours are palette variables
  * only (lib/palette.ts): the icon is deep teal on mint (8.72 to 1).
  */
 
+/* The page's own height, less the shell's top and bottom space, so the
+ * card sits in the middle of the screen. */
 .screen {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
   max-width: 480px;
+  min-height: calc(100dvh - 48px - 96px - env(safe-area-inset-bottom));
   margin: 0 auto;
   color: var(--ff-ink);
 }
@@ -13,7 +19,6 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  margin-top: 24px;
   padding: 36px 24px 32px;
   border-radius: 20px;
   background: var(--ff-card);

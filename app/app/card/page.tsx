@@ -1,13 +1,15 @@
-// The Card page, at /app/card: a clean "coming soon" page.
+// The Card page, at /app/card: a round "Request a card" button, centred,
+// with one line under it. Tapping it shows three simulated cards to swipe
+// through (card-offers.tsx). Nothing is requested, stored or sent.
 //
-// It checks the session itself, like every page under /app, and reads
-// nothing else.
+// The page checks the session itself; the cards need no data.
 
 import type { Metadata } from "next";
 import { connection } from "next/server";
 
 import { requireSession } from "../../../lib/session";
-import { ComingSoon } from "../coming-soon";
+import { CardOffers } from "./card-offers";
+import styles from "./page.module.css";
 
 export const metadata: Metadata = {
   title: "FamilyFi",
@@ -21,10 +23,9 @@ export default async function CardPage() {
   await requireSession();
 
   return (
-    <ComingSoon
-      icon="card"
-      title="Card"
-      sentence="A simulated test card for your family wallet, with spending limits for each of you."
-    />
+    <div className={styles.screen}>
+      <h1 className={styles.title}>Card</h1>
+      <CardOffers />
+    </div>
   );
 }

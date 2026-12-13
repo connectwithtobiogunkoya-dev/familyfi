@@ -19,6 +19,7 @@ import { INVITE_TRY_AGAIN_SENTENCE } from "../../../lib/invite-rules";
 import { requireSession } from "../../../lib/session";
 import { createInviteAction } from "./actions";
 import styles from "./page.module.css";
+import { BackButton } from "../back-button";
 import { SubmitButton } from "./submit-button";
 
 export const metadata: Metadata = {
@@ -42,9 +43,7 @@ export default async function HouseholdPage({
   const errorCode = readHouseholdError((await searchParams).error);
 
   const backLink = (
-    <a href="/app" className={styles.back}>
-      ‹ Back to my household
-    </a>
+    <BackButton />
   );
 
   const members = await readMyHouseholdMembers();

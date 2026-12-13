@@ -19,6 +19,7 @@ import { requireSession } from "../../../lib/session";
 import { writesEnabled } from "../../../lib/settings";
 import { startPaymentAction } from "./actions";
 import styles from "./page.module.css";
+import { BackButton } from "../back-button";
 import { SubmitButton } from "./submit-button";
 
 export const metadata: Metadata = {
@@ -65,9 +66,7 @@ export default async function AddMoneyPage({
   const person = await requireSession();
 
   const backLink = (
-    <a href="/app" className={styles.back}>
-      ‹ Back to balances
-    </a>
+    <BackButton />
   );
 
   // Recent payments: old waiting payments are expired first (a failure is

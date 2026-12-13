@@ -15,6 +15,7 @@ import { getAccountStatement, STATEMENT_LINE_LIMIT, type AccountStatement } from
 import { formatNaira } from "../../../../lib/money";
 import { requireSession } from "../../../../lib/session";
 import { balancesAgree, describeAmount, formatStatementDate, madeByLine } from "../../../../lib/statement";
+import { BackButton } from "../../back-button";
 import styles from "./page.module.css";
 
 export const metadata: Metadata = {
@@ -49,9 +50,7 @@ export default async function AccountStatementPage({ params }: { params: Promise
   if (failed) {
     return (
       <div className={styles.screen}>
-        <a href="/app" className={styles.back}>
-          ‹ Back to balances
-        </a>
+        <BackButton />
         <p className={styles.notice} role="status">
           We could not load this statement right now. Please try again.
         </p>
@@ -71,9 +70,7 @@ export default async function AccountStatementPage({ params }: { params: Promise
 
   return (
     <div className={styles.screen}>
-      <a href="/app" className={styles.back}>
-        ‹ Back to balances
-      </a>
+      <BackButton />
 
       <h1 className={styles.name}>{account.name}</h1>
       <p className={styles.balanceLabel}>Balance</p>

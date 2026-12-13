@@ -79,3 +79,54 @@ describe("the (i) note", () => {
     assert.ok(!/opacity/.test(code(css)));
   });
 });
+
+describe("the Back button", () => {
+  const NON_TAB_PAGES = [
+    "app/app/add-money/page.tsx",
+    "app/app/add-money/return/page.tsx",
+    "app/app/move-money/page.tsx",
+    "app/app/accounts/[id]/page.tsx",
+    "app/app/household/page.tsx",
+    "app/app/pay/page.tsx",
+    "app/app/pay/send/page.tsx",
+  ];
+
+  for (const path of NON_TAB_PAGES) {
+    it(`${path} has the Back button`, () => {
+      assert.match(read(path), /<BackButton \/>/);
+    });
+  }
+
+  it("goes back only to a page on FamilyFi itself, and otherwise Home", () => {
+    const button = code(read("app/app/back-button.tsx"));
+    assert.match(button, /<a href="\/app" onClick=\{goBack\} className=\{styles\.back\}>\s*‹ Back\s*<\/a>/);
+    assert.match(button, /new URL\(document\.referrer\)\.origin === window\.location\.origin/);
+    assert.match(button, /event\.preventDefault\(\);\s*window\.history\.back\(\);/);
+  });
+});
+
+describe("the files this batch added", () => {
+  const FILES = [
+    "app/info-note.tsx",
+    "app/info-note.module.css",
+    "app/intro/illustrations.tsx",
+    "app/welcome/page.tsx",
+    "app/app/hero-balance.tsx",
+    "app/app/notifications-bell.tsx",
+    "app/app/back-button.tsx",
+    "app/app/back-button.module.css",
+    "app/app/card/card-offers.tsx",
+    "app/app/card/page.tsx",
+    "app/app/card/page.module.css",
+    "lib/person-form-core.ts",
+  ];
+  for (const path of FILES) {
+    it(`${path}: no console calls, no forbidden words, no em dashes, no hard-coded colours`, () => {
+      const source = read(path);
+      assert.ok(!/console\s*\./.test(source));
+      assert.ok(!new RegExp("fa" + "ke|de" + "mo", "i").test(source));
+      assert.ok(!source.includes("—"));
+      assert.ok(!/#[0-9a-f]{3,6}\b|rgba?\(/i.test(code(source)));
+    });
+  }
+});

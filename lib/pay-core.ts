@@ -245,7 +245,8 @@ export type SendSummary = {
 
 export type ReviewState =
   | { kind: "idle" }
-  | { kind: "refused"; message: string }
+  // topUp: only when a pot has too little, the pot to move money into.
+  | { kind: "refused"; message: string; topUp?: { accountId: string; name: string } }
   | { kind: "review"; summary: SendSummary };
 
 export const INITIAL_REVIEW_STATE: ReviewState = { kind: "idle" };
@@ -304,7 +305,9 @@ export function reviewSend(form: FormData, accounts: readonly PayFromAccount[]):
     return refused("bad_source");
   }
   if (BigInt(source.balance_kobo) < amountKobo) {
-    return refused("not_enough");
+    return source.kind === "pot"
+      ? { kind: "refused", message: sendRefusalSentence("not_enough"), topUp: { accountId: source.account_id, name: source.name } }
+      : refused("not_enough");
   }
 
   return {
@@ -319,4 +322,14 @@ export function reviewSend(form: FormData, accounts: readonly PayFromAccount[]):
       payFrom: source.name,
     },
   };
+}
+
+/**
+ * The Move money address with one pot already chosen as "To". The id is
+ * encoded so it can never change the shape of the address; Move money
+ * uses it only to pick a choice, and only if it is one of the
+ * household's own pots.
+ */
+export function moveMoneyIntoPath(accountId: string): string {
+  return `/app/move-money?to=${encodeURIComponent(accountId)}`;
 }

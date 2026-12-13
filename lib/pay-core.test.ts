@@ -21,6 +21,7 @@ import {
   lookUpPayee,
   lookUpTestName,
   maskedAccountNumber,
+  moveMoneyIntoPath,
   purposeLabel,
   readAccountNumber,
   readBank,
@@ -227,8 +228,27 @@ describe("reviewSend: from the form to the Confirm screen", () => {
     ["too large", { ...GOOD, amount: "1,000,000.01" }, "too_large"],
     ["no source", { ...GOOD, payFrom: undefined }, "bad_source"],
     ["another household's account", { ...GOOD, payFrom: OTHER }, "bad_source"],
-    ["more than the pot holds", { ...GOOD, payFrom: RENT, amount: "1,000.01" }, "not_enough"],
   ];
+  it("refuses: more than the pot holds, offering to move money into that pot", () => {
+    assert.deepEqual(reviewSend(form({ ...GOOD, payFrom: RENT, amount: "1,000.01" }), ACCOUNTS), {
+      kind: "refused",
+      message: sendRefusalSentence("not_enough"),
+      topUp: { accountId: RENT, name: "Rent" },
+    });
+  });
+
+  it("refuses: more than the wallet holds, with no top-up link", () => {
+    assert.deepEqual(reviewSend(form({ ...GOOD, payFrom: WALLET, amount: "5,000.01" }), ACCOUNTS), {
+      kind: "refused",
+      message: sendRefusalSentence("not_enough"),
+    });
+  });
+
+  it("the Move money address names the pot, encoded", () => {
+    assert.equal(moveMoneyIntoPath(RENT), `/app/move-money?to=${RENT}`);
+    assert.equal(moveMoneyIntoPath("a b&c"), "/app/move-money?to=a%20b%26c");
+  });
+
   for (const [name, fields, code] of refusals) {
     it(`refuses: ${name}`, () => {
       assert.deepEqual(reviewSend(form(fields), ACCOUNTS), {
@@ -311,18 +331,26 @@ describe("Pay, Send and the coming-soon pages (source checks)", () => {
     assert.match(sendForm, /<output className=\{styles\.lookup\}/);
   });
 
-  it("the Send page reads the purpose from a fixed list and starts Pay from on the wallet", () => {
+  it("the Send page reads the purpose from a fixed list and starts Pay from on the matching pot, else the wallet", () => {
     assert.match(send, /readPurpose\(\(await searchParams\)\.purpose\)/);
     assert.match(send, /redirect\("\/app\/pay"\)/);
     assert.match(send, /\[wallet, \.\.\.pots\]/);
-    assert.match(sendForm, /useState\(payFrom\[0\]\?\.id \?\? ""\)/);
+    assert.match(send, /const matchingPot = pots\.find\(\(pot\) => pot\.name === purposePotName\(purpose\)\);/);
+    assert.match(send, /startOn=\{\(matchingPot \?\? wallet\)\.account_id\}/);
+    assert.match(sendForm, /useState\(startOn\)/);
+  });
+
+  it("a short pot offers Move money into <pot>, and Move money picks it only if it is the household's own", () => {
+    assert.match(sendForm, /<a href=\{moveMoneyIntoPath\(state\.topUp\.accountId\)\} className=\{styles\.topUp\}>\s*Move money into \{state\.topUp\.name\}/);
+    const move = read("app/app/move-money/page.tsx");
+    assert.match(move, /const startTo = pots\.find\(\(pot\) => pot\.account_id === to\) \?\? pots\[0\];/);
+    assert.match(move, /defaultValue=\{startTo\.account_id\}/);
   });
 
   it("the coming-soon pages say the approved words, and Invest reads Investment on its page", () => {
     const pages: [string, string, string][] = [
       ["investment", "Investment", "Grow your family's savings together, with simulated test investments."],
-      ["card", "Card", "A simulated test card for your family wallet, with spending limits for each of you."],
-      ["credits", "Credits", "Buy now, pay later: spread the cost of big family purchases, with simulated test credit."],
+      ["credits", "Credits", "Credits open once your household's history qualifies."],
     ];
     for (const [folder, title, sentence] of pages) {
       const source = read(`app/app/${folder}/page.tsx`);
@@ -330,7 +358,25 @@ describe("Pay, Send and the coming-soon pages (source checks)", () => {
       assert.ok(source.includes(`title="${title}"`), folder);
       assert.ok(source.includes(`sentence="${sentence}"`), folder);
     }
-    assert.match(read("app/app/coming-soon.tsx"), /Coming soon\./);
+    assert.match(read("app/app/coming-soon.tsx"), /status = "Coming soon\."/);
+    assert.match(read("app/app/credits/page.tsx"), /status="Locked on purpose\."/);
+    assert.match(read("app/app/coming-soon.module.css"), /\.screen \{[^}]*justify-content: center;[^}]*min-height: calc\(100dvh/);
+  });
+
+  it("Card: a round Request a card button, then three swipeable simulated cards with the FamilyFi mark", () => {
+    const offers = read("app/app/card/card-offers.tsx");
+    const css = read("app/app/card/page.module.css");
+    assert.match(read("app/app/card/page.tsx"), /await requireSession\(\);/);
+    assert.match(offers, /^"use client";/);
+    assert.match(offers, /Request a card/);
+    for (const [name, status] of [["Regular debit card", "Available for your tier"], ["Virtual credit card", "Not available yet"], ["Virtual debit card", "Not available yet"]]) {
+      assert.ok(offers.includes(`name: "${name}", status: "${status}"`), name);
+    }
+    assert.match(offers, /<InfoNote>All cards here are simulated: this is product thinking\.<\/InfoNote>/);
+    assert.equal((offers.match(/<FamilyFiMark \/>/g) ?? []).length, 1);
+    assert.match(css, /\.requestButton \{[^}]*border-radius: 50%;[^}]*background: var\(--ff-primary\);[^}]*color: var\(--ff-card\);/);
+    assert.match(css, /\.cards \{[^}]*overflow-x: auto;[^}]*scroll-snap-type: x mandatory;/);
+    assert.match(css, /\.card \{[^}]*scroll-snap-align: start;/);
   });
 
   it("new files: no console calls, no forbidden words, no em dashes, no hard-coded colours", () => {
