@@ -1010,7 +1010,8 @@ build` both pass in the same session. Nothing is pushed until you say so.
 ## As built (splash and onboarding)
 
 Built alongside Slice 7 but separate from it: no database change, no
-migration, and nothing in the payment work changed. Step 8a stays on hold.
+migration, and nothing in the payment work changed. Step 8a is live and
+verified.
 
 **Step 1: palette, manifest, icons, theme colour.**
 - `lib/palette.ts` is the one file that holds the colours: forest
