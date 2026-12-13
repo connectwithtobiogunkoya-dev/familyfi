@@ -226,8 +226,8 @@ describe("runReadInvite", () => {
 
 describe("runReadMembers", () => {
   const MEMBERS: HouseholdMember[] = [
-    { fullName: "Ada Okafor", memberRole: "owner", isYou: false },
-    { fullName: "Tunde Okafor", memberRole: "partner", isYou: true },
+    { fullName: "Ada Okafor", memberRole: "owner", familyRole: "wife", isYou: false },
+    { fullName: "Tunde Okafor", memberRole: "partner", familyRole: "husband", isYou: true },
   ];
 
   it("no session: signed out, no call", async () => {

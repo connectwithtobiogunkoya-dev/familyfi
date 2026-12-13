@@ -687,6 +687,9 @@ export async function joinHouseholdCall(args: JoinHouseholdArgs, rpc: Rpc): Prom
 export type HouseholdMember = {
   fullName: string;
   memberRole: "owner" | "partner";
+  // The role each person chose at sign-up or Join, for Profile's Household
+  // section (migration 20261214180000).
+  familyRole: "husband" | "wife";
   isYou: boolean;
 };
 
@@ -718,11 +721,12 @@ export async function getHouseholdMembersCall(customerId: string, rpc: Rpc): Pro
     if (
       typeof row.full_name !== "string" ||
       (row.member_role !== "owner" && row.member_role !== "partner") ||
+      (row.family_role !== "husband" && row.family_role !== "wife") ||
       typeof row.is_you !== "boolean"
     ) {
       return null;
     }
-    members.push({ fullName: row.full_name, memberRole: row.member_role, isYou: row.is_you });
+    members.push({ fullName: row.full_name, memberRole: row.member_role, familyRole: row.family_role, isYou: row.is_you });
   }
   if (members.filter((m) => m.isYou).length !== 1 || members.filter((m) => m.memberRole === "owner").length > 1) {
     return null;

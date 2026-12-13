@@ -9,9 +9,11 @@
 //     History pill opening /app/history
 //   three tiles: Add money (pale mint), Send (lavender), Move (blue)
 //   for an owner on their own, the invite card with the couple drawing
-//   "Your household pots": white cards, two per row (a third pot takes
-//     the full row), each with its share of the household total as a bar
-//     and a percent, and each opening its statement
+//   "Your household pots": white cards, two per row (an odd last card
+//     takes the full row), each with its share of the household total as
+//     a bar and a percent, and each opening its statement; then, while
+//     writes are on, the "Add a pot" card, or at 6 pots the sentence that
+//     no more are allowed
 // Nothing on this screen moves money by itself.
 //
 // The few parts that react to a tap (the eye, copy and the bell) are
@@ -27,6 +29,7 @@ import { connection } from "next/server";
 import { errorSentence } from "../../lib/errors";
 import { getProfile } from "../../lib/auth-db";
 import { greeting, householdTotal, potPurpose, potShare, potShareLabel } from "../../lib/home-core";
+import { atPotLimit, POT_TEXT } from "../../lib/pots-core";
 import { readMyHouseholdMembers } from "../../lib/household";
 import { showLoneOwnerBanner } from "../../lib/household-screen";
 import { getHouseholdBalances } from "../../lib/ledger";
@@ -34,6 +37,7 @@ import { formatNaira } from "../../lib/money";
 import { readNotice } from "../../lib/notices";
 import { requirePin } from "../../lib/session";
 import { writesEnabled } from "../../lib/settings";
+import { AddPotCard } from "./add-pot-card";
 import { HeroBalance } from "./hero-balance";
 import { HomeIcon, type HomeIconName } from "./home-icons";
 import { MemberAvatars } from "./member-avatars";
@@ -269,6 +273,17 @@ export default async function AppHomePage({
                 </li>
               );
             })}
+            {/* Add a pot: only while writes are on, like moving money. At
+                6 pots the card is a plain sentence instead. */}
+            {canMoveMoney ? (
+              <li>
+                {atPotLimit(pots.length) ? (
+                  <p className={`${styles.pot} ${styles.potLimit}`}>{POT_TEXT.atLimit}</p>
+                ) : (
+                  <AddPotCard />
+                )}
+              </li>
+            ) : null}
           </ul>
         </section>
       )}

@@ -240,8 +240,8 @@ describe("joinHouseholdCall", () => {
 
 describe("getHouseholdMembersCall", () => {
   const TWO = [
-    { full_name: "Ada Okafor", member_role: "owner", is_you: false },
-    { full_name: "Tunde Okafor", member_role: "partner", is_you: true },
+    { full_name: "Ada Okafor", member_role: "owner", family_role: "wife", is_you: false },
+    { full_name: "Tunde Okafor", member_role: "partner", family_role: "husband", is_you: true },
   ];
 
   it("calls get_household_members with only the customer id", async () => {
@@ -252,8 +252,8 @@ describe("getHouseholdMembersCall", () => {
 
   it("gives names, roles and is_you only", async () => {
     assert.deepEqual(await getHouseholdMembersCall(CUSTOMER, standInRpc(ok(TWO)).rpc), [
-      { fullName: "Ada Okafor", memberRole: "owner", isYou: false },
-      { fullName: "Tunde Okafor", memberRole: "partner", isYou: true },
+      { fullName: "Ada Okafor", memberRole: "owner", familyRole: "wife", isYou: false },
+      { fullName: "Tunde Okafor", memberRole: "partner", familyRole: "husband", isYou: true },
     ]);
   });
 
@@ -267,11 +267,13 @@ describe("getHouseholdMembersCall", () => {
   for (const [label, data] of [
     ["a phone number in the answer", [{ ...TWO[0], phone: "00012345678" }, TWO[1]]],
     ["a NIN in a name", [{ ...TWO[0], full_name: "Ada 00011112222" }, TWO[1]]],
-    ["three members", [...TWO, { full_name: "Kemi", member_role: "partner", is_you: false }]],
+    ["three members", [...TWO, { full_name: "Kemi", member_role: "partner", family_role: "wife", is_you: false }]],
     ["no member", []],
     ["nobody marked as you", [{ ...TWO[0] }, { ...TWO[1], is_you: false }]],
     ["two owners", [TWO[0], { ...TWO[1], member_role: "owner" }]],
     ["a bad role", [{ ...TWO[0], member_role: "guest" }, TWO[1]]],
+    ["a bad family role", [{ ...TWO[0], family_role: "aunt" }, TWO[1]]],
+    ["no family role (before migration 20261214180000)", [{ full_name: "Ada Okafor", member_role: "owner", is_you: true }]],
     ["is_you as text", [{ ...TWO[0], is_you: "true" }, TWO[1]]],
     ["not a list", { members: TWO }],
   ] as const) {

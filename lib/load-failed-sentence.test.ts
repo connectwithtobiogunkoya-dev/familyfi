@@ -24,8 +24,8 @@ describe("the load-failed sentence on /app/profile", () => {
     });
   }
 
-  it("/app/profile uses it in both places: no profile, and no access code", () => {
-    assert.equal(read("../app/app/profile/page.tsx").match(/\{LOAD_FAILED_SENTENCE\}/g)?.length, 2);
+  it("/app/profile uses it in three places: no profile, no access code, and no members", () => {
+    assert.equal(read("../app/app/profile/page.tsx").match(/\{LOAD_FAILED_SENTENCE\}/g)?.length, 3);
   });
 
   it("sign-up's own unknown sentence is unchanged", () => {

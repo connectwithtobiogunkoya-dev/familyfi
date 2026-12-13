@@ -748,3 +748,77 @@
   align-items: center;
   gap: var(--ff-space-3);
 }
+
+/* Add a pot: the card after the pots, the small form it opens, and the
+ * sentence shown instead at 6 pots. They share the pot card's shape. */
+.addPot {
+  width: 100%;
+  border: none;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.addPotForm {
+  gap: var(--ff-space-2);
+}
+
+.input {
+  min-height: 48px;
+  padding: 10px 12px;
+  border: 1.5px solid var(--ff-line);
+  border-radius: 14px;
+  font-size: var(--ff-text-body);
+  font-family: inherit;
+  color: var(--ff-ink);
+  background: var(--ff-card);
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.input[aria-invalid="true"] {
+  border-color: var(--ff-danger);
+}
+
+.input:focus-visible,
+.potButton:focus-visible,
+.addPot:focus-visible {
+  outline: 3px solid var(--ff-primary-deep);
+  outline-offset: 2px;
+}
+
+.potProblem {
+  margin: 0;
+  font-size: var(--ff-text-small);
+  line-height: var(--ff-line-small);
+  font-weight: 600;
+  color: var(--ff-danger);
+}
+
+.potButton {
+  min-height: 48px;
+  padding: 10px 16px;
+  border: none;
+  border-radius: 999px;
+  background: var(--ff-primary);
+  color: var(--ff-card);
+  font-size: var(--ff-text-body);
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  width: 100%;
+}
+
+.potButton:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.potLimit {
+  margin: 0;
+  justify-content: center;
+  font-size: var(--ff-text-small);
+  line-height: var(--ff-line-small);
+  font-weight: 600;
+  color: var(--ff-muted);
+}

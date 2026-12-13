@@ -1,6 +1,8 @@
 // The profile screen, at /app/profile.
 //
-// It shows the signed-in person's own details, their identity check, their
+// It shows the signed-in person's own details, the household's members
+// (and, for an owner on their own, "Add your partner"), their identity
+// check, their
 // access code, their household's wallet and pots with test account
 // numbers, and the "Sign out" button.
 //
@@ -15,11 +17,15 @@ import { connection } from "next/server";
 
 import { formatAccessCode, tidyAccessCode } from "../../../lib/access-code";
 import { getProfile } from "../../../lib/auth-db";
+import { readMyHouseholdMembers, readMyInvite } from "../../../lib/household";
+import { householdView } from "../../../lib/household-screen";
+import { familyRoleLabel, HOUSEHOLD_SECTION_TEXT, inviteView, type InviteView } from "../../../lib/profile-household";
 import { profileDisplay } from "../../../lib/profile-core";
 import { TEST_EMAIL_LABEL } from "../../../lib/test-contact-core";
 import { getMyAccessCode, requirePin } from "../../../lib/session";
 import { AccessCode } from "../../welcome/access-code";
 import { GearIcon } from "../settings/gear-icon";
+import { InvitePartner } from "./invite-partner";
 import styles from "./page.module.css";
 import { SignOutButton } from "./sign-out-button";
 
@@ -78,6 +84,15 @@ export default async function ProfilePage() {
 
   const shown = profileDisplay(profile);
 
+  // Who is in the household. The invite is read only for an owner on
+  // their own; a partner's page never asks for it.
+  const members = await readMyHouseholdMembers();
+  const view = members.status === "members" ? householdView(members.members) : null;
+  let invite: InviteView | null = null;
+  if (view === "owner_alone") {
+    invite = inviteView(await readMyInvite());
+  }
+
   return (
     <div className={styles.screen}>
       {backLink}
@@ -110,6 +125,34 @@ export default async function ProfilePage() {
             <dd>{shown.householdName}</dd>
           </div>
         </dl>
+      </section>
+
+      <section className={styles.section} aria-labelledby="household-members">
+        <h2 id="household-members" className={styles.heading}>
+          {HOUSEHOLD_SECTION_TEXT.heading}
+        </h2>
+        {members.status === "members" ? (
+          <ul className={styles.list}>
+            {members.members.map((member) => (
+              <li key={`${member.memberRole}-${member.fullName}`} className={styles.row}>
+                <span>
+                  {member.fullName}
+                  {member.isYou ? HOUSEHOLD_SECTION_TEXT.you : null}
+                </span>
+                <span className={styles.memberRole}>{familyRoleLabel(member.familyRole)}</span>
+              </li>
+            ))}
+            {invite !== null ? (
+              <li className={styles.inviteRow}>
+                <InvitePartner invite={invite} />
+              </li>
+            ) : null}
+          </ul>
+        ) : (
+          <p className={styles.notice} role="status">
+            {LOAD_FAILED_SENTENCE}
+          </p>
+        )}
       </section>
 
       <section className={styles.section} aria-labelledby="identity">

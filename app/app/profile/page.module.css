@@ -201,3 +201,166 @@
 .email {
   overflow-wrap: anywhere;
 }
+
+/* The Household section: a list of members, then, for an owner on their
+ * own, the "Add your partner" row. The list is a <ul>, so its own marks
+ * and padding are taken away. */
+ul.list {
+  padding: 0;
+  list-style: none;
+}
+
+.memberRole {
+  font-weight: 600;
+  color: var(--ff-muted);
+}
+
+.inviteRow {
+  border-top: 1px solid var(--ff-divider);
+}
+
+.addPartner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 52px;
+  padding: 0 16px;
+  border: none;
+  border-radius: 0 0 20px 20px;
+  background: none;
+  color: var(--ff-primary-deep);
+  font-size: var(--ff-text-body);
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.chevron {
+  font-size: var(--ff-text-section);
+}
+
+/* The "Invite your partner" pop-up: a white card in the middle of the
+ * screen, never wider than the app's column. */
+.dialog {
+  width: min(100% - 32px, 440px);
+  max-height: calc(100% - 32px);
+  padding: 24px 20px 20px;
+  border: none;
+  border-radius: 20px;
+  background: var(--ff-card);
+  box-shadow: var(--ff-shadow-raised);
+  color: var(--ff-ink);
+  box-sizing: border-box;
+}
+
+.dialog::backdrop {
+  background: var(--ff-ink);
+  opacity: 0.45;
+}
+
+.dialogTitle {
+  margin: 0 0 16px;
+  font-size: var(--ff-text-section);
+  line-height: var(--ff-line-section);
+  font-weight: 700;
+}
+
+/* The code on the deep teal gradient, as on the Household page. */
+.codeCard {
+  padding: 20px;
+  border-radius: 20px;
+  background: var(--ff-gradient);
+  color: var(--ff-card);
+}
+
+.code {
+  margin: 0;
+  font-size: var(--ff-text-title);
+  line-height: var(--ff-line-title);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  font-family: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace;
+  text-align: center;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.dialogNote {
+  margin: 12px 0 0;
+  font-size: var(--ff-text-body);
+  line-height: var(--ff-line-body);
+}
+
+.stops {
+  margin: 8px 0 0;
+  font-size: var(--ff-text-body);
+  font-weight: 600;
+  color: var(--ff-primary-deep);
+}
+
+.dialogError {
+  margin: 0 0 12px;
+  font-size: var(--ff-text-body);
+  line-height: var(--ff-line-body);
+  font-weight: 600;
+  color: var(--ff-danger);
+}
+
+.dialogButton {
+  min-height: 52px;
+  margin: 12px 0 0;
+  padding: 12px 20px;
+  border: none;
+  border-radius: 999px;
+  background: var(--ff-primary);
+  color: var(--ff-card);
+  font-size: var(--ff-text-body);
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  width: 100%;
+}
+
+.copyButton {
+  min-height: 52px;
+  margin: 12px 0 0;
+  padding: 12px 20px;
+  border: none;
+  border-radius: 999px;
+  background: var(--ff-primary);
+  color: var(--ff-card);
+  font-size: var(--ff-text-body);
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  width: 100%;
+}
+
+.dialogButton:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.closeButton {
+  min-height: 52px;
+  margin: 12px 0 0;
+  padding: 12px 20px;
+  border: none;
+  border-radius: 999px;
+  background: var(--ff-tint);
+  color: var(--ff-primary-deep);
+  font-size: var(--ff-text-body);
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  width: 100%;
+}
+
+.addPartner:focus-visible,
+.dialogButton:focus-visible,
+.copyButton:focus-visible,
+.closeButton:focus-visible {
+  outline: 3px solid var(--ff-primary-deep);
+  outline-offset: 2px;
+}

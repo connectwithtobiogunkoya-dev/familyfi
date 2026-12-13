@@ -189,7 +189,7 @@ export async function runReadMembers(deps: ReadMembersDeps): Promise<ReadMembers
     // Copied field by field, so nothing else can ride along.
     return {
       status: "members",
-      members: members.map((m) => ({ fullName: m.fullName, memberRole: m.memberRole, isYou: m.isYou })),
+      members: members.map((m) => ({ fullName: m.fullName, memberRole: m.memberRole, familyRole: m.familyRole, isYou: m.isYou })),
     };
   } catch {
     return { status: "failed", message: inviteRefusalSentence("unknown") };

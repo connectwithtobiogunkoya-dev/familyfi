@@ -154,8 +154,8 @@ describe("the address's error code", () => {
 });
 
 describe("which view, and the /app banner", () => {
-  const owner = (isYou: boolean): HouseholdMember => ({ fullName: "Ada Okafor", memberRole: "owner", isYou });
-  const partner = (isYou: boolean): HouseholdMember => ({ fullName: "Tunde Okafor", memberRole: "partner", isYou });
+  const owner = (isYou: boolean): HouseholdMember => ({ fullName: "Ada Okafor", memberRole: "owner", familyRole: "wife", isYou });
+  const partner = (isYou: boolean): HouseholdMember => ({ fullName: "Tunde Okafor", memberRole: "partner", familyRole: "husband", isYou });
   const members = (list: HouseholdMember[]): ReadMembersOutcome => ({ status: "members", members: list });
 
   it("householdView", () => {
