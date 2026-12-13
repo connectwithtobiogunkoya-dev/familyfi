@@ -67,13 +67,51 @@ insert into public.households (id, name) values
   ('d1000000-0000-4000-8000-000000000001', 'Outgoing Test Household A'),
   ('d1000000-0000-4000-8000-000000000002', 'Outgoing Test Household B');
 
+-- The test email and 4 digits every customer needs (identity step 1). The
+-- digits are picked when the file runs, so they can never clash with a
+-- real customer on the copy: never digits already used, never the last 4
+-- of a phone 0000000dddd, and never digits already given to another test
+-- customer here. Test customer n keeps the same digits for both columns,
+-- and the email is test.customer.dddd@familyfi.test.
+create temporary table test_contact_given (
+  n integer primary key,
+  digits text not null unique
+) on commit drop;
+
+create function pg_temp.contact_digits(p_n integer) returns text language plpgsql as $$
+declare
+  v_digits text;
+begin
+  select g.digits into v_digits from test_contact_given g where g.n = p_n;
+  if v_digits is null then
+    select d.digits into v_digits
+    from (select lpad(s::text, 4, '0') as digits from generate_series(0, 9999) s) d
+    where not exists (select 1 from public.customers c where c.test_contact_digits = d.digits)
+      and not exists (select 1 from public.customers c where c.phone ~ '^0000000[0-9]{4}$' and right(c.phone, 4) = d.digits)
+      and not exists (select 1 from test_contact_given g where g.digits = d.digits)
+    order by d.digits
+    limit 1;
+    if v_digits is null then
+      raise exception 'Setup: no free test digits are left for the test customers.';
+    end if;
+    insert into test_contact_given (n, digits) values (p_n, v_digits);
+  end if;
+  return v_digits;
+end;
+$$;
+
+create function pg_temp.contact_email(p_n integer) returns text language sql as $$
+  select 'test.customer.' || pg_temp.contact_digits(p_n) || '@familyfi.test';
+$$;
+
 insert into public.customers (
   id, full_name, phone, date_of_birth, role, nin, bvn,
-  verification_status, verification_method, verified_at, test_terms_accepted_at
+  verification_status, verification_method, verified_at, test_terms_accepted_at,
+  test_contact_digits, test_email
 ) values
-  ('d2000000-0000-4000-8000-000000000001', 'Test Owner A',   '00070000001', '1990-01-01', 'wife',    '00070000011', '00070000021', 'verified', 'simulated', now(), now()),
-  ('d2000000-0000-4000-8000-000000000002', 'Test Partner A', '00070000002', '1990-01-01', 'husband', '00070000012', '00070000022', 'verified', 'simulated', now(), now()),
-  ('d2000000-0000-4000-8000-000000000003', 'Test Owner B',   '00070000003', '1990-01-01', 'wife',    '00070000013', '00070000023', 'verified', 'simulated', now(), now());
+  ('d2000000-0000-4000-8000-000000000001', 'Test Owner A',   '00070000001', '1990-01-01', 'wife',    '00070000011', '00070000021', 'verified', 'simulated', now(), now(), pg_temp.contact_digits(1), pg_temp.contact_email(1)),
+  ('d2000000-0000-4000-8000-000000000002', 'Test Partner A', '00070000002', '1990-01-01', 'husband', '00070000012', '00070000022', 'verified', 'simulated', now(), now(), pg_temp.contact_digits(2), pg_temp.contact_email(2)),
+  ('d2000000-0000-4000-8000-000000000003', 'Test Owner B',   '00070000003', '1990-01-01', 'wife',    '00070000013', '00070000023', 'verified', 'simulated', now(), now(), pg_temp.contact_digits(3), pg_temp.contact_email(3));
 
 insert into public.household_members (household_id, customer_id, member_role) values
   ('d1000000-0000-4000-8000-000000000001', 'd2000000-0000-4000-8000-000000000001', 'owner'),

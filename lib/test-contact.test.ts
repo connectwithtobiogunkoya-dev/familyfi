@@ -8,7 +8,7 @@
 // by hand, on a copy of the database.
 
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
 import { TEST_EMAIL_EXAMPLE, TEST_EMAIL_LABEL } from "./test-contact-core.ts";
@@ -200,6 +200,46 @@ describe("the forms and pages", () => {
       "app/sign-up/identity-fields.tsx",
     ]) {
       assert.doesNotMatch(read(path), /—|\bfake\b|\bdemo\b/i, path);
+    }
+  });
+});
+
+describe("every SQL test file that adds customers gives them a test email and digits", () => {
+  const folder = new URL("../supabase/tests/", import.meta.url);
+  const files = readdirSync(folder).filter((name) => name.endsWith(".sql"));
+
+  it("each insert into public.customers lists both columns, and every row supplies them", () => {
+    let inserts = 0;
+    for (const name of files) {
+      const sql = readFileSync(new URL(name, folder), "utf8");
+      for (const match of sql.matchAll(/insert into public\.customers \(([^)]*)\)([\s\S]*?);\n/g)) {
+        inserts += 1;
+        assert.match(match[1], /test_contact_digits, test_email/, name);
+        if (name === "test_contact_tests.sql") {
+          continue; // It builds its own digits and emails, to test the rules themselves.
+        }
+        const rows = match[2].split("\n").filter((row) => row.trim().startsWith("('"));
+        assert.ok(rows.length > 0, name);
+        for (const row of rows) {
+          assert.match(row, /pg_temp\.contact_digits\(([0-9]+)\), pg_temp\.contact_email\(\1\)\)[,;]?$/, `${name}: ${row.trim().slice(0, 40)}`);
+        }
+      }
+    }
+    assert.ok(inserts >= 9, String(inserts));
+  });
+
+  it("the shared helper picks free digits at run time, never fixed ones", () => {
+    for (const name of files.filter((file) => file !== "test_contact_tests.sql")) {
+      const sql = readFileSync(new URL(name, folder), "utf8");
+      if (!sql.includes("insert into public.customers")) {
+        continue;
+      }
+      assert.equal((sql.match(/create function pg_temp\.contact_digits\(p_n integer\)/g) ?? []).length, 1, name);
+      assert.ok(sql.indexOf("create function pg_temp.contact_digits") < sql.indexOf("insert into public.customers"), name);
+      assert.match(sql, /where not exists \(select 1 from public\.customers c where c\.test_contact_digits = d\.digits\)/, name);
+      assert.match(sql, /c\.phone ~ '\^0000000\[0-9\]\{4\}\$' and right\(c\.phone, 4\) = d\.digits/, name);
+      assert.match(sql, /select 'test\.customer\.' \|\| pg_temp\.contact_digits\(p_n\) \|\| '@familyfi\.test';/, name);
+      assert.doesNotMatch(sql, /'[0-9]{4}', '[a-z.]+\.[0-9]{4}@familyfi\.test'/, name);
     }
   });
 });
