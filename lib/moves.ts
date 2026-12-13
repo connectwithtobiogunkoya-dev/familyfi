@@ -10,8 +10,8 @@ import "server-only";
 import { createClient } from "@supabase/supabase-js";
 
 import {
+  readAccountRows,
   runMoveMoney,
-  type HouseholdAccount,
   type LoadOutcome,
   type MoveDeps,
   type MoveMoneyInput,
@@ -23,8 +23,6 @@ import { writesEnabled } from "./settings.ts";
 
 // How long to wait for the database before treating it as no answer.
 const DATABASE_TIMEOUT_MS = 10000;
-
-const KINDS = ["wallet", "pot", "bank_source"];
 
 // Read one setting from the server's environment. If it is missing, say
 // which one by name. The value itself is never put in a message.
@@ -50,25 +48,6 @@ function connect() {
   });
 }
 
-// One account row from the database, checked before it is trusted.
-function toHouseholdAccount(row: unknown): HouseholdAccount | null {
-  if (typeof row !== "object" || row === null) {
-    return null;
-  }
-  const { account_id, name, kind, balance_kobo } = row as Record<string, unknown>;
-  if (
-    typeof account_id !== "string" ||
-    typeof name !== "string" ||
-    typeof kind !== "string" ||
-    !KINDS.includes(kind) ||
-    typeof balance_kobo !== "string" ||
-    !/^-?[0-9]+$/.test(balance_kobo)
-  ) {
-    return null;
-  }
-  return { account_id, name, kind: kind as HouseholdAccount["kind"], balance_kobo };
-}
-
 const realDeps: MoveDeps = {
   writesEnabled,
 
@@ -86,13 +65,10 @@ const realDeps: MoveDeps = {
       return { kind: "failed", code: error.code || "no_code", message: error.message };
     }
 
-    const accounts: HouseholdAccount[] = [];
-    for (const row of (data ?? []) as unknown[]) {
-      const account = toHouseholdAccount(row);
-      if (account === null) {
-        return { kind: "failed", code: "bad_row", message: "An account row was not in the expected form." };
-      }
-      accounts.push(account);
+    // Every row is checked; a Payments out account is skipped.
+    const accounts = readAccountRows((data ?? []) as unknown[]);
+    if (accounts === null) {
+      return { kind: "failed", code: "bad_row", message: "An account row was not in the expected form." };
     }
     return { kind: "loaded", accounts };
   },

@@ -9,6 +9,7 @@
 // runner, so it is checked by the build instead.
 
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
 import {
@@ -18,6 +19,7 @@ import {
   databaseKey,
   householdTotalKobo,
   isAllowedMove,
+  readAccountRows,
   runMoveMoney,
   type HouseholdAccount,
   type LedgerEntry,
@@ -929,5 +931,53 @@ describe("households: a household id that is not a UUID", () => {
   it("the write switch is still checked first, even before the household", async () => {
     const db = new StandInDatabase(seedAccounts(), false);
     assert.deepEqual(await runMoveMoney("not-a-uuid", PERSON_A, { amount: "1000", fromAccountId: WALLET, toAccountId: RENT, idempotencyKey: KEY }, db.deps()), { status: "refused", code: "writes_off" });
+  });
+});
+
+// ---------------------------------------------------------------------
+// Account rows, and the planned Payments out account
+// ---------------------------------------------------------------------
+
+describe("readAccountRows: a Payments out account is accepted and ignored", () => {
+  const row = (account_id: string, name: string, kind: string, balance_kobo: string) => ({ account_id, name, kind, balance_kobo });
+  const OUT = "b0000000-0000-4000-8000-000000000009";
+
+  it("skips a payments_out row and keeps the rest exactly", () => {
+    const rows = [...seedAccounts(), row(OUT, "Payments out", "payments_out", "2500000")];
+    assert.deepEqual(readAccountRows(rows), seedAccounts());
+  });
+
+  it("a household with only wallet, pots and bank is unchanged", () => {
+    assert.deepEqual(readAccountRows(seedAccounts()), seedAccounts());
+  });
+
+  it("any other unknown kind, or a bad row, still fails the whole list", () => {
+    assert.equal(readAccountRows([...seedAccounts(), row(OUT, "Other", "savings", "0")]), null);
+    assert.equal(readAccountRows([...seedAccounts(), row(OUT, "Bad", "pot", "12.5")]), null);
+    assert.equal(readAccountRows([null]), null);
+  });
+
+  it("Move money and the ceiling ignore Payments out money", async () => {
+    const accounts = readAccountRows([...seedAccounts(), row(OUT, "Payments out", "payments_out", "999999999")])!;
+    assert.equal(householdTotalKobo(accounts), householdTotalKobo(seedAccounts()));
+    const db = new StandInDatabase(accounts);
+    assert.deepEqual(
+      await runMoveMoney(HOUSEHOLD_A, PERSON_A, { amount: "1000", fromAccountId: WALLET, toAccountId: RENT, idempotencyKey: KEY }, db.deps()),
+      { status: "done" },
+    );
+  });
+
+  it("a payments_out account can never be moved to or from (it is never loaded)", async () => {
+    const db = new StandInDatabase(readAccountRows([...seedAccounts(), row(OUT, "Payments out", "payments_out", "0")])!);
+    assert.deepEqual(
+      await runMoveMoney(HOUSEHOLD_A, PERSON_A, { amount: "1000", fromAccountId: WALLET, toAccountId: OUT, idempotencyKey: KEY }, db.deps()),
+      { status: "refused", code: "unknown" },
+    );
+  });
+
+  it("moves.ts reads its rows only through readAccountRows", () => {
+    const source = readFileSync(new URL("./moves.ts", import.meta.url), "utf8");
+    assert.match(source, /const accounts = readAccountRows\(\(data \?\? \[\]\) as unknown\[\]\);/);
+    assert.ok(!/const KINDS/.test(source));
   });
 });

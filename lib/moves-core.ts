@@ -128,6 +128,41 @@ export function databaseKey(prefix: "move", value: unknown): string | null {
   return uuid === null ? null : `${prefix}-${uuid}`;
 }
 
+/** The account kinds Move money works with. */
+const MOVE_KINDS = ["wallet", "pot", "bank_source"];
+
+/**
+ * A household's account rows, each checked before it is trusted. A
+ * "payments_out" account (where sent money goes, planned for Send money)
+ * is skipped: Move money never uses it, and it never counts towards the
+ * ceiling. Any other row not in the expected form makes the whole list
+ * null.
+ */
+export function readAccountRows(rows: unknown[]): HouseholdAccount[] | null {
+  const accounts: HouseholdAccount[] = [];
+  for (const row of rows) {
+    if (typeof row !== "object" || row === null) {
+      return null;
+    }
+    const { account_id, name, kind, balance_kobo } = row as Record<string, unknown>;
+    if (kind === "payments_out") {
+      continue;
+    }
+    if (
+      typeof account_id !== "string" ||
+      typeof name !== "string" ||
+      typeof kind !== "string" ||
+      !MOVE_KINDS.includes(kind) ||
+      typeof balance_kobo !== "string" ||
+      !/^-?[0-9]+$/.test(balance_kobo)
+    ) {
+      return null;
+    }
+    accounts.push({ account_id, name, kind: kind as HouseholdAccount["kind"], balance_kobo });
+  }
+  return accounts;
+}
+
 /** Money may only move from the wallet to a pot, or from a pot to the wallet. */
 export function isAllowedMove(fromKind: HouseholdAccount["kind"], toKind: HouseholdAccount["kind"]): boolean {
   return (fromKind === "wallet" && toKind === "pot") || (fromKind === "pot" && toKind === "wallet");
