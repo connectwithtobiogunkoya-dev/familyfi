@@ -232,3 +232,15 @@
 .termsText {
   font-style: italic;
 }
+
+/* The line before NIN and BVN: deep teal on mint (8.72 to 1). */
+.identityNote {
+  margin: 24px 0 0;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: var(--ff-tint);
+  color: var(--ff-primary-deep);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  font-weight: 600;
+}

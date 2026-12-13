@@ -127,3 +127,16 @@ describe("the new look before signing in (splash, intro, auth, front page)", () 
     assert.match(read("app/sign-in/page.module.css"), /\.input \{[^}]*font-family: ui-monospace/);
   });
 });
+
+describe("the simulated identity check is labelled on sign-up and Join", () => {
+  it("the shared fields say it right before NIN and BVN", () => {
+    const source = read("app/sign-up/identity-fields.tsx");
+    const note = source.indexOf("Identity check (simulated). Use test numbers only, never your real NIN or BVN.");
+    assert.ok(note > 0);
+    assert.ok(note < source.indexOf('htmlFor="nin"'));
+  });
+
+  it("Profile still shows the access code with its copy button", () => {
+    assert.match(read("app/app/profile/page.tsx"), /<AccessCode code=/);
+  });
+});

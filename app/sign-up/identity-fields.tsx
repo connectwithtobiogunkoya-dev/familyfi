@@ -201,6 +201,11 @@ export function PersonFields({
       </fieldset>
       <FieldProblem field="role" problems={problems} />
 
+      {/* Said right before NIN and BVN, on sign-up and Join alike. */}
+      <p className={styles.identityNote}>
+        Identity check (simulated). Use test numbers only, never your real NIN or BVN.
+      </p>
+
       <label htmlFor="nin" className={styles.label}>
         NIN
       </label>
