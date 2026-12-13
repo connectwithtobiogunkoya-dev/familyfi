@@ -234,7 +234,8 @@ describe("source checks", () => {
     const app = code(read("../app/app/page.tsx"));
     assert.ok(!/className=\{styles\.profileLink\}/.test(app));
     assert.match(code(read("../app/app/profile/page.tsx")), /href="\/app\/household" className=\{styles\.householdLink\}>\s+Household/);
-    assert.match(app, /You're the only one here yet\. Invite your partner from Household\./);
+    assert.match(app, /You're the only one here yet\./);
+    assert.match(app, /href="\/app\/household" className=\{styles\.inviteButton\}>\s+Invite your spouse/);
     assert.ok(app.indexOf("await requireSession()") < app.indexOf("readMyHouseholdMembers()", app.indexOf("export default")));
   });
 });

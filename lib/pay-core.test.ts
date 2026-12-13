@@ -269,10 +269,11 @@ describe("Pay, Send and the coming-soon pages (source checks)", () => {
   const home = read("app/app/page.tsx");
   const code = (source: string) => source.replace(/^\s*\/\/.*$/gm, "").replace(/\{\/\*[\s\S]*?\*\/\}/g, "");
 
-  it("Home's hero has three round tiles: Add money, Send (opening Pay) and Move", () => {
-    assert.match(home, /href="\/app\/add-money" className=\{styles\.tile\}>[\s\S]*?Add money\s*<\/a>/);
-    assert.match(home, /href="\/app\/pay" className=\{styles\.tile\}>[\s\S]*?Send\s*<\/a>/);
-    assert.match(home, /href="\/app\/move-money" className=\{styles\.tile\}>[\s\S]*?Move\s*<\/a>/);
+  it("Home has three round actions: Add money, Send (opening Pay) and Move", () => {
+    assert.match(home, /\{ href: "\/app\/add-money", icon: "add", title: "Add money"/);
+    assert.match(home, /\{ href: "\/app\/pay", icon: "send", title: "Send"/);
+    assert.match(home, /\{ href: "\/app\/move-money", icon: "move", title: "Move"/);
+    assert.match(home, /<a href=\{action\.href\} className=\{styles\.tile\}>/);
   });
 
   it("Pay is one white card of six tiles in three columns; Holm App is marked Soon and has no link", () => {

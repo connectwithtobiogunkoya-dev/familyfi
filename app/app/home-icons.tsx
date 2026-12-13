@@ -1,6 +1,7 @@
-// The three icons in Home's round action tiles, drawn by hand as simple
-// inline SVG (no icon package). Each is drawn in the text colour and
-// hidden from screen readers, because the tile's label says the same.
+// Home's icons, drawn by hand as simple inline SVG (no icon package): the
+// three actions, the eye, the bell and a plain pot. Each is drawn in the
+// text colour and hidden from screen readers, because the label or button
+// name beside it says the same.
 
 const PATHS = {
   // A plus: money in.
@@ -26,9 +27,41 @@ const PATHS = {
       <path d="M21 16H7" />
     </>
   ),
+  // An open eye: the balance is showing.
+  eye: (
+    <>
+      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
+      <circle cx="12" cy="12" r="3" />
+    </>
+  ),
+  // The same eye, struck through: the balance is hidden.
+  eyeOff: (
+    <>
+      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
+      <circle cx="12" cy="12" r="3" />
+      <path d="M4 4l16 16" />
+    </>
+  ),
+  // A bell: notifications.
+  bell: (
+    <>
+      <path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z" />
+      <path d="M10 20a2 2 0 0 0 4 0" />
+    </>
+  ),
+  // A jar: any pot that is not Rent, School fees or Groceries.
+  pot: (
+    <>
+      <path d="M8 3h8" />
+      <path d="M9 3v3L6 9v10a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V9l-3-3V3" />
+      <path d="M6 13h12" />
+    </>
+  ),
 } as const;
 
-export function HomeIcon({ name }: { name: keyof typeof PATHS }) {
+export type HomeIconName = keyof typeof PATHS;
+
+export function HomeIcon({ name }: { name: HomeIconName }) {
   return (
     <svg
       width="24"

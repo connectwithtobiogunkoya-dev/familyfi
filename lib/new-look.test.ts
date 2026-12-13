@@ -41,7 +41,7 @@ describe("the new look on the signed-in screens", () => {
           assert.match(selector, /input|select|lookup/, `${selector} is not an input box`);
         }
         if (/background: var\(--ff-card\)/.test(body) && /box-shadow/.test(body)) {
-          assert.match(body, /border-radius: (16|20)px;/, selector);
+          assert.match(body, /border-radius: (16px|20px|50%);/, selector);
         }
       }
     });

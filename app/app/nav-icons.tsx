@@ -1,4 +1,4 @@
-// The six bottom-navigation icons, drawn by hand as simple inline SVG
+// The five bottom-navigation icons, drawn by hand as simple inline SVG
 // (no icon package). Each is 24 by 24, drawn in the text colour
 // (currentColor), and hidden from screen readers because the tab's label
 // says the same thing.
@@ -33,14 +33,6 @@ const SHAPES: Record<TabId, ReactNode> = {
       <path d="M3 11 12 4l9 7" />
       <path d="M5 10v10h14V10" />
       <path d="M10 20v-6h4v6" />
-    </>
-  ),
-  // An arrow leaving a box: money going out.
-  pay: (
-    <>
-      <path d="M14 4h6v6" />
-      <path d="M20 4 11 13" />
-      <path d="M18 14v6H4V6h6" />
     </>
   ),
   // A rising line on axes.

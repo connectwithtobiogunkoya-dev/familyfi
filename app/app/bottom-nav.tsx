@@ -1,6 +1,6 @@
 "use client";
 
-// The signed-in app's bottom navigation: six tabs, fixed to the bottom
+// The signed-in app's bottom navigation: five tabs, fixed to the bottom
 // of the screen. It runs in the browser only to read the current address
 // (usePathname) and mark the current tab. It shows links and nothing
 // else: it reads no session and no money, and every page still checks

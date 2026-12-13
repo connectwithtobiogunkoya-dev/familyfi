@@ -43,17 +43,45 @@
   overflow-wrap: anywhere;
 }
 
-/* The household's name, just above the total it labels. */
+/* The greeting and the household name on the left, the bell on the right. */
+.heroTop {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+/* The household's name, under the greeting. */
 .family {
-  margin: 14px 0 0;
+  margin: 2px 0 0;
   font-size: 0.875rem;
   line-height: 1.4;
   font-weight: 500;
   overflow-wrap: anywhere;
 }
 
-.total {
-  margin: 2px 0 0;
+/* "Family Wallet ›": a link to the wallet's statement, white on teal. */
+.walletName {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  margin: 12px 0 0;
+  color: var(--ff-card);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* The wallet's balance in large white type, with the eye beside it. */
+.balanceRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.balance {
+  margin: 0;
   font-size: 2.25rem;
   line-height: 1.2;
   font-weight: 800;
@@ -62,81 +90,189 @@
   overflow-wrap: anywhere;
 }
 
-/* The three round action tiles, side by side. */
+/* The eye and the bell: round, 44 px, a white icon on a soft white tint. */
+.iconButton {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ff-card);
+  cursor: pointer;
+}
+
+.iconButton:focus-visible,
+.walletName:focus-visible {
+  outline: 3px solid var(--ff-card);
+  outline-offset: 2px;
+}
+
+/* The test account number and "FamilyFi (test)". */
+.accountLine {
+  margin: 6px 0 0;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.accountNumber {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+
+/* The household total: a small line at the bottom of the card. */
+.totalLine {
+  margin: 14px 0 0;
+  padding: 10px 0 0;
+  border-top: 1px solid var(--ff-card);
+  font-size: 0.875rem;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The bell's panel: a white card under the bell, ink text. */
+.bellWrap {
+  position: relative;
+}
+
+.bellPanel {
+  position: absolute;
+  top: 48px;
+  right: 0;
+  z-index: 2;
+  width: max-content;
+  max-width: 220px;
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: var(--ff-card);
+  box-shadow: var(--ff-shadow-raised);
+  color: var(--ff-ink);
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+
+/* The lighter card under the hero: mint, holding the three actions. */
+.actions {
+  margin: 0 0 16px;
+  padding: 16px 12px;
+  border-radius: 20px;
+  background: var(--ff-tint);
+}
+
+/* The three actions, side by side. */
 .tiles {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 8px;
-  margin: 20px 0 0;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 
-/* One tile: the round icon with its label under it. The whole tile is
- * the link, at least 88 px tall. */
+/* One action: the round icon, its name and a short line. The whole tile
+ * is the link, at least 88 px tall. Deep teal on mint (8.72 to 1); the
+ * short line is the muted grey. */
 .tile {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: 4px;
   min-height: 88px;
   padding: 6px 4px;
   border-radius: 16px;
-  color: var(--ff-card);
-  font-size: 0.875rem;
-  font-weight: 600;
+  color: var(--ff-primary-deep);
   text-align: center;
   text-decoration: none;
   box-sizing: border-box;
 }
 
-/* The round icon: deep teal on white. */
+/* The round icon: white, with a deep teal icon. */
 .tileIcon {
   display: flex;
   align-items: center;
   justify-content: center;
   width: 52px;
   height: 52px;
+  margin: 0 0 4px;
   border-radius: 50%;
   background: var(--ff-card);
-  color: var(--ff-primary-deep);
+  box-shadow: var(--ff-shadow);
+}
+
+.tileTitle {
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.tileHint {
+  font-size: 0.75rem;
+  line-height: 1.3;
+  color: var(--ff-muted);
 }
 
 .tile:focus-visible {
-  outline: 3px solid var(--ff-card);
+  outline: 3px solid var(--ff-primary-deep);
   outline-offset: 0;
 }
 
-/* Shown instead of the tiles when money movement is paused. */
+/* Shown instead of the actions when money movement is paused. */
 .paused {
-  margin: 16px 0 0;
-  font-size: 0.875rem;
+  margin: 0;
+  padding: 4px 8px;
+  font-size: 0.9375rem;
   line-height: 1.5;
+  color: var(--ff-primary-deep);
 }
 
-/* The banner for an owner on their own: a link to /app/household. */
+/* The banner for an owner on their own: the sentence on the left, the
+ * black "Invite your spouse" button on the right. */
 .banner {
   display: flex;
   align-items: center;
-  min-height: 52px;
+  justify-content: space-between;
+  gap: 12px;
   margin: 0 0 16px;
-  padding: 14px 18px;
+  padding: 14px 14px 14px 18px;
   border-radius: 20px;
-  background: var(--ff-tint);
-  color: var(--ff-primary-deep);
-  font-size: 1rem;
-  line-height: 1.5;
+  background: var(--ff-card);
+  box-shadow: var(--ff-shadow);
+}
+
+.bannerText {
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.4;
   font-weight: 600;
+}
+
+/* Black pill, white text (17.7 to 1). */
+.inviteButton {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: var(--ff-ink);
+  color: var(--ff-card);
+  font-size: 0.875rem;
+  font-weight: 700;
   text-decoration: none;
   box-sizing: border-box;
 }
 
-.banner:focus-visible {
+.inviteButton:focus-visible {
   outline: 3px solid var(--ff-primary-deep);
   outline-offset: 2px;
 }
 
-/* Shown instead of the cards when the balances could not be read. */
+/* Shown instead of the pots when the balances could not be read. */
 .notice {
   margin: 0;
   padding: 18px 20px;
@@ -147,23 +283,24 @@
   line-height: 1.5;
 }
 
-/* The wallet and the pots: white cards, one under another. */
-.accounts {
+/* The pots: white cards, two per row. */
+.pots {
   display: grid;
+  grid-template-columns: repeat(2, 1fr);
   gap: 12px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-/* One card: a link to that account's statement. */
-.account {
-  position: relative;
+/* One pot: its icon, name and balance; a link to its statement. */
+.pot {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  min-height: 72px;
-  padding: 16px 44px 16px 20px;
+  height: 100%;
+  min-height: 120px;
+  padding: 16px;
   border-radius: 20px;
   background: var(--ff-card);
   box-shadow: var(--ff-shadow);
@@ -172,12 +309,43 @@
   box-sizing: border-box;
 }
 
-.account:focus-visible {
+.pot:focus-visible {
   outline: 3px solid var(--ff-primary-deep);
   outline-offset: 2px;
 }
 
-.accountName {
+/* The pot's round icon, tinted to match its Pay tile. */
+.potIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  margin: 0 0 6px;
+  border-radius: 50%;
+}
+
+.rent {
+  background: var(--ff-blue-tint);
+  color: var(--ff-blue-icon);
+}
+
+.school_fees {
+  background: var(--ff-purple-tint);
+  color: var(--ff-purple-icon);
+}
+
+.groceries {
+  background: var(--ff-green-tint);
+  color: var(--ff-green-icon);
+}
+
+.otherPot {
+  background: var(--ff-tint);
+  color: var(--ff-primary-deep);
+}
+
+.potName {
   font-size: 0.9375rem;
   line-height: 1.4;
   font-weight: 600;
@@ -185,20 +353,10 @@
   overflow-wrap: anywhere;
 }
 
-.accountAmount {
-  font-size: 1.375rem;
+.potAmount {
+  font-size: 1.125rem;
   line-height: 1.3;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-}
-
-.chevron {
-  position: absolute;
-  top: 50%;
-  right: 20px;
-  transform: translateY(-50%);
-  font-size: 1.5rem;
-  line-height: 1;
-  color: var(--ff-primary);
-  pointer-events: none;
+  overflow-wrap: anywhere;
 }

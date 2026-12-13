@@ -1,4 +1,4 @@
-// Tests for the signed-in app's shell: the six tabs, which tab each
+// Tests for the signed-in app's shell: the five tabs, which tab each
 // address marks, and source checks on the bar, its icons and the layout.
 //
 // Run with: npm test
@@ -11,13 +11,12 @@ import { TABS, activeTab } from "./nav-core.ts";
 
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
-describe("the six tabs", () => {
-  it("are Home, Pay, Invest, Card, Credits and Profile, in that order, with their addresses", () => {
+describe("the five tabs", () => {
+  it("are Home, Invest, Card, Credits and Profile, in that order, with their addresses (Pay is reached from Home)", () => {
     assert.deepEqual(
       TABS.map((t) => [t.id, t.label, t.href]),
       [
         ["home", "Home", "/app"],
-        ["pay", "Pay", "/app/pay"],
         ["invest", "Invest", "/app/investment"],
         ["card", "Card", "/app/card"],
         ["credits", "Credits", "/app/credits"],
@@ -34,9 +33,9 @@ describe("activeTab: which tab an address marks", () => {
     ["/app/add-money/return", "home"],
     ["/app/move-money", "home"],
     ["/app/accounts/abc", "home"],
-    ["/app/pay", "pay"],
-    ["/app/pay/send", "pay"],
-    ["/app/pay/confirm", "pay"],
+    ["/app/pay", "home"],
+    ["/app/pay/send", "home"],
+    ["/app/pay/confirm", "home"],
     ["/app/investment", "invest"],
     ["/app/card", "card"],
     ["/app/credits", "credits"],
