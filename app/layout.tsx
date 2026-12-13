@@ -1,7 +1,19 @@
 import type { Metadata, Viewport } from "next";
+import { Plus_Jakarta_Sans } from "next/font/google";
 import type { ReactNode } from "react";
 
 import { PALETTE, paletteCss } from "../lib/palette";
+
+// FamilyFi's typeface, Plus Jakarta Sans. next/font downloads it once at
+// build time and serves it from FamilyFi's own address, so no visitor's
+// browser asks Google for it. It is only offered here as the CSS variable
+// --ff-font; each FamilyFi screen picks it up, and the payment company's
+// checkout page keeps the system font.
+const jakarta = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--ff-font",
+});
 
 export const metadata: Metadata = {
   title: "FamilyFi",
@@ -16,17 +28,17 @@ export const metadata: Metadata = {
   },
 };
 
-// The phone's address bar and status bar take FamilyFi's forest green.
+// The phone's address bar and status bar take FamilyFi's deep teal.
 export const viewport: Viewport = {
-  themeColor: PALETTE.forest,
+  themeColor: PALETTE.primaryDeep,
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" className={jakarta.variable}>
       <body style={{ margin: 0, fontFamily: "system-ui, sans-serif" }}>
         {/* The palette as CSS variables (lib/palette.ts). Every FamilyFi
-            screen reads var(--ff-forest) and so on, so a palette change
+            screen reads var(--ff-primary) and so on, so a palette change
             is one file. The payment company's checkout page keeps its
             own colours. */}
         <style>{paletteCss()}</style>

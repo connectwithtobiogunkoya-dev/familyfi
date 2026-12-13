@@ -27,7 +27,9 @@ export function BottomNav() {
                 className={isCurrent ? `${styles.tab} ${styles.current}` : styles.tab}
                 aria-current={isCurrent ? "page" : undefined}
               >
-                <NavIcon tab={tab.id} />
+                <span className={styles.pill}>
+                  <NavIcon tab={tab.id} />
+                </span>
                 <span className={styles.label}>{tab.label}</span>
               </a>
             </li>

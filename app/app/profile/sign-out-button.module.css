@@ -10,7 +10,7 @@
   padding: 12px 20px;
   border: 2px solid var(--ff-ink);
   border-radius: 12px;
-  background: var(--ff-surface);
+  background: var(--ff-card);
   color: var(--ff-ink);
   font-size: 1.125rem;
   font-weight: 700;
@@ -24,6 +24,6 @@
 }
 
 .button:focus-visible {
-  outline: 3px solid var(--ff-forest);
+  outline: 3px solid var(--ff-primary-deep);
   outline-offset: 2px;
 }

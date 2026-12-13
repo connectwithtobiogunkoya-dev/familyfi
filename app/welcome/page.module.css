@@ -22,8 +22,8 @@
 .codeCard {
   padding: 20px;
   border-radius: 16px;
-  background: var(--ff-forest);
-  color: var(--ff-beige);
+  background: var(--ff-primary-deep);
+  color: var(--ff-card);
   display: grid;
   gap: 16px;
 }
@@ -43,10 +43,10 @@
 .copy {
   min-height: 52px;
   padding: 12px 20px;
-  border: 2px solid var(--ff-beige);
+  border: 2px solid var(--ff-card);
   border-radius: 12px;
   background: transparent;
-  color: var(--ff-beige);
+  color: var(--ff-card);
   font-size: 1.125rem;
   font-weight: 700;
   font-family: inherit;
@@ -65,7 +65,7 @@
   padding: 16px 20px;
   border: 1px solid var(--ff-line);
   border-radius: 12px;
-  background: var(--ff-surface);
+  background: var(--ff-card);
   font-size: 1rem;
   line-height: 1.5;
 }
@@ -79,8 +79,8 @@
   min-height: 52px;
   padding: 12px 20px;
   border-radius: 12px;
-  background: var(--ff-forest);
-  color: var(--ff-beige);
+  background: var(--ff-primary-deep);
+  color: var(--ff-card);
   font-size: 1.125rem;
   font-weight: 700;
   text-decoration: none;
@@ -89,12 +89,12 @@
 
 /* "Copy" sits on the forest card, so its focus ring is beige. */
 .copy:focus-visible {
-  outline: 3px solid var(--ff-beige);
+  outline: 3px solid var(--ff-card);
   outline-offset: 2px;
 }
 
 .button:focus-visible {
-  outline: 3px solid var(--ff-forest);
+  outline: 3px solid var(--ff-primary-deep);
   outline-offset: 2px;
 }
 
@@ -105,5 +105,5 @@
   position: fixed;
   inset: 0;
   z-index: -1;
-  background: var(--ff-beige);
+  background: var(--ff-page);
 }

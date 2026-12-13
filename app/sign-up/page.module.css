@@ -16,7 +16,7 @@
   margin: 0 0 16px;
   padding: 8px 0;
   font-size: 1rem;
-  color: var(--ff-forest);
+  color: var(--ff-primary-deep);
   font-weight: 600;
   text-decoration: none;
 }
@@ -34,7 +34,7 @@
   padding: 16px 20px;
   border: 1px solid var(--ff-line);
   border-radius: 12px;
-  background: var(--ff-surface);
+  background: var(--ff-card);
   font-size: 1rem;
   line-height: 1.5;
 }
@@ -59,7 +59,7 @@
   font-size: 1.125rem;
   font-family: inherit;
   color: var(--ff-ink);
-  background: var(--ff-surface);
+  background: var(--ff-card);
   box-sizing: border-box;
   width: 100%;
 }
@@ -97,16 +97,16 @@
   padding: 12px;
   border: 2px solid var(--ff-ink);
   border-radius: 12px;
-  background: var(--ff-surface);
+  background: var(--ff-card);
   font-size: 1.125rem;
   font-weight: 600;
   cursor: pointer;
 }
 
 .roleChosen {
-  border-color: var(--ff-forest);
-  background: var(--ff-forest);
-  color: var(--ff-beige);
+  border-color: var(--ff-primary-deep);
+  background: var(--ff-primary-deep);
+  color: var(--ff-card);
 }
 
 /* The radio itself is hidden from sight but still reachable by keyboard. */
@@ -118,7 +118,7 @@
 }
 
 .role:focus-within {
-  outline: 3px solid var(--ff-forest);
+  outline: 3px solid var(--ff-primary-deep);
   outline-offset: 2px;
 }
 
@@ -146,7 +146,7 @@
   padding: 14px 16px;
   border: 1px solid var(--ff-danger);
   border-radius: 12px;
-  background: var(--ff-surface);
+  background: var(--ff-card);
   font-size: 1rem;
   line-height: 1.5;
   color: var(--ff-ink);
@@ -167,8 +167,8 @@
 .button {
   margin: 20px 0 0;
   border: 0;
-  background: var(--ff-forest);
-  color: var(--ff-beige);
+  background: var(--ff-primary-deep);
+  color: var(--ff-card);
 }
 
 .button:disabled {
@@ -178,9 +178,9 @@
 
 /* "Fill in test details": an outlined button, so it is not mistaken for sending. */
 .secondary {
-  border: 2px solid var(--ff-forest);
-  background: var(--ff-surface);
-  color: var(--ff-forest);
+  border: 2px solid var(--ff-primary-deep);
+  background: var(--ff-card);
+  color: var(--ff-primary-deep);
 }
 
 .input:focus-visible,
@@ -188,7 +188,7 @@
 .secondary:focus-visible,
 .back:focus-visible,
 .termsBox:focus-visible {
-  outline: 3px solid var(--ff-forest);
+  outline: 3px solid var(--ff-primary-deep);
   outline-offset: 2px;
 }
 
@@ -199,5 +199,5 @@
   position: fixed;
   inset: 0;
   z-index: -1;
-  background: var(--ff-beige);
+  background: var(--ff-page);
 }

@@ -16,7 +16,7 @@
   font-size: 2rem;
   line-height: 1.2;
   font-weight: 700;
-  color: var(--ff-forest);
+  color: var(--ff-primary-deep);
 }
 
 .line {
@@ -46,19 +46,19 @@
 
 /* "Create your household": full width, forest. */
 .primary {
-  background: var(--ff-forest);
-  color: var(--ff-beige);
+  background: var(--ff-primary-deep);
+  color: var(--ff-card);
 }
 
 /* "Sign in": outlined. */
 .secondary {
-  border: 2px solid var(--ff-forest);
-  color: var(--ff-forest);
+  border: 2px solid var(--ff-primary-deep);
+  color: var(--ff-primary-deep);
 }
 
 .primary:focus-visible,
 .secondary:focus-visible {
-  outline: 3px solid var(--ff-forest);
+  outline: 3px solid var(--ff-primary-deep);
   outline-offset: 2px;
 }
 
@@ -70,7 +70,7 @@
   justify-content: center;
   min-height: 52px;
   margin: 8px 0 0;
-  color: var(--ff-forest);
+  color: var(--ff-primary-deep);
   font-size: 1rem;
   font-weight: 600;
   text-decoration: underline;
@@ -78,7 +78,7 @@
 }
 
 .inviteLink:focus-visible {
-  outline: 3px solid var(--ff-forest);
+  outline: 3px solid var(--ff-primary-deep);
   outline-offset: 2px;
 }
 
@@ -89,5 +89,5 @@
   position: fixed;
   inset: 0;
   z-index: -1;
-  background: var(--ff-beige);
+  background: var(--ff-page);
 }

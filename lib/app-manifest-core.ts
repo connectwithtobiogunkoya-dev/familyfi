@@ -28,8 +28,8 @@ export function appManifest() {
     start_url: "/",
     scope: "/",
     display: "standalone" as const,
-    background_color: PALETTE.beige,
-    theme_color: PALETTE.forest,
+    background_color: PALETTE.page,
+    theme_color: PALETTE.primaryDeep,
     icons: MANIFEST_ICONS.map((icon) => ({
       src: `${MANIFEST_ICON_PATH}${icon.name}`,
       sizes: `${icon.size}x${icon.size}`,

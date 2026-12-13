@@ -1,10 +1,12 @@
 /* The bottom navigation bar.
  *
- * Forest green, fixed to the bottom of the screen, as wide as the app's
- * column (480 px at most, centred on a wider screen). Labels and icons
- * are beige on forest (8.16 to 1). The current tab is marked three ways,
- * so colour is never the only sign: a gold bar above it (decoration
- * only, never text), bold text, and aria-current for screen readers.
+ * A white bar with a soft shadow, fixed to the bottom of the screen, as
+ * wide as the app's column (480 px at most, centred on a wider screen).
+ * Icons and labels are muted grey (7.56 to 1 on white). The current tab
+ * is marked three ways, so colour is never the only sign: green icon
+ * and label (4.75 on white) with a mint pill behind the icon (the icon
+ * is 4.12 on mint, over the 3 to 1 for icons), a bold label, and
+ * aria-current for screen readers.
  */
 
 .bar {
@@ -13,7 +15,9 @@
   right: 0;
   bottom: 0;
   z-index: 10;
-  background: var(--ff-forest);
+  background: var(--ff-card);
+  box-shadow: var(--ff-shadow-nav);
+  border-radius: 20px 20px 0 0;
   /* Room for the iPhone's home bar when FamilyFi runs full screen. */
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
@@ -23,7 +27,7 @@
   grid-template-columns: repeat(6, 1fr);
   max-width: 480px;
   margin: 0 auto;
-  padding: 0;
+  padding: 4px 4px 0;
   list-style: none;
 }
 
@@ -31,25 +35,35 @@
   display: flex;
 }
 
-/* Each tab: at least 56 px tall, so it is easy to tap. */
+/* Each tab: at least 64 px tall, so it is easy to tap. */
 .tab {
   display: flex;
   flex: 1;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  min-height: 56px;
+  gap: 2px;
+  min-height: 64px;
   padding: 6px 2px;
-  border-top: 3px solid transparent;
-  color: var(--ff-beige);
+  border-radius: 14px;
+  color: var(--ff-muted);
   text-decoration: none;
   box-sizing: border-box;
 }
 
 .tab:focus-visible {
-  outline: 3px solid var(--ff-beige);
-  outline-offset: -5px;
+  outline: 3px solid var(--ff-primary-deep);
+  outline-offset: -3px;
+}
+
+/* The icon's pill: invisible until the tab is current. */
+.pill {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 30px;
+  border-radius: 999px;
 }
 
 .label {
@@ -59,7 +73,11 @@
 }
 
 .current {
-  border-top-color: var(--ff-gold);
+  color: var(--ff-primary);
+}
+
+.current .pill {
+  background: var(--ff-tint);
 }
 
 .current .label {

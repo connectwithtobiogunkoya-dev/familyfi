@@ -1,7 +1,7 @@
 // FamilyFi's icon: a monogram "F", as plain shapes (pure, testable).
 //
-// Original artwork: a beige "F" made of three bars on a forest green
-// square, with one small gold coin beside it. No font and no image file
+// Original artwork: a white "F" made of three bars on a deep teal
+// square, with one small mint dot beside it. No font and no image file
 // is used, so the icon looks the same everywhere. The shapes are laid out
 // on a 100 by 100 grid and scaled to the size asked for.
 //
@@ -31,12 +31,12 @@ export type BrandMark = {
   shapes: BrandShape[];
 };
 
-// The letter and the coin on the 100 by 100 grid.
+// The letter and the dot on the 100 by 100 grid.
 const GRID_SHAPES = [
-  { left: 30, top: 22, width: 14, height: 56, color: PALETTE.beige, round: false }, // the stem
-  { left: 30, top: 22, width: 42, height: 13, color: PALETTE.beige, round: false }, // the top arm
-  { left: 30, top: 45, width: 32, height: 12, color: PALETTE.beige, round: false }, // the middle arm
-  { left: 60, top: 64, width: 13, height: 13, color: PALETTE.gold, round: true }, // the gold coin
+  { left: 30, top: 22, width: 14, height: 56, color: PALETTE.card, round: false }, // the stem
+  { left: 30, top: 22, width: 42, height: 13, color: PALETTE.card, round: false }, // the top arm
+  { left: 30, top: 45, width: 32, height: 12, color: PALETTE.card, round: false }, // the middle arm
+  { left: 60, top: 64, width: 13, height: 13, color: PALETTE.tint, round: true }, // the mint dot
 ] as const;
 
 /** How much smaller the shapes are drawn in a maskable icon. */
@@ -63,7 +63,7 @@ export function brandMark(size: number, options: { rounded?: boolean; maskable?:
   });
   return {
     size,
-    background: PALETTE.forest,
+    background: PALETTE.primaryDeep,
     cornerRadius: options.rounded ? size * 0.2 : 0,
     shapes,
   };

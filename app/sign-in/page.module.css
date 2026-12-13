@@ -38,7 +38,7 @@
   letter-spacing: 0.06em;
   font-family: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace;
   color: var(--ff-ink);
-  background: var(--ff-surface);
+  background: var(--ff-card);
   box-sizing: border-box;
   width: 100%;
   text-transform: uppercase;
@@ -54,7 +54,7 @@
   padding: 14px 16px;
   border: 1px solid var(--ff-danger);
   border-radius: 12px;
-  background: var(--ff-surface);
+  background: var(--ff-card);
   font-size: 1rem;
   line-height: 1.5;
   color: var(--ff-ink);
@@ -67,8 +67,8 @@
   padding: 12px 20px;
   border: 0;
   border-radius: 12px;
-  background: var(--ff-forest);
-  color: var(--ff-beige);
+  background: var(--ff-primary-deep);
+  color: var(--ff-card);
   font-size: 1.125rem;
   font-weight: 700;
   font-family: inherit;
@@ -88,9 +88,9 @@
   margin: 16px 0 0;
   min-height: 52px;
   padding: 12px 20px;
-  border: 2px solid var(--ff-forest);
+  border: 2px solid var(--ff-primary-deep);
   border-radius: 12px;
-  color: var(--ff-forest);
+  color: var(--ff-primary-deep);
   font-size: 1.125rem;
   font-weight: 700;
   text-decoration: none;
@@ -100,7 +100,7 @@
 .input:focus-visible,
 .button:focus-visible,
 .link:focus-visible {
-  outline: 3px solid var(--ff-forest);
+  outline: 3px solid var(--ff-primary-deep);
   outline-offset: 2px;
 }
 
@@ -112,7 +112,7 @@
   justify-content: center;
   min-height: 52px;
   margin: 8px 0 0;
-  color: var(--ff-forest);
+  color: var(--ff-primary-deep);
   font-size: 1rem;
   font-weight: 600;
   text-decoration: underline;
@@ -120,7 +120,7 @@
 }
 
 .inviteLink:focus-visible {
-  outline: 3px solid var(--ff-forest);
+  outline: 3px solid var(--ff-primary-deep);
   outline-offset: 2px;
 }
 
@@ -131,5 +131,5 @@
   position: fixed;
   inset: 0;
   z-index: -1;
-  background: var(--ff-beige);
+  background: var(--ff-page);
 }

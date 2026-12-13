@@ -12,7 +12,7 @@
 .screen {
   max-width: 480px;
   margin: 0 auto;
-  color: var(--ff-forest);
+  color: var(--ff-primary-deep);
 }
 
 /* Beige behind the whole page, for this page only. */
@@ -20,7 +20,7 @@
   position: fixed;
   inset: 0;
   z-index: -1;
-  background: var(--ff-beige);
+  background: var(--ff-page);
 }
 
 .topRow {
@@ -51,7 +51,7 @@
   height: 6px;
   margin: 0 0 20px;
   border-radius: 3px;
-  background: var(--ff-gold);
+  background: var(--ff-primary);
 }
 
 .line {
@@ -86,20 +86,20 @@
 .primary {
   width: 100%;
   padding: 12px 20px;
-  border: 2px solid var(--ff-forest);
+  border: 2px solid var(--ff-primary-deep);
   border-radius: 12px;
-  background: var(--ff-forest);
-  color: var(--ff-beige);
+  background: var(--ff-primary-deep);
+  color: var(--ff-card);
 }
 
 /* "Sign in": outlined in forest. */
 .secondary {
   width: 100%;
   padding: 12px 20px;
-  border: 2px solid var(--ff-forest);
+  border: 2px solid var(--ff-primary-deep);
   border-radius: 12px;
   background: transparent;
-  color: var(--ff-forest);
+  color: var(--ff-primary-deep);
 }
 
 /* "I have an invite code" and "Skip": quieter text buttons, still 52 px. */
@@ -108,7 +108,7 @@
   padding: 0 12px;
   border: 0;
   background: transparent;
-  color: var(--ff-forest);
+  color: var(--ff-primary-deep);
   font-size: 1rem;
   font-weight: 600;
   text-decoration: underline;
@@ -127,7 +127,7 @@
 .secondary:focus-visible,
 .textButton:focus-visible,
 .skip:focus-visible {
-  outline: 3px solid var(--ff-forest);
+  outline: 3px solid var(--ff-primary-deep);
   outline-offset: 3px;
 }
 
@@ -143,8 +143,8 @@
   align-items: center;
   justify-content: center;
   padding: 24px;
-  background: var(--ff-forest);
-  color: var(--ff-beige);
+  background: var(--ff-primary-deep);
+  color: var(--ff-card);
   text-align: center;
   animation: splash-away 0.4s ease-in 1.2s forwards;
 }
@@ -163,7 +163,7 @@
   height: 12px;
   margin: 16px 0;
   border-radius: 50%;
-  background: var(--ff-gold);
+  background: var(--ff-primary);
 }
 
 .splashTagline {

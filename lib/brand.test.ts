@@ -26,67 +26,85 @@ function contrast(a: string, b: string): number {
 }
 
 describe("the palette", () => {
-  it("holds the three approved colours and the working colours (app shell, Tier 1)", () => {
+  it("holds exactly the new-look colours", () => {
     assert.deepEqual(PALETTE, {
-      forest: "#1F4D36",
-      beige: "#F3EBDD",
-      gold: "#C9A227",
+      primaryDeep: "#044955",
+      primary: "#0B8178",
+      page: "#EEF2F4",
+      card: "#FFFFFF",
+      tint: "#E3F2F0",
       ink: "#111827",
       muted: "#4B5563",
-      surface: "#FFFBF3",
-      line: "#6B7B72",
+      line: "#6B7280",
       danger: "#9A3412",
-      mint: "#E3EADF",
+      amberTint: "#FEF3C7",
+      amberIcon: "#92400E",
+      pinkTint: "#FCE7F3",
+      pinkIcon: "#9D174D",
+      purpleTint: "#EDE9FE",
+      purpleIcon: "#5B21B6",
+      blueTint: "#DBEAFE",
+      blueIcon: "#1E40AF",
+      greenTint: "#DCFCE7",
+      greenIcon: "#166534",
     });
   });
 
-  it("gives them as CSS variables on :root", () => {
-    assert.equal(
-      paletteCss(),
-      ":root{--ff-forest:#1F4D36;--ff-beige:#F3EBDD;--ff-gold:#C9A227;--ff-ink:#111827;--ff-muted:#4B5563;--ff-surface:#FFFBF3;--ff-line:#6B7B72;--ff-danger:#9A3412;--ff-mint:#E3EADF;}",
-    );
-    assert.equal(paletteVariable("gold"), "--ff-gold");
+  it("gives them, the shadows and the gradient as CSS variables named by meaning", () => {
+    const css = paletteCss();
+    assert.ok(css.startsWith(":root{--ff-primary-deep:#044955;--ff-primary:#0B8178;--ff-page:#EEF2F4;--ff-card:#FFFFFF;--ff-tint:#E3F2F0;"));
+    assert.match(css, /--ff-shadow:0 6px 20px rgba\(4, 73, 85, 0\.08\);/);
+    assert.match(css, /--ff-gradient:linear-gradient\(135deg, #044955 0%, #0B8178 100%\);/);
+    assert.equal(paletteVariable("primaryDeep"), "--ff-primary-deep");
+    assert.equal(paletteVariable("shadowNav"), "--ff-shadow-nav");
+    assert.ok(!/forest|beige|gold|surface|mint/.test(css));
   });
 
-  it("every text pairing passes WCAG AA (4.5); borders pass 3", () => {
-    const text: [string, string][] = [
-      ["ink", "beige"], ["ink", "surface"], ["ink", "mint"],
-      ["forest", "beige"], ["forest", "surface"], ["forest", "mint"],
-      ["beige", "forest"], ["muted", "beige"], ["muted", "surface"], ["beige", "muted"],
-      ["danger", "beige"], ["danger", "surface"],
+  it("every text pairing the screens use passes WCAG AA (4.5)", () => {
+    const text: [keyof typeof PALETTE, keyof typeof PALETTE][] = [
+      ["card", "primaryDeep"], ["card", "primary"],
+      ["primary", "card"],
+      ["primaryDeep", "card"], ["primaryDeep", "page"], ["primaryDeep", "tint"],
+      ["ink", "card"], ["ink", "page"], ["ink", "tint"],
+      ["muted", "card"], ["muted", "page"], ["muted", "tint"],
+      ["danger", "card"], ["danger", "page"],
+      ["amberIcon", "amberTint"], ["pinkIcon", "pinkTint"], ["purpleIcon", "purpleTint"],
+      ["blueIcon", "blueTint"], ["greenIcon", "greenTint"],
     ];
     for (const [fore, back] of text) {
-      const ratio = contrast(PALETTE[fore as keyof typeof PALETTE], PALETTE[back as keyof typeof PALETTE]);
+      const ratio = contrast(PALETTE[fore], PALETTE[back]);
       assert.ok(ratio >= 4.5, `${fore} on ${back}: ${ratio.toFixed(2)}`);
     }
-    assert.ok(contrast(PALETTE.line, PALETTE.beige) >= 3);
-    assert.ok(contrast(PALETTE.line, PALETTE.surface) >= 3);
-    // The focus rings: forest on beige and surface, beige on the forest bar.
-    assert.ok(contrast(PALETTE.forest, PALETTE.beige) >= 3);
-    assert.ok(contrast(PALETTE.beige, PALETTE.forest) >= 3);
+    assert.equal(contrast(PALETTE.card, PALETTE.primary).toFixed(2), "4.75");
   });
 
-  it("forest and beige pass WCAG AA for text both ways; gold is too low for text", () => {
-    assert.ok(contrast(PALETTE.forest, PALETTE.beige) >= 4.5);
-    assert.equal(contrast(PALETTE.forest, PALETTE.beige).toFixed(2), "8.16");
-    assert.ok(contrast(PALETTE.gold, PALETTE.beige) < 4.5);
-    assert.ok(contrast(PALETTE.gold, PALETTE.forest) < 4.5);
-    // As decoration beside forest, gold passes the 3 to 1 for graphics.
-    assert.ok(contrast(PALETTE.gold, PALETTE.forest) >= 3);
+  it("green text is too low on the page and on mint, so it is kept to white cards", () => {
+    assert.ok(contrast(PALETTE.primary, PALETTE.page) < 4.5);
+    assert.ok(contrast(PALETTE.primary, PALETTE.tint) < 4.5);
+  });
+
+  it("icons, input outlines and focus rings pass 3 to 1", () => {
+    assert.ok(contrast(PALETTE.primary, PALETTE.tint) >= 3); // the active tab's icon in its pill
+    assert.ok(contrast(PALETTE.muted, PALETTE.card) >= 3); // the other tabs' icons
+    assert.ok(contrast(PALETTE.line, PALETTE.card) >= 3);
+    assert.ok(contrast(PALETTE.line, PALETTE.page) >= 3);
+    assert.ok(contrast(PALETTE.primaryDeep, PALETTE.page) >= 3);
+    assert.ok(contrast(PALETTE.card, PALETTE.primaryDeep) >= 3);
+    assert.ok(contrast(PALETTE.tint, PALETTE.primaryDeep) >= 3); // the icon's dot
   });
 
   it("is the only place a palette colour is written", () => {
     for (const path of ["lib/brand-mark-core.ts", "lib/brand-mark.tsx", "lib/app-manifest-core.ts", "app/manifest.ts", "app/icon.tsx", "app/apple-icon.tsx", "app/manifest-icons/[name]/route.tsx", "app/layout.tsx"]) {
-      assert.ok(!/#1F4D36|#F3EBDD|#C9A227/i.test(read(path)), path);
+      assert.ok(!/#[0-9a-f]{3,8}\b/i.test(read(path)), path);
     }
   });
 });
 
 describe("the icon", () => {
-  it("is a beige F of three bars and one gold coin on forest", () => {
+  it("is a white F of three bars and one mint dot on deep teal", () => {
     const mark = brandMark(100);
-    assert.equal(mark.background, PALETTE.forest);
-    assert.deepEqual(mark.shapes.map((s) => s.color), [PALETTE.beige, PALETTE.beige, PALETTE.beige, PALETTE.gold]);
+    assert.equal(mark.background, PALETTE.primaryDeep);
+    assert.deepEqual(mark.shapes.map((s) => s.color), [PALETTE.card, PALETTE.card, PALETTE.card, PALETTE.tint]);
     assert.equal(mark.shapes[3].radius, mark.shapes[3].width / 2);
   });
 
@@ -137,8 +155,8 @@ describe("the web app manifest", () => {
     assert.equal(manifest.description, "A test family finance app. No real money moves.");
     assert.equal(manifest.start_url, "/");
     assert.equal(manifest.display, "standalone");
-    assert.equal(manifest.theme_color, PALETTE.forest);
-    assert.equal(manifest.background_color, PALETTE.beige);
+    assert.equal(manifest.theme_color, PALETTE.primaryDeep);
+    assert.equal(manifest.background_color, PALETTE.page);
   });
 
   it("lists 192 and 512 icons, and a maskable 512", () => {
@@ -157,7 +175,7 @@ describe("the layout and icon files", () => {
   const route = read("app/manifest-icons/[name]/route.tsx");
 
   it("the layout sets the theme colour and the iPhone home-screen settings, and writes the palette variables", () => {
-    assert.match(layout, /themeColor: PALETTE\.forest,/);
+    assert.match(layout, /themeColor: PALETTE\.primaryDeep,/);
     assert.match(layout, /appleWebApp: \{\s+capable: true,\s+title: "FamilyFi",/);
     assert.match(layout, /<style>\{paletteCss\(\)\}<\/style>/);
   });
@@ -207,11 +225,14 @@ describe("the restyle: every FamilyFi screen uses the palette (app shell, step D
   });
 
   for (const path of SCREENS) {
-    it(`${path}: no hard-coded colour, and gold is never text`, () => {
+    it(`${path}: no hard-coded colour, and only variables the palette defines`, () => {
       const source = read(path);
       assert.ok(!/#[0-9a-f]{3,8}\b/i.test(source), "hex colour");
       assert.ok(!/rgba?\(|hsla?\(/i.test(source), "rgb or hsl colour");
-      assert.ok(!/(^|[^-])color: var\(--ff-gold\)/m.test(source), "gold text");
+      const defined = paletteCss();
+      for (const match of source.matchAll(/var\((--ff-[a-z-]+)\)/g)) {
+        assert.ok(match[1] === "--ff-font" || defined.includes(`${match[1]}:`), match[1]);
+      }
     });
   }
 
@@ -221,10 +242,19 @@ describe("the restyle: every FamilyFi screen uses the palette (app shell, step D
     assert.ok(!/var\(--ff-/.test(checkout));
   });
 
-  it("every restyled screen puts beige behind the whole page", () => {
+  it("every FamilyFi screen puts the grey page behind itself", () => {
     for (const path of ["app/app/layout.module.css", "app/welcome/page.module.css", "app/sign-in/page.module.css", "app/sign-up/page.module.css", "app/page.module.css"]) {
-      assert.match(read(path), /::before \{\s*content: "";\s*position: fixed;\s*inset: 0;\s*z-index: -1;\s*background: var\(--ff-beige\);/, path);
+      assert.match(read(path), /::before \{\s*content: "";\s*position: fixed;\s*inset: 0;\s*z-index: -1;\s*background:[^;]*var\(--ff-page\)/, path);
     }
-    assert.match(read("app/intro/page.module.css"), /background: var\(--ff-beige\);/);
+    assert.match(read("app/intro/page.module.css"), /var\(--ff-page\)/);
+  });
+
+  it("FamilyFi's typeface comes from next/font and only FamilyFi screens use it", () => {
+    const layout = read("app/layout.tsx");
+    assert.match(layout, /import \{ Plus_Jakarta_Sans \} from "next\/font\/google";/);
+    assert.match(layout, /variable: "--ff-font",/);
+    assert.match(layout, /<html lang="en" className=\{jakarta\.variable\}>/);
+    assert.match(read("app/app/layout.module.css"), /font-family: var\(--ff-font\), system-ui, sans-serif;/);
+    assert.ok(!/--ff-font/.test(read("app/gateway/checkout/[token]/page.module.css")));
   });
 });

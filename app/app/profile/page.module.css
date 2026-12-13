@@ -18,7 +18,7 @@
   min-height: 52px;
   margin: 0 0 8px;
   font-size: 1rem;
-  color: var(--ff-forest);
+  color: var(--ff-primary-deep);
   font-weight: 600;
   text-decoration: none;
 }
@@ -46,7 +46,7 @@
   margin: 0;
   border: 1px solid var(--ff-line);
   border-radius: 12px;
-  background: var(--ff-surface);
+  background: var(--ff-card);
 }
 
 .row {
@@ -83,7 +83,7 @@
   margin: 12px 0 0;
   font-size: 1rem;
   font-weight: 600;
-  color: var(--ff-forest);
+  color: var(--ff-primary-deep);
 }
 
 .date {
@@ -98,7 +98,7 @@
   padding: 16px 20px;
   border: 1px solid var(--ff-line);
   border-radius: 12px;
-  background: var(--ff-surface);
+  background: var(--ff-card);
   font-size: 1rem;
   line-height: 1.5;
 }
@@ -115,7 +115,7 @@
   padding: 14px 16px;
   border: 1px solid var(--ff-line);
   border-radius: 12px;
-  background: var(--ff-surface);
+  background: var(--ff-card);
 }
 
 .accountName {
@@ -137,7 +137,7 @@
 }
 
 .back:focus-visible {
-  outline: 3px solid var(--ff-forest);
+  outline: 3px solid var(--ff-primary-deep);
   outline-offset: 2px;
 }
 
@@ -150,9 +150,9 @@
   min-height: 52px;
   margin: 0 0 20px;
   padding: 12px 20px;
-  border: 2px solid var(--ff-forest);
+  border: 2px solid var(--ff-primary-deep);
   border-radius: 12px;
-  color: var(--ff-forest);
+  color: var(--ff-primary-deep);
   font-size: 1rem;
   font-weight: 700;
   text-decoration: none;
@@ -160,6 +160,6 @@
 }
 
 .householdLink:focus-visible {
-  outline: 3px solid var(--ff-forest);
+  outline: 3px solid var(--ff-primary-deep);
   outline-offset: 2px;
 }

@@ -1,21 +1,28 @@
 /* The signed-in app's shell.
  *
- * The page's own content keeps its 480 px column. The space at the
- * bottom keeps the last button clear of the fixed navigation bar (56 px
- * tall, plus the iPhone's home bar).
+ * The grey page behind everything, FamilyFi's typeface, and room at the
+ * bottom so the last button stays clear of the fixed navigation bar
+ * (64 px tall, plus the iPhone's home bar). The page's own content keeps
+ * its 480 px column.
  */
 
 .shell {
-  padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
   color: var(--ff-ink);
+  font-family: var(--ff-font), system-ui, sans-serif;
 }
 
-/* Beige behind the whole page, for this screen only (the payment
+/* Grey behind the whole page, for FamilyFi's screens only (the payment
  * company's checkout page keeps its own background). */
 .shell::before {
   content: "";
   position: fixed;
   inset: 0;
   z-index: -1;
-  background: var(--ff-beige);
+  background: var(--ff-page);
+}
+
+/* Inputs and buttons do not take the page's typeface on their own. */
+.shell :is(input, select, button, textarea) {
+  font-family: inherit;
 }

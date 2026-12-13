@@ -36,10 +36,10 @@
   min-height: 52px;
   margin: 0 0 20px;
   padding: 12px 16px;
-  border: 1px solid var(--ff-forest);
+  border: 1px solid var(--ff-primary-deep);
   border-radius: 12px;
-  background: var(--ff-mint);
-  color: var(--ff-forest);
+  background: var(--ff-tint);
+  color: var(--ff-primary-deep);
   font-size: 1rem;
   line-height: 1.5;
   font-weight: 600;
@@ -48,7 +48,7 @@
 }
 
 .banner:focus-visible {
-  outline: 3px solid var(--ff-forest);
+  outline: 3px solid var(--ff-primary-deep);
   outline-offset: 2px;
 }
 
@@ -62,8 +62,8 @@
    * so a long name or amount wraps before it reaches it. */
   padding: 24px 48px 24px 20px;
   border-radius: 16px;
-  background: var(--ff-forest);
-  color: var(--ff-beige);
+  background: var(--ff-primary-deep);
+  color: var(--ff-card);
 }
 
 .walletLabel {
@@ -103,7 +103,7 @@
   padding: 16px 48px 16px 20px;
   border: 1px solid var(--ff-line);
   border-radius: 12px;
-  background: var(--ff-surface);
+  background: var(--ff-card);
 }
 
 .potLabel {
@@ -137,7 +137,7 @@
 
 /* On each card: beige on the forest wallet, muted on the light pots. */
 .wallet .chevron {
-  color: var(--ff-beige);
+  color: var(--ff-card);
 }
 
 .pot .chevron {
@@ -147,7 +147,7 @@
 /* A clear outline when a card is reached with the keyboard. */
 .wallet:focus-visible,
 .pot:focus-visible {
-  outline: 3px solid var(--ff-forest);
+  outline: 3px solid var(--ff-primary-deep);
   outline-offset: 2px;
 }
 
@@ -157,7 +157,7 @@
   padding: 16px 20px;
   border: 1px solid var(--ff-line);
   border-radius: 12px;
-  background: var(--ff-surface);
+  background: var(--ff-card);
   font-size: 1rem;
   line-height: 1.5;
   color: var(--ff-ink);
@@ -167,9 +167,9 @@
 .confirmation {
   margin: 0 0 16px;
   padding: 14px 16px;
-  border: 1px solid var(--ff-forest);
+  border: 1px solid var(--ff-primary-deep);
   border-radius: 12px;
-  background: var(--ff-surface);
+  background: var(--ff-card);
   font-size: 1rem;
   line-height: 1.5;
   color: var(--ff-ink);
@@ -191,17 +191,17 @@
   min-height: 52px;
   margin: 0;
   padding: 12px 20px;
-  border: 2px solid var(--ff-forest);
+  border: 2px solid var(--ff-primary-deep);
   border-radius: 12px;
-  background: var(--ff-surface);
-  color: var(--ff-forest);
+  background: var(--ff-card);
+  color: var(--ff-primary-deep);
   font-size: 1.125rem;
   font-weight: 700;
   text-decoration: none;
 }
 
 .action:focus-visible {
-  outline: 3px solid var(--ff-forest);
+  outline: 3px solid var(--ff-primary-deep);
   outline-offset: 2px;
 }
 

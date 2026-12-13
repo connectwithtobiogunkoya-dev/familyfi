@@ -15,7 +15,7 @@
   margin: 0 0 4px;
   font-size: 1.5rem;
   line-height: 1.3;
-  color: var(--ff-forest);
+  color: var(--ff-primary-deep);
 }
 
 .lead {
@@ -51,21 +51,21 @@
   padding: 14px 32px 14px 16px;
   border: 2px solid var(--ff-line);
   border-radius: 16px;
-  background: var(--ff-surface);
+  background: var(--ff-card);
   color: var(--ff-ink);
   text-decoration: none;
   box-sizing: border-box;
 }
 
 a.card:focus-visible {
-  outline: 3px solid var(--ff-forest);
+  outline: 3px solid var(--ff-primary-deep);
   outline-offset: 2px;
 }
 
 .cardName {
   font-size: 1.125rem;
   font-weight: 700;
-  color: var(--ff-forest);
+  color: var(--ff-primary-deep);
 }
 
 .cardHint {
@@ -80,7 +80,7 @@ a.card:focus-visible {
   top: 50%;
   transform: translateY(-50%);
   font-size: 1.5rem;
-  color: var(--ff-forest);
+  color: var(--ff-primary-deep);
 }
 
 /* Holm App: not a link yet, so a dashed border. */

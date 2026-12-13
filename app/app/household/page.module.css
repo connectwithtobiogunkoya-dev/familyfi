@@ -18,7 +18,7 @@
   min-height: 52px;
   margin: 0 0 8px;
   font-size: 1rem;
-  color: var(--ff-forest);
+  color: var(--ff-primary-deep);
   font-weight: 600;
   text-decoration: none;
 }
@@ -47,7 +47,7 @@
   list-style: none;
   border: 1px solid var(--ff-line);
   border-radius: 12px;
-  background: var(--ff-surface);
+  background: var(--ff-card);
 }
 
 .member {
@@ -85,8 +85,8 @@
 .codeCard {
   padding: 20px;
   border-radius: 16px;
-  background: var(--ff-forest);
-  color: var(--ff-beige);
+  background: var(--ff-primary-deep);
+  color: var(--ff-card);
 }
 
 .code {
@@ -111,7 +111,7 @@
   margin: 8px 0 0;
   font-size: 1rem;
   font-weight: 600;
-  color: var(--ff-forest);
+  color: var(--ff-primary-deep);
 }
 
 /* A calm sentence: a full household, a partner, or something that failed. */
@@ -120,7 +120,7 @@
   padding: 16px 20px;
   border: 1px solid var(--ff-line);
   border-radius: 12px;
-  background: var(--ff-surface);
+  background: var(--ff-card);
   font-size: 1rem;
   line-height: 1.5;
 }
@@ -131,7 +131,7 @@
   padding: 14px 16px;
   border: 1px solid var(--ff-danger);
   border-radius: 12px;
-  background: var(--ff-surface);
+  background: var(--ff-card);
   font-size: 1rem;
   line-height: 1.5;
 }
@@ -147,8 +147,8 @@
   padding: 12px 20px;
   border: 0;
   border-radius: 12px;
-  background: var(--ff-forest);
-  color: var(--ff-beige);
+  background: var(--ff-primary-deep);
+  color: var(--ff-card);
   font-size: 1.125rem;
   font-weight: 700;
   font-family: inherit;
@@ -162,6 +162,6 @@
 
 .back:focus-visible,
 .button:focus-visible {
-  outline: 3px solid var(--ff-forest);
+  outline: 3px solid var(--ff-primary-deep);
   outline-offset: 2px;
 }

@@ -85,16 +85,18 @@ describe("the bar, the icons and the shell (source checks)", () => {
     }
   });
 
-  it("each tab is at least 56 px tall; labels and focus ring are beige on the forest bar", () => {
-    assert.match(navCss, /min-height: 56px;/);
-    assert.match(navCss, /background: var\(--ff-forest\);/);
-    assert.match(navCss, /\.tab \{[^}]*color: var\(--ff-beige\);/);
-    assert.match(navCss, /outline: 3px solid var\(--ff-beige\);/);
+  it("each tab is at least 64 px tall on a white bar with a soft shadow; icons grey", () => {
+    assert.match(navCss, /min-height: 64px;/);
+    assert.match(navCss, /\.bar \{[^}]*background: var\(--ff-card\);[^}]*box-shadow: var\(--ff-shadow-nav\);/);
+    assert.match(navCss, /\.tab \{[^}]*color: var\(--ff-muted\);/);
+    assert.match(navCss, /outline: 3px solid var\(--ff-primary-deep\);/);
   });
 
-  it("gold is only ever a border or a fill, never text", () => {
-    assert.ok(!/(^|[^-])color: var\(--ff-gold\)/m.test(navCss));
-    assert.match(navCss, /border-top-color: var\(--ff-gold\);/);
+  it("the current tab is green, with a mint pill behind its icon and a bold label", () => {
+    assert.match(navCss, /\.current \{\s*color: var\(--ff-primary\);\s*\}/);
+    assert.match(navCss, /\.current \.pill \{\s*background: var\(--ff-tint\);\s*\}/);
+    assert.match(navCss, /\.current \.label \{\s*font-weight: 700;\s*\}/);
+    assert.match(nav, /<span className=\{styles\.pill\}>\s*<NavIcon tab=\{tab\.id\} \/>/);
   });
 
   it("the shell never reads the session (every page checks it itself)", () => {
