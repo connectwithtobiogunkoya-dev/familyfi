@@ -1,14 +1,16 @@
 "use client";
 
-// The Send money form and its Confirm screen (Tier 1).
+// The Send money form and its Confirm screen.
 //
 // This runs in the browser, so what the visitor typed stays in the boxes
 // after a refusal, and "Change" brings it all back. The server never
 // sends the account number back: the Confirm screen shows only its last
 // four digits.
 //
-// "Confirm" does nothing yet but say "Sending opens soon." It calls no
-// server action and moves no money. Tier 2 adds the ledger step.
+// "Confirm" sends the payment (Tier 2). The Confirm screen is its own
+// small form: hidden fields carry what was reviewed and the one-time key
+// the server made for this screen. The server checks it all again from
+// the start, and works the account name out again itself.
 
 import { useActionState, useRef, useState, useTransition } from "react";
 
@@ -18,8 +20,10 @@ import {
   TEST_BANKS,
   type PurposeId,
   type ReviewState,
+  type SendSummary,
 } from "../../../../lib/pay-core";
-import { lookUpPayeeAction, reviewSendAction } from "./actions";
+import { INITIAL_CONFIRM_STATE } from "../../../../lib/send-core";
+import { confirmSendAction, lookUpPayeeAction, reviewSendAction } from "./actions";
 import styles from "./page.module.css";
 import { ReviewButton } from "./review-button";
 
@@ -51,7 +55,6 @@ export function SendForm({
 
   // The review the visitor chose to change, so the form shows again.
   const [changed, setChanged] = useState<ReviewState | null>(null);
-  const [confirmed, setConfirmed] = useState(false);
 
   // Ask for the name once a bank and a full 10-digit number are chosen.
   // Only the newest answer is used, if the visitor keeps typing.
@@ -71,44 +74,15 @@ export function SendForm({
   }
 
   if (state.kind === "review" && changed !== state) {
-    const summary = state.summary;
     return (
-      <section className={styles.confirm} aria-labelledby="confirm-title">
-        <h2 id="confirm-title" className={styles.confirmTitle}>
-          Confirm payment
-        </h2>
-        <dl className={styles.summary}>
-          <SummaryRow label="Paying for" value={summary.purpose} />
-          <SummaryRow label="Bank" value={summary.bank} />
-          <SummaryRow label="Account number" value={summary.account} />
-          <SummaryRow label="Account name" value={summary.name} />
-          {summary.narration !== "" ? <SummaryRow label="Narration" value={summary.narration} /> : null}
-          <SummaryRow label="Amount" value={summary.amount} />
-          <SummaryRow label="Pay from" value={summary.payFrom} />
-        </dl>
-
-        {confirmed ? (
-          <p className={styles.soon} role="status">
-            Sending opens soon.
-          </p>
-        ) : null}
-
-        <div className={styles.confirmButtons}>
-          <button type="button" className={styles.button} onClick={() => setConfirmed(true)}>
-            Confirm
-          </button>
-          <button
-            type="button"
-            className={styles.secondary}
-            onClick={() => {
-              setChanged(state);
-              setConfirmed(false);
-            }}
-          >
-            Change
-          </button>
-        </div>
-      </section>
+      // A new key gives a fresh Confirm screen, with no earlier refusal.
+      <ConfirmScreen
+        key={state.sendKey}
+        summary={state.summary}
+        sendKey={state.sendKey ?? ""}
+        fields={{ purpose, bank, accountNumber, narration, amount, payFrom: source }}
+        onChange={() => setChanged(state)}
+      />
     );
   }
 
@@ -245,6 +219,62 @@ export function SendForm({
 
       <ReviewButton className={styles.button} />
     </form>
+  );
+}
+
+function ConfirmScreen({
+  summary,
+  sendKey,
+  fields,
+  onChange,
+}: {
+  summary: SendSummary;
+  sendKey: string;
+  // Exactly what was reviewed. The server checks every one again.
+  fields: Record<"purpose" | "bank" | "accountNumber" | "narration" | "amount" | "payFrom", string>;
+  onChange: () => void;
+}) {
+  const [confirmState, confirmAction, pending] = useActionState(confirmSendAction, INITIAL_CONFIRM_STATE);
+
+  return (
+    <section className={styles.confirm} aria-labelledby="confirm-title">
+      <h2 id="confirm-title" className={styles.confirmTitle}>
+        Confirm payment
+      </h2>
+      <dl className={styles.summary}>
+        <SummaryRow label="Paying for" value={summary.purpose} />
+        <SummaryRow label="Bank" value={summary.bank} />
+        <SummaryRow label="Account number" value={summary.account} />
+        <SummaryRow label="Account name" value={summary.name} />
+        {summary.narration !== "" ? <SummaryRow label="Narration" value={summary.narration} /> : null}
+        <SummaryRow label="Amount" value={summary.amount} />
+        <SummaryRow label="Pay from" value={summary.payFrom} />
+      </dl>
+
+      {confirmState.kind === "refused" ? (
+        <div className={styles.error} role="alert">
+          <p className={styles.errorText}>{confirmState.message}</p>
+          {confirmState.topUp !== undefined ? (
+            <a href={moveMoneyIntoPath(confirmState.topUp.accountId)} className={styles.topUp}>
+              Move money into {confirmState.topUp.name}
+            </a>
+          ) : null}
+        </div>
+      ) : null}
+
+      <form action={confirmAction} className={styles.confirmButtons}>
+        {Object.entries(fields).map(([name, value]) => (
+          <input key={name} type="hidden" name={name} value={value} />
+        ))}
+        <input type="hidden" name="sendKey" value={sendKey} />
+        <button type="submit" className={styles.button} disabled={pending} aria-disabled={pending}>
+          {pending ? "Sending..." : "Confirm"}
+        </button>
+        <button type="button" className={styles.secondary} disabled={pending} onClick={onChange}>
+          Change
+        </button>
+      </form>
+    </section>
   );
 }
 

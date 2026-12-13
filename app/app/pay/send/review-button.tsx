@@ -1,8 +1,8 @@
 "use client";
 
 // The Send money form's button. It is switched off while the form is
-// being checked, so a second tap does nothing. In Tier 1 it only leads
-// to the Confirm screen; no money moves.
+// being checked, so a second tap does nothing. It only leads to the
+// Confirm screen; no money moves until Confirm is pressed.
 
 import { useFormStatus } from "react-dom";
 

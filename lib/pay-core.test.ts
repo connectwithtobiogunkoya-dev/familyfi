@@ -273,7 +273,7 @@ describe("Move money keeps its own sentences", () => {
     assert.equal(errorSentence("not_enough"), "There isn't enough money there to move that amount.");
   });
 
-  it("no Send file mentions the removed FamilyFi-number rule", () => {
+  it("no Send file mentions the removed FamilyFi-number rule (Tier 2's database check is in lib/send-core.ts)", () => {
     for (const path of ["lib/pay-core.ts", "app/app/pay/send/page.tsx", "app/app/pay/send/send-form.tsx", "app/app/pay/send/actions.ts"]) {
       const source = read(path);
       assert.ok(!/familyfi_account|couldBeFamilyFiNumber|isValidAccountNumber|Sending to another FamilyFi household/.test(source), path);
@@ -309,21 +309,35 @@ describe("Pay, Send and the coming-soon pages (source checks)", () => {
     assert.ok(!/href=|target=/.test(holm));
   });
 
-  it("the actions check the session themselves, take the household from it, and move no money", () => {
+  it("the actions check the session themselves, take the household from it, and send only through confirmSend", () => {
     assert.match(actions, /^"use server";/);
     assert.equal((actions.match(/await getSession\(\)/g) ?? []).length, 2);
     assert.match(actions, /getHouseholdBalances\(person\.householdId\)/);
     assert.ok(!/post_transaction|moveMoney|runMoveMoney|rpc\(|writesEnabled/.test(code(actions)));
-    assert.ok(!/form\.get\("accountName"\)|form\.get\("name"\)/.test(actions));
+    assert.ok(!/form\.get\(/.test(actions));
+    assert.match(actions, /const outcome = await confirmSend\(form\);/);
   });
 
-  it("Confirm calls nothing: it only shows Sending opens soon.", () => {
-    const start = sendForm.indexOf("Confirm payment");
-    const confirm = sendForm.slice(start, sendForm.indexOf("Change\n", start));
-    assert.ok(confirm.length > 100);
-    assert.match(confirm, /onClick=\{\(\) => setConfirmed\(true\)\}/);
-    assert.match(sendForm, /Sending opens soon\./);
-    assert.ok(!/Action\(/.test(confirm));
+  it("the review makes the one-time key on the server; Confirm sends it hidden, with Sending... while pending", () => {
+    assert.match(actions, /review\.kind === "review" \? \{ \.\.\.review, sendKey: randomUUID\(\) \} : review/);
+    const confirm = sendForm.slice(sendForm.indexOf("function ConfirmScreen("));
+    assert.match(confirm, /useActionState\(confirmSendAction, INITIAL_CONFIRM_STATE\)/);
+    assert.match(confirm, /<form action=\{confirmAction\}/);
+    assert.match(confirm, /<input type="hidden" name="sendKey" value=\{sendKey\} \/>/);
+    assert.match(confirm, /\{pending \? "Sending\.\.\." : "Confirm"\}/);
+    assert.match(sendForm, /key=\{state\.sendKey\}/);
+  });
+
+  it("\"Sending opens soon.\" is gone", () => {
+    for (const path of ["app/app/pay/send/send-form.tsx", "app/app/pay/send/page.tsx", "lib/pay-core.ts", "app/app/pay/send/page.module.css"]) {
+      assert.ok(!/opens soon|\.soon\b/.test(read(path)), path);
+    }
+  });
+
+  it("the success redirect is outside any try block", () => {
+    const confirmAction = actions.slice(actions.indexOf("export async function confirmSendAction"));
+    assert.ok(!/\btry\b/.test(code(confirmAction)));
+    assert.match(confirmAction, /redirect\(outcome\.path\);/);
   });
 
   it("the account name cannot be typed: it is shown from the lookup", () => {

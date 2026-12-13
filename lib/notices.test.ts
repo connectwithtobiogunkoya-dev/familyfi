@@ -9,8 +9,13 @@ import { errorSentence } from "./errors.ts";
 import { NOTICE_CODES, noticeSentence, readNotice } from "./notices.ts";
 
 describe("the fixed notices", () => {
-  it("there are exactly two: moved and replayed (added went with the instant Add money)", () => {
-    assert.deepEqual([...NOTICE_CODES], ["moved", "replayed"]);
+  it("there are exactly three: moved, replayed and sent (added went with the instant Add money)", () => {
+    assert.deepEqual([...NOTICE_CODES], ["moved", "replayed", "sent"]);
+  });
+
+  it("sent gives \"Payment sent.\"", () => {
+    assert.equal(noticeSentence("sent"), "Payment sent.");
+    assert.equal(readNotice("sent"), "Payment sent.");
   });
 
   it("moved gives \"Money moved.\"", () => {

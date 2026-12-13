@@ -4,8 +4,8 @@
 // account number and a narration, the simulated name lookup, and the
 // check that turns a sent form into the Confirm screen's summary.
 //
-// Tier 1 only: nothing here moves money. The Confirm button does nothing
-// yet but say "Sending opens soon." (Tier 2 adds the ledger step.)
+// Nothing here moves money. Tier 2's Confirm step (lib/send-core.ts and
+// lib/sends.ts) runs checkSend again on the server, then sends.
 //
 // This file imports nothing that needs the server, so the Send form,
 // which runs in the browser, can read its lists and words too.
@@ -243,50 +243,81 @@ export type SendSummary = {
   payFrom: string;
 };
 
+/** A refusal, as the form and the Confirm screen show it. */
+export type SendRefused = {
+  kind: "refused";
+  message: string;
+  // Only when a pot has too little: the pot to move money into.
+  topUp?: { accountId: string; name: string };
+};
+
 export type ReviewState =
   | { kind: "idle" }
-  // topUp: only when a pot has too little, the pot to move money into.
-  | { kind: "refused"; message: string; topUp?: { accountId: string; name: string } }
-  | { kind: "review"; summary: SendSummary };
+  | SendRefused
+  // sendKey: the one-time key for this Confirm screen, made on the server
+  // when the screen is shown (a plain UUID; "out:" is added when sending).
+  | { kind: "review"; summary: SendSummary; sendKey?: string };
 
 export const INITIAL_REVIEW_STATE: ReviewState = { kind: "idle" };
 
+/** Anything with a get(name), such as FormData. */
+export type SendFormSource = { get: (name: string) => unknown };
+
 /** Read one form field as text, or null if it is missing or a file. */
-function field(form: FormData, name: string): string | null {
+function field(form: SendFormSource, name: string): string | null {
   const value = form.get(name);
   return typeof value === "string" ? value : null;
 }
 
-function refused(code: SendRefusal): ReviewState {
+function refused(code: SendRefusal): SendRefused {
   return { kind: "refused", message: sendRefusalSentence(code) };
 }
 
+/** A Send form that passed every check: what is sent, nothing more. */
+export type CheckedSend = {
+  purpose: PurposeId;
+  bank: BankId;
+  accountNumber: string;
+  // Always worked out here from the number, never read from the form.
+  name: string;
+  narration: string;
+  amountKobo: bigint;
+  source: PayFromAccount;
+};
+
+export type CheckResult = { ok: true; send: CheckedSend } | { ok: false; refused: SendRefused };
+
+function refusedResult(refusal: SendRefused): CheckResult {
+  return { ok: false, refused: refusal };
+}
+
 /**
- * Check a sent Send form against the household's own accounts, and give
- * the Confirm screen's summary or one refusal. The accounts are read on
- * the server from the signed-in person's household; the form only names
- * one of them. The account name is worked out again here and never read
- * from the form.
+ * Check a sent Send form against the household's own accounts: every
+ * checked value, or one refusal. The accounts are read on the server from
+ * the signed-in person's household; the form only names one of them. The
+ * account name is worked out again here and never read from the form.
+ * Both the review and the Confirm step use this, so they can never
+ * disagree.
  */
-export function reviewSend(form: FormData, accounts: readonly PayFromAccount[]): ReviewState {
+export function checkSend(form: SendFormSource, accounts: readonly PayFromAccount[]): CheckResult {
   const purpose = readPurpose(field(form, "purpose"));
   if (purpose === null) {
-    return refused("bad_purpose");
+    return refusedResult(refused("bad_purpose"));
   }
 
   const bank = readBank(field(form, "bank"));
   if (bank === null) {
-    return refused("bad_bank");
+    return refusedResult(refused("bad_bank"));
   }
 
   const number = readAccountNumber(field(form, "accountNumber"));
   if (!number.ok) {
-    return refused(number.code);
+    return refusedResult(refused(number.code));
   }
 
   const narration = readNarration(field(form, "narration"));
   if (narration === null) {
-    return refused("bad_narration");
+    return refusedResult(refused("bad_narration"));
   }
 
   let amountKobo: bigint;
@@ -294,35 +325,65 @@ export function reviewSend(form: FormData, accounts: readonly PayFromAccount[]):
     amountKobo = parseNairaToKobo(field(form, "amount") ?? "");
   } catch (problem) {
     if (problem instanceof AmountError) {
-      return refused(problem.problem === "too_large" ? "too_large" : "bad_amount");
+      return refusedResult(refused(problem.problem === "too_large" ? "too_large" : "bad_amount"));
     }
-    return refused("unknown");
+    return refusedResult(refused("unknown"));
   }
 
   const sourceId = field(form, "payFrom");
   const source = accounts.find((account) => account.account_id === sourceId);
   if (source === undefined || (source.kind !== "wallet" && source.kind !== "pot")) {
-    return refused("bad_source");
+    return refusedResult(refused("bad_source"));
   }
   if (BigInt(source.balance_kobo) < amountKobo) {
-    return source.kind === "pot"
-      ? { kind: "refused", message: sendRefusalSentence("not_enough"), topUp: { accountId: source.account_id, name: source.name } }
-      : refused("not_enough");
+    return refusedResult(notEnough(source));
   }
 
   return {
-    kind: "review",
-    summary: {
-      purpose: purposeLabel(purpose),
-      bank: bankLabel(bank),
-      account: maskedAccountNumber(number.accountNumber),
+    ok: true,
+    send: {
+      purpose,
+      bank,
+      accountNumber: number.accountNumber,
       name: lookUpTestName(number.accountNumber),
       narration,
-      amount: formatNaira(amountKobo),
-      payFrom: source.name,
+      amountKobo,
+      source,
     },
   };
 }
+
+/** "Not enough", with a way to top up when the account is a pot. */
+export function notEnough(source: { account_id: string; name: string; kind: string }): SendRefused {
+  return source.kind === "pot"
+    ? { kind: "refused", message: sendRefusalSentence("not_enough"), topUp: { accountId: source.account_id, name: source.name } }
+    : refused("not_enough");
+}
+
+/**
+ * Check a sent Send form and give the Confirm screen's summary, or one
+ * refusal. Only the last four digits of the number are in the summary.
+ */
+export function reviewSend(form: SendFormSource, accounts: readonly PayFromAccount[]): ReviewState {
+  const checked = checkSend(form, accounts);
+  if (!checked.ok) {
+    return checked.refused;
+  }
+  const send = checked.send;
+  return {
+    kind: "review",
+    summary: {
+      purpose: purposeLabel(send.purpose),
+      bank: bankLabel(send.bank),
+      account: maskedAccountNumber(send.accountNumber),
+      name: send.name,
+      narration: send.narration,
+      amount: formatNaira(send.amountKobo),
+      payFrom: send.source.name,
+    },
+  };
+}
+
 
 /**
  * The Move money address with one pot already chosen as "To". The id is

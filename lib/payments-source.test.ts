@@ -395,8 +395,8 @@ describe("the instant Add money is gone (section 3)", () => {
     assert.match(stripComments(read("lib/moves-core.ts")), /export function databaseKey\(prefix: "move", value: unknown\)/);
   });
 
-  it("the added notice is gone; moved and replayed stay", () => {
-    assert.match(read("lib/notices.ts"), /export const NOTICE_CODES = \["moved", "replayed"\] as const;/);
+  it("the added notice is gone; moved and replayed stay (Send money adds sent)", () => {
+    assert.match(read("lib/notices.ts"), /export const NOTICE_CODES = \["moved", "replayed", "sent"\] as const;/);
   });
 
   it("Move money and post_transaction_by are still there", () => {

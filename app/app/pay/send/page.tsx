@@ -1,10 +1,11 @@
-// The Send money screen, at /app/pay/send?purpose=rent (Tier 1).
+// The Send money screen, at /app/pay/send?purpose=rent.
 //
 // It shows the form for one purpose: bank (simulated list), account
 // number, the simulated account name, an optional narration, the amount,
 // and the account to pay from (the wallet first, then the pots). The
-// form leads to a Confirm screen; Confirm does nothing yet. No money
-// moves in Tier 1.
+// form leads to a Confirm screen, and Confirm sends the payment (Tier 2,
+// lib/sends.ts). The money goes to the household's Payments out account;
+// nothing leaves FamilyFi.
 //
 // The purpose comes from the address and must be on the fixed list;
 // anything else goes back to the Pay page.

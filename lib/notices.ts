@@ -1,4 +1,4 @@
-// Confirmation messages shown on /app after money has moved.
+// Confirmation messages shown on /app after money has moved or been sent.
 //
 // The address carries a short code, such as /app?notice=moved. Anyone can
 // type anything into an address, so only the exact codes below are
@@ -8,7 +8,7 @@
 import { errorSentence } from "./errors.ts";
 
 /** Every notice there is. */
-export const NOTICE_CODES = ["moved", "replayed"] as const;
+export const NOTICE_CODES = ["moved", "replayed", "sent"] as const;
 
 export type NoticeCode = (typeof NOTICE_CODES)[number];
 
@@ -20,6 +20,9 @@ export function noticeSentence(code: NoticeCode): string {
     case "replayed":
       // The same words as the "replayed" error code, kept in one place.
       return errorSentence("replayed");
+    case "sent":
+      // Send money: a payment sent, or the same payment sent again.
+      return "Payment sent.";
   }
 }
 

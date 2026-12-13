@@ -209,15 +209,6 @@
   overflow-wrap: anywhere;
 }
 
-.soon {
-  margin: 16px 0 0;
-  padding: 14px 16px;
-  border-radius: 14px;
-  background: var(--ff-tint);
-  color: var(--ff-primary-deep);
-  font-weight: 700;
-}
-
 .confirmButtons {
   display: flex;
   flex-direction: column;
