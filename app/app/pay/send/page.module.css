@@ -1,0 +1,179 @@
+/* Styles for the Send money screen and its Confirm screen.
+ *
+ * Mobile first: one column for a phone about 400 px wide, centred and no
+ * wider than 480 px on a bigger screen. Colours are palette variables
+ * only (lib/palette.ts). Every button and box is at least 52 px tall.
+ */
+
+.screen {
+  max-width: 480px;
+  margin: 0 auto;
+  color: var(--ff-ink);
+}
+
+.title {
+  margin: 0 0 4px;
+  font-size: 1.5rem;
+  line-height: 1.3;
+  color: var(--ff-forest);
+}
+
+.purpose {
+  margin: 0 0 20px;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.notice {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+}
+
+.label {
+  margin: 16px 0 6px;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.input,
+.select,
+.lookup {
+  display: flex;
+  align-items: center;
+  min-height: 52px;
+  padding: 0 14px;
+  border: 2px solid var(--ff-line);
+  border-radius: 12px;
+  background: var(--ff-surface);
+  color: var(--ff-ink);
+  font-size: 1.125rem;
+  box-sizing: border-box;
+  width: 100%;
+}
+
+/* The looked-up name: shown, never typed. */
+.lookup {
+  font-weight: 700;
+  background: var(--ff-mint);
+}
+
+.input:focus-visible,
+.select:focus-visible,
+.button:focus-visible,
+.secondary:focus-visible {
+  outline: 3px solid var(--ff-forest);
+  outline-offset: 2px;
+}
+
+.hint {
+  margin: 6px 0 0;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  color: var(--ff-muted);
+}
+
+.error {
+  margin: 12px 0 0;
+  padding: 12px 14px;
+  border: 2px solid var(--ff-danger);
+  border-radius: 12px;
+  background: var(--ff-surface);
+  color: var(--ff-danger);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.button,
+.secondary {
+  min-height: 52px;
+  margin: 24px 0 0;
+  padding: 12px 20px;
+  border-radius: 12px;
+  font-size: 1.125rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.button {
+  border: 2px solid var(--ff-forest);
+  background: var(--ff-forest);
+  color: var(--ff-beige);
+}
+
+.button:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
+.secondary {
+  border: 2px solid var(--ff-forest);
+  background: var(--ff-surface);
+  color: var(--ff-forest);
+}
+
+.note {
+  margin: 16px 0 0;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  color: var(--ff-muted);
+}
+
+/* The Confirm screen. */
+.confirm {
+  padding: 16px;
+  border: 2px solid var(--ff-line);
+  border-radius: 16px;
+  background: var(--ff-surface);
+}
+
+.confirmTitle {
+  margin: 0 0 12px;
+  font-size: 1.25rem;
+  color: var(--ff-forest);
+}
+
+.summary {
+  margin: 0;
+}
+
+.summaryRow {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--ff-line);
+  font-size: 1rem;
+  line-height: 1.4;
+}
+
+.summaryRow dt {
+  color: var(--ff-muted);
+}
+
+.summaryRow dd {
+  margin: 0;
+  font-weight: 700;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.soon {
+  margin: 16px 0 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--ff-mint);
+  color: var(--ff-forest);
+  font-weight: 700;
+}
+
+.confirmButtons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}

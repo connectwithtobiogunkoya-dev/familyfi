@@ -269,9 +269,14 @@ describe("the page source files", () => {
       "app/app/accounts/[id]/page.tsx",
       "app/app/add-money/page.tsx",
       "app/app/add-money/return/page.tsx",
+      "app/app/card/page.tsx",
+      "app/app/credits/page.tsx",
       "app/app/household/page.tsx",
+      "app/app/investment/page.tsx",
       "app/app/move-money/page.tsx",
       "app/app/page.tsx",
+      "app/app/pay/page.tsx",
+      "app/app/pay/send/page.tsx",
       "app/app/profile/page.tsx",
     ]);
   });

@@ -96,16 +96,10 @@ export default async function AppHomePage({
         </p>
       ) : null}
 
+      {/* Profile is a tab in the bottom navigation, and Household is
+          reached from Profile, so the header holds only the name. */}
       <div className={styles.header}>
         <h1 className={styles.family}>{person.householdName}</h1>
-        <div className={styles.headerLinks}>
-          <a href="/app/household" className={styles.profileLink}>
-            Household
-          </a>
-          <a href="/app/profile" className={styles.profileLink}>
-            Profile
-          </a>
-        </div>
       </div>
 
       {/* Only for an owner who is the household's one member. If the
@@ -133,13 +127,17 @@ export default async function AppHomePage({
             </span>
           </a>
 
-          {/* The ways to Add money and Move money. When money movement is
-              paused, both buttons are replaced by the fixed paused
-              sentence. */}
+          {/* The ways to Add money, Send money and Move money. When money
+              movement is paused, the buttons are replaced by the fixed
+              paused sentence. Send money opens the Pay page, where the
+              visitor chooses what the payment is for. */}
           {canMoveMoney ? (
             <div className={styles.actions}>
               <a href="/app/add-money" className={styles.action}>
                 Add money
+              </a>
+              <a href="/app/pay" className={styles.action}>
+                Send money
               </a>
               <a href="/app/move-money" className={styles.action}>
                 Move money

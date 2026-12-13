@@ -230,9 +230,10 @@ describe("source checks", () => {
     assert.ok(!/clipboard|AccessCode/.test(PAGE));
   });
 
-  it("/app has the Household link and the banner, read after the session", () => {
+  it("/app keeps the banner, read after the session; Household is reached from Profile (app shell)", () => {
     const app = code(read("../app/app/page.tsx"));
-    assert.match(app, /href="\/app\/household" className=\{styles\.profileLink\}>\s+Household/);
+    assert.ok(!/className=\{styles\.profileLink\}/.test(app));
+    assert.match(code(read("../app/app/profile/page.tsx")), /href="\/app\/household" className=\{styles\.householdLink\}>\s+Household/);
     assert.match(app, /You're the only one here yet\. Invite your partner from Household\./);
     assert.ok(app.indexOf("await requireSession()") < app.indexOf("readMyHouseholdMembers()", app.indexOf("export default")));
   });

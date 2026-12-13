@@ -1,0 +1,89 @@
+/* Styles for the Pay page.
+ *
+ * Mobile first: one column of cards for a phone about 400 px wide, two
+ * columns from 420 px, never wider than 480 px. Colours are palette
+ * variables only (lib/palette.ts).
+ */
+
+.screen {
+  max-width: 480px;
+  margin: 0 auto;
+  color: var(--ff-ink);
+}
+
+.title {
+  margin: 0 0 4px;
+  font-size: 1.5rem;
+  line-height: 1.3;
+  color: var(--ff-forest);
+}
+
+.lead {
+  margin: 0 0 20px;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 420px) {
+  .cards {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* One card: at least 88 px tall, easy to tap. */
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  min-height: 88px;
+  height: 100%;
+  padding: 14px 32px 14px 16px;
+  border: 2px solid var(--ff-line);
+  border-radius: 16px;
+  background: var(--ff-surface);
+  color: var(--ff-ink);
+  text-decoration: none;
+  box-sizing: border-box;
+}
+
+a.card:focus-visible {
+  outline: 3px solid var(--ff-forest);
+  outline-offset: 2px;
+}
+
+.cardName {
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--ff-forest);
+}
+
+.cardHint {
+  font-size: 0.875rem;
+  line-height: 1.4;
+  color: var(--ff-muted);
+}
+
+.chevron {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 1.5rem;
+  color: var(--ff-forest);
+}
+
+/* Holm App: not a link yet, so a dashed border. */
+.soon {
+  border-style: dashed;
+}

@@ -1,0 +1,77 @@
+// The Send money screen, at /app/pay/send?purpose=rent (Tier 1).
+//
+// It shows the form for one purpose: bank (simulated list), account
+// number, the simulated account name, an optional narration, the amount,
+// and the account to pay from (the wallet first, then the pots). The
+// form leads to a Confirm screen; Confirm does nothing yet. No money
+// moves in Tier 1.
+//
+// The purpose comes from the address and must be on the fixed list;
+// anything else goes back to the Pay page.
+
+import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { connection } from "next/server";
+
+import { getHouseholdBalances, type AccountBalance } from "../../../../lib/ledger";
+import { purposeLabel, readPurpose } from "../../../../lib/pay-core";
+import { requireSession } from "../../../../lib/session";
+import styles from "./page.module.css";
+import { SendForm } from "./send-form";
+
+export const metadata: Metadata = {
+  title: "FamilyFi",
+};
+
+export default async function SendMoneyPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}) {
+  // Wait for a real visit, so this page is never served from a stored copy.
+  await connection();
+
+  // The signed-in person, before anything is read. With no session, this
+  // sends the visitor to /sign-in.
+  const person = await requireSession();
+
+  const purpose = readPurpose((await searchParams).purpose);
+  if (purpose === null) {
+    redirect("/app/pay");
+  }
+
+  // The wallet and the pots, from the database. The bank account is never
+  // returned, so it can never be chosen to pay from.
+  let accounts: AccountBalance[] = [];
+  try {
+    accounts = await getHouseholdBalances(person.householdId);
+  } catch {
+    // The reason is written to the server log by the ledger reader.
+    accounts = [];
+  }
+
+  const wallet = accounts.find((account) => account.kind === "wallet");
+  const pots = accounts.filter((account) => account.kind === "pot");
+
+  return (
+    <div className={styles.screen}>
+      <h1 className={styles.title}>Send money</h1>
+      <p className={styles.purpose}>Paying for: {purposeLabel(purpose)}</p>
+
+      {wallet === undefined ? (
+        <p className={styles.notice} role="status">
+          We could not load your accounts right now. Please try again.
+        </p>
+      ) : (
+        <>
+          {/* Pay from starts on the wallet. */}
+          <SendForm
+            purpose={purpose}
+            payFrom={[wallet, ...pots].map((account) => ({ id: account.account_id, name: account.name }))}
+          />
+          <p className={styles.note}>This is a simulated payment. No real money leaves FamilyFi.</p>
+        </>
+      )}
+    </div>
+  );
+}
