@@ -18,7 +18,6 @@ import {
   databaseKey,
   householdTotalKobo,
   isAllowedMove,
-  runAddMoney,
   runMoveMoney,
   type HouseholdAccount,
   type LedgerEntry,
@@ -219,14 +218,6 @@ function sum(entries: LedgerEntry[]): bigint {
 // ---------------------------------------------------------------------
 
 describe("writes off: refused before any database call", () => {
-  it("addMoney is refused as writes_off and the database is never called", async () => {
-    const db = new StandInDatabase(seedAccounts(), false);
-    const result = await runAddMoney(HOUSEHOLD_A, PERSON_A, { amount: "1000", idempotencyKey: KEY }, db.deps());
-    assert.deepEqual(result, { status: "refused", code: "writes_off" });
-    assert.equal(db.loads, 0);
-    assert.equal(db.posts.length, 0);
-  });
-
   it("moveMoney is refused as writes_off and the database is never called", async () => {
     const db = new StandInDatabase(seedAccounts(), false);
     const result = await runMoveMoney(HOUSEHOLD_A, PERSON_A, { amount: "1000", fromAccountId: WALLET, toAccountId: RENT, idempotencyKey: KEY }, db.deps());
@@ -262,14 +253,6 @@ describe("amounts", () => {
   ];
 
   for (const [label, amount, code] of cases) {
-    it(`addMoney: ${label} is refused as ${code}, without reading the database`, async () => {
-      const db = new StandInDatabase();
-      const result = await runAddMoney(HOUSEHOLD_A, PERSON_A, { amount, idempotencyKey: KEY }, db.deps());
-      assert.deepEqual(result, { status: "refused", code });
-      assert.equal(db.loads, 0);
-      assert.equal(db.posts.length, 0);
-    });
-
     it(`moveMoney: ${label} is refused as ${code}, without reading the database`, async () => {
       const db = new StandInDatabase();
       const result = await runMoveMoney(HOUSEHOLD_A, PERSON_A, { amount, fromAccountId: WALLET, toAccountId: RENT, idempotencyKey: KEY }, db.deps());
@@ -278,14 +261,15 @@ describe("amounts", () => {
     });
   }
 
-  it("exactly the per-move maximum is accepted when there is room", async () => {
+  it("exactly the per-move maximum is accepted when there is enough", async () => {
     const db = new StandInDatabase([
-      { account_id: BANK, name: "Hearth Bank", kind: "bank_source", balance_kobo: "0" },
-      { account_id: WALLET, name: "Family Wallet", kind: "wallet", balance_kobo: "0" },
+      { account_id: BANK, name: "Hearth Bank", kind: "bank_source", balance_kobo: "-100000000" },
+      { account_id: WALLET, name: "Family Wallet", kind: "wallet", balance_kobo: "100000000" },
+      { account_id: RENT, name: "Rent", kind: "pot", balance_kobo: "0" },
     ]);
-    const result = await runAddMoney(HOUSEHOLD_A, PERSON_A, { amount: "1,000,000", idempotencyKey: KEY }, db.deps());
+    const result = await runMoveMoney(HOUSEHOLD_A, PERSON_A, { amount: "1,000,000", fromAccountId: WALLET, toAccountId: RENT, idempotencyKey: KEY }, db.deps());
     assert.deepEqual(result, { status: "done" });
-    assert.equal(db.balance(WALLET), BigInt(100000000));
+    assert.equal(db.balance(RENT), BigInt(100000000));
   });
 });
 
@@ -299,7 +283,8 @@ describe("idempotency keys", () => {
     ["plain text", "not-a-uuid"],
     ["a UUID with an extra character", `${KEY}0`],
     ["a UUID with a trailing line break", `${KEY}\n`],
-    ["a key that already has the prefix", `add-${KEY}`],
+    ["a key that already has the prefix", `move-${KEY}`],
+    ["a key with the old Add money prefix", `add-${KEY}`],
     ["a number", 12345],
     ["null", null],
     ["undefined", undefined],
@@ -309,7 +294,6 @@ describe("idempotency keys", () => {
   for (const [label, key] of badKeys) {
     it(`${label} is refused as unknown, without reading the database`, async () => {
       const db = new StandInDatabase();
-      assert.deepEqual(await runAddMoney(HOUSEHOLD_A, PERSON_A, { amount: "1000", idempotencyKey: key }, db.deps()), { status: "refused", code: "unknown" });
       assert.deepEqual(
         await runMoveMoney(HOUSEHOLD_A, PERSON_A, { amount: "1000", fromAccountId: WALLET, toAccountId: RENT, idempotencyKey: key }, db.deps()),
         { status: "refused", code: "unknown" },
@@ -319,10 +303,10 @@ describe("idempotency keys", () => {
     });
   }
 
-  it("an uppercase key is sent as add-<lowercase>", async () => {
+  it("an uppercase key is sent as move-<lowercase>", async () => {
     const db = new StandInDatabase();
-    await runAddMoney(HOUSEHOLD_A, PERSON_A, { amount: "1000", idempotencyKey: KEY.toUpperCase() }, db.deps());
-    assert.equal(db.posts[0].idempotencyKey, `add-${KEY}`);
+    await runMoveMoney(HOUSEHOLD_A, PERSON_A, { amount: "1000", fromAccountId: WALLET, toAccountId: RENT, idempotencyKey: KEY.toUpperCase() }, db.deps());
+    assert.equal(db.posts[0].idempotencyKey, `move-${KEY}`);
   });
 
   it("a move key is sent as move-<uuid>", async () => {
@@ -332,9 +316,8 @@ describe("idempotency keys", () => {
   });
 
   it("databaseKey gives the prefixed lowercase key, or null", () => {
-    assert.equal(databaseKey("add", KEY.toUpperCase()), `add-${KEY}`);
-    assert.equal(databaseKey("move", KEY), `move-${KEY}`);
-    assert.equal(databaseKey("add", "nope"), null);
+    assert.equal(databaseKey("move", KEY.toUpperCase()), `move-${KEY}`);
+    assert.equal(databaseKey("move", "nope"), null);
   });
 });
 
@@ -507,52 +490,11 @@ describe("moveMoney rules", () => {
   });
 });
 
-describe("addMoney rules", () => {
-  it("goes from the bank to the wallet, with the fixed description", async () => {
-    const db = new StandInDatabase();
-    const result = await runAddMoney(HOUSEHOLD_A, PERSON_A, { amount: "10,000", idempotencyKey: KEY }, db.deps());
-    assert.deepEqual(result, { status: "done" });
-    assert.deepEqual(db.posts[0].entries, [
-      { account_id: BANK, amount_kobo: -1000000 },
-      { account_id: WALLET, amount_kobo: 1000000 },
-    ]);
-    assert.equal(db.posts[0].description, "Add money to the wallet");
-    assert.equal(db.balance(WALLET), BigInt(2500000));
-  });
-
-  it("accounts named by the caller are ignored", async () => {
-    const db = new StandInDatabase();
-    await runAddMoney(HOUSEHOLD_A, PERSON_A, { amount: "100", idempotencyKey: KEY, fromAccountId: RENT, toAccountId: SCHOOL } as never, db.deps());
-    assert.deepEqual(
-      db.posts[0].entries.map((e) => e.account_id),
-      [BANK, WALLET],
-    );
-  });
-
-  it("a household with no wallet is refused as unknown", async () => {
-    const db = new StandInDatabase(seedAccounts().filter((a) => a.kind !== "wallet"));
-    assert.deepEqual(await runAddMoney(HOUSEHOLD_A, PERSON_A, { amount: "100", idempotencyKey: KEY }, db.deps()), { status: "refused", code: "unknown" });
-    assert.equal(db.posts.length, 0);
-  });
-
-  it("a household with no bank account is refused as unknown", async () => {
-    const db = new StandInDatabase(seedAccounts().filter((a) => a.kind !== "bank_source"));
-    assert.deepEqual(await runAddMoney(HOUSEHOLD_A, PERSON_A, { amount: "100", idempotencyKey: KEY }, db.deps()), { status: "refused", code: "unknown" });
-  });
-
-  it("a household with two wallets is refused as unknown", async () => {
-    const accounts = seedAccounts();
-    accounts.push({ account_id: NO_SUCH_ACCOUNT, name: "Second Wallet", kind: "wallet", balance_kobo: "0" });
-    const db = new StandInDatabase(accounts);
-    assert.deepEqual(await runAddMoney(HOUSEHOLD_A, PERSON_A, { amount: "100", idempotencyKey: KEY }, db.deps()), { status: "refused", code: "unknown" });
-  });
-});
-
 // ---------------------------------------------------------------------
 // The ceiling
 // ---------------------------------------------------------------------
 
-describe("the household ceiling for Add money", () => {
+describe("the household ceiling (passed to the payment functions)", () => {
   it("is 200,000,000 kobo (₦2,000,000)", () => {
     assert.equal(HOUSEHOLD_CEILING_KOBO, BigInt(200000000));
   });
@@ -566,27 +508,15 @@ describe("the household ceiling for Add money", () => {
     ];
   }
 
-  it("one kobo under the ceiling after adding: done", async () => {
-    const db = new StandInDatabase(holding("199999900"));
-    assert.deepEqual(await runAddMoney(HOUSEHOLD_A, PERSON_A, { amount: "0.99", idempotencyKey: KEY }, db.deps()), { status: "done" });
-    assert.equal(db.balance(WALLET), BigInt(199999999));
+  it("one kobo under, exactly at, and one kobo over the ceiling after adding", () => {
+    const total = householdTotalKobo(holding("199999900"));
+    assert.equal(ceilingAllows(total, BigInt(99)), true);
+    assert.equal(ceilingAllows(total, BigInt(100)), true);
+    assert.equal(ceilingAllows(total, BigInt(101)), false);
   });
 
-  it("exactly at the ceiling after adding: done", async () => {
-    const db = new StandInDatabase(holding("199999900"));
-    assert.deepEqual(await runAddMoney(HOUSEHOLD_A, PERSON_A, { amount: "1", idempotencyKey: KEY }, db.deps()), { status: "done" });
-    assert.equal(db.balance(WALLET), BigInt(200000000));
-  });
-
-  it("one kobo over the ceiling after adding: refused as ceiling, nothing posted", async () => {
-    const db = new StandInDatabase(holding("199999900"));
-    assert.deepEqual(await runAddMoney(HOUSEHOLD_A, PERSON_A, { amount: "1.01", idempotencyKey: KEY }, db.deps()), { status: "refused", code: "ceiling" });
-    assert.equal(db.posts.length, 0);
-  });
-
-  it("already at the ceiling: even one kobo more is refused", async () => {
-    const db = new StandInDatabase(holding("200000000"));
-    assert.deepEqual(await runAddMoney(HOUSEHOLD_A, PERSON_A, { amount: "0.01", idempotencyKey: KEY }, db.deps()), { status: "refused", code: "ceiling" });
+  it("already at the ceiling: even one kobo more is refused", () => {
+    assert.equal(ceilingAllows(householdTotalKobo(holding("200000000")), BigInt(1)), false);
   });
 
   it("the bank account's balance does not count towards the ceiling", () => {
@@ -607,21 +537,15 @@ describe("the household ceiling for Add money", () => {
     assert.equal(householdTotalKobo(accounts), BigInt("18014398509481986"));
   });
 
-  it("huge balances that cancel to exactly the ceiling are allowed; one kobo more is not", async () => {
+  it("huge balances that cancel to exactly the ceiling are allowed; one kobo more is not", () => {
     // Exact arithmetic: 9007199254740993 - 9007199054741093 + 100 = 200,000,000.
-    const exact = new StandInDatabase([
-      { account_id: BANK, name: "Hearth Bank", kind: "bank_source", balance_kobo: "0" },
+    const exact: HouseholdAccount[] = [
       { account_id: WALLET, name: "Family Wallet", kind: "wallet", balance_kobo: "9007199254740993" },
       { account_id: RENT, name: "Rent", kind: "pot", balance_kobo: "-9007199054741093" },
-    ]);
-    assert.deepEqual(await runAddMoney(HOUSEHOLD_A, PERSON_A, { amount: "1", idempotencyKey: KEY }, exact.deps()), { status: "done" });
-
-    const over = new StandInDatabase([
-      { account_id: BANK, name: "Hearth Bank", kind: "bank_source", balance_kobo: "0" },
-      { account_id: WALLET, name: "Family Wallet", kind: "wallet", balance_kobo: "9007199254740993" },
-      { account_id: RENT, name: "Rent", kind: "pot", balance_kobo: "-9007199054741092" },
-    ]);
-    assert.deepEqual(await runAddMoney(HOUSEHOLD_A, PERSON_A, { amount: "1", idempotencyKey: KEY }, over.deps()), { status: "refused", code: "ceiling" });
+    ];
+    assert.equal(ceilingAllows(householdTotalKobo(exact), BigInt(100)), true);
+    exact[1].balance_kobo = "-9007199054741092";
+    assert.equal(ceilingAllows(householdTotalKobo(exact), BigInt(100)), false);
   });
 
   it("ceilingAllows compares as whole kobo", () => {
@@ -680,7 +604,7 @@ describe("buildEntries", () => {
     const db = new StandInDatabase();
     const deps = db.deps();
     const keys = [KEY, KEY_2, "11111111-2222-4333-8444-555555555555", "66666666-7777-4888-9999-aaaaaaaaaaaa"];
-    await runAddMoney(HOUSEHOLD_A, PERSON_A, { amount: "250.75", idempotencyKey: keys[0] }, deps);
+    await runMoveMoney(HOUSEHOLD_A, PERSON_A, { amount: "250.75", fromAccountId: SCHOOL, toAccountId: WALLET, idempotencyKey: keys[0] }, deps);
     await runMoveMoney(HOUSEHOLD_A, PERSON_A, { amount: "1,000", fromAccountId: WALLET, toAccountId: GROCERIES, idempotencyKey: keys[1] }, deps);
     await runMoveMoney(HOUSEHOLD_A, PERSON_A, { amount: "0.01", fromAccountId: RENT, toAccountId: WALLET, idempotencyKey: keys[2] }, deps);
     await runMoveMoney(HOUSEHOLD_A, PERSON_A, { amount: "999.99", fromAccountId: WALLET, toAccountId: SCHOOL, idempotencyKey: keys[3] }, deps);
@@ -701,15 +625,6 @@ describe("buildEntries", () => {
 // ---------------------------------------------------------------------
 
 describe("the same request twice", () => {
-  it("addMoney: done the first time, replayed the second, money added once", async () => {
-    const db = new StandInDatabase();
-    const deps = db.deps();
-    assert.deepEqual(await runAddMoney(HOUSEHOLD_A, PERSON_A, { amount: "1000", idempotencyKey: KEY }, deps), { status: "done" });
-    assert.deepEqual(await runAddMoney(HOUSEHOLD_A, PERSON_A, { amount: "1000", idempotencyKey: KEY }, deps), { status: "replayed" });
-    assert.equal(db.saved.length, 1);
-    assert.equal(db.balance(WALLET), BigInt(1600000));
-  });
-
   it("moveMoney: done the first time, replayed the second, money moved once", async () => {
     const db = new StandInDatabase();
     const deps = db.deps();
@@ -722,27 +637,17 @@ describe("the same request twice", () => {
   it("a new key for the same amount is a second, deliberate transfer", async () => {
     const db = new StandInDatabase();
     const deps = db.deps();
-    await runAddMoney(HOUSEHOLD_A, PERSON_A, { amount: "1000", idempotencyKey: KEY }, deps);
-    assert.deepEqual(await runAddMoney(HOUSEHOLD_A, PERSON_A, { amount: "1000", idempotencyKey: KEY_2 }, deps), { status: "done" });
-    assert.equal(db.balance(WALLET), BigInt(1700000));
+    await runMoveMoney(HOUSEHOLD_A, PERSON_A, { amount: "1000", fromAccountId: WALLET, toAccountId: RENT, idempotencyKey: KEY }, deps);
+    assert.deepEqual(await runMoveMoney(HOUSEHOLD_A, PERSON_A, { amount: "1000", fromAccountId: WALLET, toAccountId: RENT, idempotencyKey: KEY_2 }, deps), { status: "done" });
+    assert.equal(db.balance(RENT), BigInt(4200000));
   });
 
   it("the same key with a different amount is refused as unknown", async () => {
     const db = new StandInDatabase();
     const deps = db.deps();
-    await runAddMoney(HOUSEHOLD_A, PERSON_A, { amount: "1000", idempotencyKey: KEY }, deps);
-    assert.deepEqual(await runAddMoney(HOUSEHOLD_A, PERSON_A, { amount: "2000", idempotencyKey: KEY }, deps), { status: "refused", code: "unknown" });
-    assert.equal(db.balance(WALLET), BigInt(1600000));
-  });
-
-  it("an add key and a move key never collide, even with the same UUID", async () => {
-    const db = new StandInDatabase();
-    const deps = db.deps();
-    await runAddMoney(HOUSEHOLD_A, PERSON_A, { amount: "1000", idempotencyKey: KEY }, deps);
-    assert.deepEqual(
-      await runMoveMoney(HOUSEHOLD_A, PERSON_A, { amount: "1000", fromAccountId: WALLET, toAccountId: RENT, idempotencyKey: KEY }, deps),
-      { status: "done" },
-    );
+    await runMoveMoney(HOUSEHOLD_A, PERSON_A, { amount: "1000", fromAccountId: WALLET, toAccountId: RENT, idempotencyKey: KEY }, deps);
+    assert.deepEqual(await runMoveMoney(HOUSEHOLD_A, PERSON_A, { amount: "2000", fromAccountId: WALLET, toAccountId: RENT, idempotencyKey: KEY }, deps), { status: "refused", code: "unknown" });
+    assert.equal(db.balance(RENT), BigInt(4100000));
   });
 });
 
@@ -750,25 +655,25 @@ describe("no answer from the database", () => {
   it("first attempt lands but its answer is lost; the retry says replayed: result is replayed, money moved once", async () => {
     const db = new StandInDatabase();
     db.script = ["lost", "real"];
-    const result = await runAddMoney(HOUSEHOLD_A, PERSON_A, { amount: "1000", idempotencyKey: KEY }, db.deps());
+    const result = await runMoveMoney(HOUSEHOLD_A, PERSON_A, { amount: "1000", fromAccountId: WALLET, toAccountId: RENT, idempotencyKey: KEY }, db.deps());
     assert.deepEqual(result, { status: "replayed" });
     assert.equal(db.posts.length, 2);
     assert.equal(db.posts[0].idempotencyKey, db.posts[1].idempotencyKey);
     assert.equal(db.saved.length, 1);
-    assert.equal(db.balance(WALLET), BigInt(1600000));
+    assert.equal(db.balance(RENT), BigInt(4100000));
   });
 
   it("first attempt never arrives; the retry saves it: result is done", async () => {
     const db = new StandInDatabase();
     db.script = ["nothing", "real"];
-    assert.deepEqual(await runAddMoney(HOUSEHOLD_A, PERSON_A, { amount: "1000", idempotencyKey: KEY }, db.deps()), { status: "done" });
+    assert.deepEqual(await runMoveMoney(HOUSEHOLD_A, PERSON_A, { amount: "1000", fromAccountId: WALLET, toAccountId: RENT, idempotencyKey: KEY }, db.deps()), { status: "done" });
     assert.equal(db.saved.length, 1);
   });
 
   it("no answer twice: refused as unknown, and only two attempts are made", async () => {
     const db = new StandInDatabase();
     db.script = ["nothing", "nothing", "real"];
-    assert.deepEqual(await runAddMoney(HOUSEHOLD_A, PERSON_A, { amount: "1000", idempotencyKey: KEY }, db.deps()), { status: "refused", code: "unknown" });
+    assert.deepEqual(await runMoveMoney(HOUSEHOLD_A, PERSON_A, { amount: "1000", fromAccountId: WALLET, toAccountId: RENT, idempotencyKey: KEY }, db.deps()), { status: "refused", code: "unknown" });
     assert.equal(db.posts.length, 2);
     assert.ok(db.logs.some((line) => line.includes("second try")));
   });
@@ -792,9 +697,9 @@ describe("no answer from the database", () => {
   it("reading the accounts fails: refused as unknown, nothing posted, the code and message logged", async () => {
     const db = new StandInDatabase();
     db.loadFails = true;
-    assert.deepEqual(await runAddMoney(HOUSEHOLD_A, PERSON_A, { amount: "1000", idempotencyKey: KEY }, db.deps()), { status: "refused", code: "unknown" });
+    assert.deepEqual(await runMoveMoney(HOUSEHOLD_A, PERSON_A, { amount: "1000", fromAccountId: WALLET, toAccountId: RENT, idempotencyKey: KEY }, db.deps()), { status: "refused", code: "unknown" });
     assert.equal(db.posts.length, 0);
-    assert.ok(db.logs.some((line) => line.startsWith("addMoney failed: PGRST000")));
+    assert.ok(db.logs.some((line) => line.startsWith("moveMoney failed: PGRST000")));
   });
 
   it("a dependency that throws while reading the accounts is caught", async () => {
@@ -803,7 +708,7 @@ describe("no answer from the database", () => {
     deps.loadHouseholdAccounts = async () => {
       throw new Error("The server setting SUPABASE_URL is missing.");
     };
-    assert.deepEqual(await runAddMoney(HOUSEHOLD_A, PERSON_A, { amount: "1000", idempotencyKey: KEY }, deps), { status: "refused", code: "unknown" });
+    assert.deepEqual(await runMoveMoney(HOUSEHOLD_A, PERSON_A, { amount: "1000", fromAccountId: WALLET, toAccountId: RENT, idempotencyKey: KEY }, deps), { status: "refused", code: "unknown" });
   });
 });
 
@@ -871,7 +776,7 @@ describe("results never carry error text, account ids or secrets", () => {
     const move = (amount: string, from: string, to: string) => (deps: MoveDeps) =>
       runMoveMoney(HOUSEHOLD_A, PERSON_A, { amount, fromAccountId: from, toAccountId: to, idempotencyKey: KEY }, deps);
 
-    await run(() => {}, (deps) => runAddMoney(HOUSEHOLD_A, PERSON_A, { amount: "1000", idempotencyKey: KEY }, deps));
+    await run(() => {}, move("1000", WALLET, RENT));
     await run(() => {}, move("20,000", WALLET, RENT));
     await run(() => {}, move("1000", WALLET, OTHER_FAMILY_POT));
     await run(() => {}, move("1000", RENT, SCHOOL));
@@ -880,11 +785,11 @@ describe("results never carry error text, account ids or secrets", () => {
     await run((db) => (db.loadFails = true), move("1000", WALLET, RENT));
     await run((db) => (db.script = ["nothing", "nothing"]), move("1000", WALLET, RENT));
     await run((db) => (db.script = ["lost", "real"]), move("1000", WALLET, RENT));
-    await run(() => {}, (deps) => runAddMoney(HOUSEHOLD_A, PERSON_A, { amount: "abc", idempotencyKey: KEY }, deps));
+    await run(() => {}, move("abc", WALLET, RENT));
 
     const replay = new StandInDatabase();
-    await runAddMoney(HOUSEHOLD_A, PERSON_A, { amount: "1000", idempotencyKey: KEY }, replay.deps());
-    results.push(await runAddMoney(HOUSEHOLD_A, PERSON_A, { amount: "2000", idempotencyKey: KEY }, replay.deps()));
+    await move("1000", WALLET, RENT)(replay.deps());
+    results.push(await move("2000", WALLET, RENT)(replay.deps()));
     return results;
   }
 
@@ -950,26 +855,13 @@ describe("households: one household can never reach another's money", () => {
     assert.equal(db.otherBalance(B_POT), BigInt(3000000));
   });
 
-  it("add money for A uses A's bank account and A's wallet, never B's, even though the stand-in holds both", async () => {
+  it("move money for B uses B's own wallet and pot", async () => {
     const db = new StandInDatabase();
-    const result = await runAddMoney(HOUSEHOLD_A, PERSON_A, { amount: "1000", idempotencyKey: KEY }, db.deps());
+    const result = await runMoveMoney(HOUSEHOLD_B, PERSON_A, { amount: "1000", fromAccountId: B_WALLET, toAccountId: B_POT, idempotencyKey: KEY }, db.deps());
     assert.deepEqual(result, { status: "done" });
     assert.deepEqual(
       db.posts[0].entries.map((e) => e.account_id),
-      [BANK, WALLET],
-    );
-    assert.equal(db.posts[0].householdId, HOUSEHOLD_A);
-    assert.equal(db.otherBalance(B_BANK), BigInt(-9000000));
-    assert.equal(db.otherBalance(B_WALLET), BigInt(6000000));
-  });
-
-  it("add money for B uses B's own bank account and wallet", async () => {
-    const db = new StandInDatabase();
-    const result = await runAddMoney(HOUSEHOLD_B, PERSON_A, { amount: "1000", idempotencyKey: KEY }, db.deps());
-    assert.deepEqual(result, { status: "done" });
-    assert.deepEqual(
-      db.posts[0].entries.map((e) => e.account_id),
-      [B_BANK, B_WALLET],
+      [B_WALLET, B_POT],
     );
     assert.equal(db.posts[0].householdId, HOUSEHOLD_B);
     assert.equal(db.balance(WALLET), BigInt(1500000));
@@ -978,7 +870,7 @@ describe("households: one household can never reach another's money", () => {
   it("every read of the accounts is for the household given, and only that one", async () => {
     const db = new StandInDatabase();
     const deps = db.deps();
-    await runAddMoney(HOUSEHOLD_A, PERSON_A, { amount: "1000", idempotencyKey: KEY }, deps);
+    await runMoveMoney(HOUSEHOLD_A, PERSON_A, { amount: "1000", fromAccountId: WALLET, toAccountId: RENT, idempotencyKey: KEY }, deps);
     await runMoveMoney(HOUSEHOLD_A, PERSON_A, { amount: "500", fromAccountId: WALLET, toAccountId: RENT, idempotencyKey: KEY_2 }, deps);
     assert.deepEqual(db.loadedHouseholds, [HOUSEHOLD_A, HOUSEHOLD_A]);
   });
@@ -1009,16 +901,6 @@ describe("households: a household id sent with the form is ignored", () => {
     assert.equal(db.posts.length, 0);
     assert.equal(db.otherBalance(B_WALLET), BigInt(6000000));
   });
-
-  it("add money: an extra household_id set to B is ignored, and the money goes to A's wallet", async () => {
-    const db = new StandInDatabase();
-    const input = { amount: "1000", idempotencyKey: KEY, household_id: HOUSEHOLD_B };
-    const result = await runAddMoney(HOUSEHOLD_A, PERSON_A, input as never, db.deps());
-    assert.deepEqual(result, { status: "done" });
-    assert.equal(db.posts[0].householdId, HOUSEHOLD_A);
-    assert.equal(db.balance(WALLET), BigInt(1600000));
-    assert.equal(db.otherBalance(B_WALLET), BigInt(6000000));
-  });
 });
 
 describe("households: a household id that is not a UUID", () => {
@@ -1035,7 +917,6 @@ describe("households: a household id that is not a UUID", () => {
   for (const [label, value] of bad) {
     it(`${label} is refused as unknown, with no read and no post`, async () => {
       const db = new StandInDatabase();
-      assert.deepEqual(await runAddMoney(value, PERSON_A, { amount: "1000", idempotencyKey: KEY }, db.deps()), { status: "refused", code: "unknown" });
       assert.deepEqual(
         await runMoveMoney(value, PERSON_A, { amount: "1000", fromAccountId: WALLET, toAccountId: RENT, idempotencyKey: KEY }, db.deps()),
         { status: "refused", code: "unknown" },
@@ -1047,6 +928,6 @@ describe("households: a household id that is not a UUID", () => {
 
   it("the write switch is still checked first, even before the household", async () => {
     const db = new StandInDatabase(seedAccounts(), false);
-    assert.deepEqual(await runAddMoney("not-a-uuid", PERSON_A, { amount: "1000", idempotencyKey: KEY }, db.deps()), { status: "refused", code: "writes_off" });
+    assert.deepEqual(await runMoveMoney("not-a-uuid", PERSON_A, { amount: "1000", fromAccountId: WALLET, toAccountId: RENT, idempotencyKey: KEY }, db.deps()), { status: "refused", code: "writes_off" });
   });
 });

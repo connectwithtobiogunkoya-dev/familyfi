@@ -15,6 +15,8 @@ import {
   checkWebhookSenderCall,
   createPaymentIntentCall,
   expirePendingPaymentsCall,
+  getMemberPaymentCall,
+  recentMemberPaymentsCall,
   recordWebhookRejectionCall,
   settlePaymentCall,
   type RejectionRecord,
@@ -23,6 +25,8 @@ import {
   type AttachGatewayPaymentResult,
   type CreatePaymentIntentArgs,
   type CreatePaymentIntentResult,
+  type MemberPaymentResult,
+  type RecentPaymentsResult,
   type Rpc,
   type SettlePaymentArgs,
   type SettlePaymentResult,
@@ -101,4 +105,17 @@ export async function recordWebhookRejection(visitorHash: string, reason: Reject
 /** Turn old waiting payments into abandoned (the return page and reconciliation). */
 export async function expirePendingPayments(): Promise<number | null> {
   return expirePendingPaymentsCall(realRpc);
+}
+
+/**
+ * One of the signed-in person's own household's payments (customerId from
+ * their session). Read only: get_member_payment.
+ */
+export async function getMemberPayment(customerId: string, reference: unknown): Promise<MemberPaymentResult> {
+  return getMemberPaymentCall(customerId, reference, realRpc);
+}
+
+/** The signed-in person's household's last payments. Read only: recent_member_payments. */
+export async function recentMemberPayments(customerId: string): Promise<RecentPaymentsResult> {
+  return recentMemberPaymentsCall(customerId, realRpc);
 }

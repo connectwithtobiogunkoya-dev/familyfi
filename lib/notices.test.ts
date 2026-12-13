@@ -9,12 +9,8 @@ import { errorSentence } from "./errors.ts";
 import { NOTICE_CODES, noticeSentence, readNotice } from "./notices.ts";
 
 describe("the fixed notices", () => {
-  it("there are exactly three: added, moved and replayed", () => {
-    assert.deepEqual([...NOTICE_CODES], ["added", "moved", "replayed"]);
-  });
-
-  it("added gives \"Money added to your wallet.\"", () => {
-    assert.equal(noticeSentence("added"), "Money added to your wallet.");
+  it("there are exactly two: moved and replayed (added went with the instant Add money)", () => {
+    assert.deepEqual([...NOTICE_CODES], ["moved", "replayed"]);
   });
 
   it("moved gives \"Money moved.\"", () => {
@@ -28,8 +24,8 @@ describe("the fixed notices", () => {
 });
 
 describe("readNotice: a code from the address bar", () => {
-  it("\"added\" is accepted", () => {
-    assert.equal(readNotice("added"), "Money added to your wallet.");
+  it("\"added\" is no longer accepted", () => {
+    assert.equal(readNotice("added"), null);
   });
 
   it("\"moved\" is accepted", () => {

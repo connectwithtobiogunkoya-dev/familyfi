@@ -189,6 +189,15 @@ export function startRefusalFromDatabase(code: CreateRefusalCode | "unknown"): S
   }
 }
 
+/**
+ * A refusal code from the address, such as /app/add-money?error=ceiling.
+ * Only a code on the fixed list counts; anything else (a list, an unknown
+ * word) gives null, which means "no refusal to show".
+ */
+export function readStartRefusalCode(value: unknown): StartRefusalCode | null {
+  return isOneOf(value, START_REFUSAL_CODES) ? value : null;
+}
+
 /** The one approved sentence for each refusal. Nothing is ever added to them. */
 export function startRefusalSentence(code: StartRefusalCode): string {
   switch (code) {

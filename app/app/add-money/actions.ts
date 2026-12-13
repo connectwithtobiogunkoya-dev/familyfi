@@ -1,31 +1,26 @@
 "use server";
 
-// The server action behind the Add money form.
+// The server action behind the Add money form: "Continue to payment".
 //
 // "use server" means this runs only on the server. The browser can ask
 // for it to run, by submitting the form, but never sees or runs the code.
 // Anyone could also send that request by hand, so this action trusts
-// nothing. The order of checks is in lib/money-actions-core.ts: the write
-// switch first, then the session, then every check in addMoney. The
-// household is the signed-in person's own, from their session, never from
-// the form.
+// nothing. The order of steps is in lib/start-payment-core.ts: the write
+// switch first, then the session, then the amount, then FamilyFi's
+// pending payment, then the payment company. The person comes from their
+// session, never from the form. Nothing here posts to the ledger: money is
+// added only by the payment company's signed message (the webhook).
 
 import { redirect } from "next/navigation";
 
-import { runAddMoneyAction } from "../../../lib/money-actions-core";
-import { addMoney } from "../../../lib/moves";
-import { getSession } from "../../../lib/session";
-import { writesEnabled } from "../../../lib/settings";
+import { startPayment } from "../../../lib/start-payment";
 
-export async function addMoneyAction(formData: FormData): Promise<void> {
-  const path = await runAddMoneyAction(formData, {
-    writesEnabled: () => writesEnabled(),
-    getSession,
-    addMoney,
-  });
+export async function startPaymentAction(formData: FormData): Promise<void> {
+  const address = await startPayment(formData);
 
-  // runAddMoneyAction never throws, so there is no try block here.
-  // redirect works by stopping the action, which is why it must never sit
-  // inside one.
-  redirect(path);
+  // startPayment never throws, so there is no try block here. redirect
+  // works by stopping the action, which is why it must never sit inside
+  // one. The address is either a fixed FamilyFi address or the payment
+  // company's checkout.
+  redirect(address);
 }

@@ -597,6 +597,59 @@ it fails; signed out goes to `/sign-in`, and not-found is only for a
 signed-in person outside the payment's household; the `added` notice is
 removed; CLAUDE.md changes in step 9.
 
+### As built (step 8b): Add money through the payment company
+
+**Starting a payment.** The Add money form's action
+(`app/app/add-money/actions.ts`) hands the form to `startPayment`
+(`lib/start-payment.ts`, server only; the order is in
+`lib/start-payment-core.ts`): the write switch, the session, the amount
+(the only field read), `newReference()`, `createPaymentIntent`,
+`createPayment` through `lib/gateway/client.ts`, `attachGatewayPayment`,
+then `redirect()` outside any try block to the checkout. Each refusal goes
+to `/app/add-money?error=<code>`, read by `readStartRefusalCode` and shown
+with `startRefusalSentence`. If the payment company fails after FamilyFi's
+save, the person sees the unknown sentence and the pending row expires
+after 24 hours. If attaching fails, the person still goes to the checkout.
+A checkout address that is not http or https is treated as a failure.
+There is no one-time form key, so a double tap may start two payments.
+
+**The return page** (`app/app/add-money/return/page.tsx`, rules in
+`lib/return-page-core.ts`): `requireSession()` first (signed out goes to
+`/sign-in`). A reference not in the `fp_` form gives the standard
+not-found page with nothing read. Otherwise `expirePendingPayments` runs
+(a failure is ignored), then `getMemberPayment` (`get_member_payment`);
+unknown, or another household's, gives not-found. Each status shows its
+section K sentence; pending adds "Check again", a plain GET form to the
+same address carrying only the reference. "Back to my household" goes to
+`/app`, the screen with the wallet and pots. If the read cannot be done,
+the page shows the existing sentence "We could not load this right now.
+Please try again." The page title is the existing "Add money".
+
+**Recent payments** on `/app/add-money`: `expirePendingPayments` first (a
+failure is ignored), then `recentMemberPayments` (`recent_member_payments`,
+limit 5). Each line is the amount and its `statusWord`, linking to its
+return page; the reference is never shown as text. The list is hidden
+when empty or when it cannot be read, and shows when writes are paused.
+
+**The two reads** are `getMemberPaymentCall` and `recentMemberPaymentsCall`
+in `lib/payments-db-core.ts` (wrappers in `lib/payments.ts`). Every answer
+is checked: statuses and held reasons against the fixed lists, a held
+reason only on a held payment, amounts whole and from 1 kobo to one
+payment's maximum, references in the `fp_` form, at most 5 items. Anything
+else is "unavailable".
+
+**Removed** (section 3): `runAddMoney`, `AddMoneyInput`, `addMoney`,
+`runAddMoneyAction`, `AddMoneyActionDeps`, `pathAfterAddMoney`, the
+`added` notice and the `"add"` key prefix. Move money,
+`post_transaction_by`, the ceiling, the amount parser and the `replayed`
+notice stay. Old `add-` postings stay in the ledger untouched. Tests
+that used the instant path now use Move money, and the ceiling is tested
+through `ceilingAllows` and `householdTotalKobo`.
+
+**Tests** (stand-ins only): `lib/start-payment.test.ts`,
+`lib/return-page.test.ts`, and new source checks in
+`lib/payments-source.test.ts`. CLAUDE.md is unchanged until step 9.
+
 ## I. Reconciliation
 
 Read-only, written for the Supabase SQL editor first.

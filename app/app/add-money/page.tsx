@@ -1,20 +1,23 @@
 // The Add money screen, at /app/add-money.
 //
-// It shows the wallet's balance and a form to add money to it from the
-// household's bank account. The form only sends what the visitor typed
-// and a one-time key; the server decides everything else.
-
-import { randomUUID } from "node:crypto";
+// It shows the wallet's balance, a form that starts a payment at the
+// simulated test payment company (Hearth Pay), and the household's Recent
+// payments. Nothing on this screen moves money: money is added only when
+// the payment company's signed message arrives (the webhook). The form
+// sends only the amount; the server decides everything else.
 
 import type { Metadata } from "next";
 import { connection } from "next/server";
 
-import { errorSentence, readErrorCode } from "../../../lib/errors";
 import { getHouseholdBalances } from "../../../lib/ledger";
 import { formatNaira } from "../../../lib/money";
+import { readStartRefusalCode, startRefusalSentence } from "../../../lib/payments-core";
+import { expirePendingPayments, recentMemberPayments } from "../../../lib/payments";
+import { PAYMENT_SCREEN_TEXT } from "../../../lib/payment-screen-text";
+import { loadRecentLines, type RecentLine } from "../../../lib/return-page-core";
 import { requireSession } from "../../../lib/session";
 import { writesEnabled } from "../../../lib/settings";
-import { addMoneyAction } from "./actions";
+import { startPaymentAction } from "./actions";
 import styles from "./page.module.css";
 import { SubmitButton } from "./submit-button";
 
@@ -22,13 +25,38 @@ export const metadata: Metadata = {
   title: "FamilyFi",
 };
 
+// The household's last 5 payments, newest first, each linking to its
+// return page. Hidden when there are none, or when they cannot be read.
+function RecentPayments({ lines }: { lines: RecentLine[] }) {
+  if (lines.length === 0) {
+    return null;
+  }
+  return (
+    <section className={styles.recent} aria-labelledby="recent-title">
+      <h2 id="recent-title" className={styles.recentTitle}>
+        {PAYMENT_SCREEN_TEXT.recentTitle}
+      </h2>
+      <ul className={styles.recentList}>
+        {lines.map((line) => (
+          <li key={line.href}>
+            <a href={line.href} className={styles.recentLine}>
+              <span className={styles.recentAmount}>{line.amount}</span>
+              <span className={styles.recentWord}>{line.word}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export default async function AddMoneyPage({
   searchParams,
 }: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
-  // Wait for a real visit, so the page (and its one-time key) is built
-  // fresh every time and never served from a stored copy.
+  // Wait for a real visit, so the page is built fresh every time and never
+  // served from a stored copy.
   await connection();
 
   // The signed-in person, before anything is read. With no session, this
@@ -42,23 +70,29 @@ export default async function AddMoneyPage({
     </a>
   );
 
+  // Recent payments: old waiting payments are expired first (a failure is
+  // ignored), then the person's own household's last 5 are read.
+  const recentLines = await loadRecentLines(person.customerId, { expirePendingPayments, recentMemberPayments });
+
   // The kill switch. When money movement is paused, there is no form at
-  // all, and the database is not even asked for the balance.
+  // all, and the database is not asked for the balance. Recent payments
+  // still show, so a waiting payment can be followed.
   if (!writesEnabled()) {
     return (
       <div className={styles.screen}>
         {backLink}
         <h1 className={styles.title}>Add money</h1>
         <p className={styles.notice} role="status">
-          {errorSentence("writes_off")}
+          {startRefusalSentence("writes_off")}
         </p>
+        <RecentPayments lines={recentLines} />
       </div>
     );
   }
 
-  // An error code from the address, such as ?error=not_enough. Only a
-  // code on the fixed list is shown, as its fixed sentence.
-  const errorCode = readErrorCode((await searchParams).error);
+  // A refusal code from the address, such as ?error=ceiling. Only a code
+  // on the fixed list is shown, as its fixed sentence.
+  const refusalCode = readStartRefusalCode((await searchParams).error);
 
   // The wallet, read from the database: its name and its balance.
   let wallet: { name: string; balance: string } | null = null;
@@ -78,14 +112,10 @@ export default async function AddMoneyPage({
         <p className={styles.notice} role="status">
           We could not load your wallet right now. Please try again.
         </p>
+        <RecentPayments lines={recentLines} />
       </div>
     );
   }
-
-  // A new random key every time the screen is built. If the same form is
-  // sent twice (a double tap, a resend), the key is the same, and the
-  // database moves the money only once.
-  const idempotencyKey = randomUUID();
 
   return (
     <div className={styles.screen}>
@@ -97,15 +127,13 @@ export default async function AddMoneyPage({
         <p className={styles.walletAmount}>{wallet.balance}</p>
       </section>
 
-      {errorCode !== null ? (
+      {refusalCode !== null ? (
         <p className={styles.error} role="alert">
-          {errorSentence(errorCode)}
+          {startRefusalSentence(refusalCode)}
         </p>
       ) : null}
 
-      <form action={addMoneyAction} className={styles.form}>
-        <input type="hidden" name="idempotencyKey" value={idempotencyKey} />
-
+      <form action={startPaymentAction} className={styles.form}>
         <label htmlFor="amount" className={styles.label}>
           Amount (₦)
         </label>
@@ -116,7 +144,7 @@ export default async function AddMoneyPage({
           inputMode="decimal"
           autoComplete="off"
           required
-          aria-describedby="amount-hint"
+          aria-describedby="amount-hint payment-note"
           className={styles.input}
         />
         <p id="amount-hint" className={styles.hint}>
@@ -124,7 +152,12 @@ export default async function AddMoneyPage({
         </p>
 
         <SubmitButton className={styles.button} />
+        <p id="payment-note" className={styles.note}>
+          {PAYMENT_SCREEN_TEXT.note}
+        </p>
       </form>
+
+      <RecentPayments lines={recentLines} />
     </div>
   );
 }

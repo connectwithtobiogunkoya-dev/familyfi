@@ -1,0 +1,72 @@
+/* Styles for the return page.
+ *
+ * Mobile first, matching the other /app screens: one column for a phone
+ * about 400 px wide, centred and never wider than 480 px. Every tap
+ * target is at least 52 px tall.
+ */
+
+.screen {
+  max-width: 480px;
+  margin: 0 auto;
+  color: #111827;
+}
+
+.title {
+  margin: 0 0 16px;
+  font-size: 1.5rem;
+  line-height: 1.3;
+  font-weight: 700;
+}
+
+/* The payment's one sentence. */
+.sentence {
+  margin: 0;
+  padding: 16px 20px;
+  border: 1px solid #d1d5db;
+  border-radius: 12px;
+  background: #f9fafb;
+  font-size: 1.0625rem;
+  line-height: 1.5;
+}
+
+.buttons {
+  display: grid;
+  gap: 12px;
+  margin: 24px 0 0;
+}
+
+.primary,
+.secondary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 52px;
+  padding: 12px 20px;
+  box-sizing: border-box;
+  border-radius: 12px;
+  font-family: inherit;
+  font-size: 1.125rem;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+/* "Check again": dark green, full width. */
+.primary {
+  border: 0;
+  background: #14532d;
+  color: #ffffff;
+}
+
+/* "Back to my household": outlined. */
+.secondary {
+  border: 2px solid #14532d;
+  color: #14532d;
+}
+
+.primary:focus-visible,
+.secondary:focus-visible {
+  outline: 3px solid #2563eb;
+  outline-offset: 2px;
+}

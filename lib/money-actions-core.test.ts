@@ -13,8 +13,9 @@ import { readdirSync, readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
 import { readAccountStatement, readHouseholdBalances, type LedgerReader } from "./ledger-core.ts";
-import { runAddMoneyAction, runMoveMoneyAction, type AddMoneyActionDeps, type MoveMoneyActionDeps } from "./money-actions-core.ts";
-import { runAddMoney, runMoveMoney, type HouseholdAccount, type MoveDeps, type PostRequest } from "./moves-core.ts";
+import * as moneyActions from "./money-actions-core.ts";
+import { runMoveMoneyAction, type MoveMoneyActionDeps } from "./money-actions-core.ts";
+import { runMoveMoney, type HouseholdAccount, type MoveDeps, type PostRequest } from "./moves-core.ts";
 import { resolveSession, type SessionPerson } from "./session-core.ts";
 import { generateSessionToken } from "./session-token.ts";
 
@@ -93,14 +94,6 @@ function actions(session: SessionPerson | null | (() => never), writesOn = true)
     }
     return session;
   };
-  const add: AddMoneyActionDeps = {
-    writesEnabled: () => writesOn,
-    getSession,
-    addMoney: (householdId, createdBy, input) => {
-      moneyCalls += 1;
-      return runAddMoney(householdId, createdBy, input, db.deps);
-    },
-  };
   const move: MoveMoneyActionDeps = {
     writesEnabled: () => writesOn,
     getSession,
@@ -109,20 +102,12 @@ function actions(session: SessionPerson | null | (() => never), writesOn = true)
       return runMoveMoney(householdId, createdBy, input, db.deps);
     },
   };
-  return { add, move, db, sessionAsked: () => sessionAsked, moneyCalls: () => moneyCalls };
+  return { move, db, sessionAsked: () => sessionAsked, moneyCalls: () => moneyCalls };
 }
 
-const addForm = () => formWith({ amount: "100.00", idempotencyKey: randomUUID() });
 const moveForm = (from: string, to: string) => formWith({ amount: "100.00", fromAccountId: from, toAccountId: to, idempotencyKey: randomUUID() });
 
 describe("the money actions with no session", () => {
-  it("Add money: /sign-in, no money call and no database call", async () => {
-    const s = actions(null);
-    assert.equal(await runAddMoneyAction(addForm(), s.add), "/sign-in");
-    assert.equal(s.moneyCalls(), 0);
-    assert.equal(s.db.databaseCalls(), 0);
-  });
-
   it("Move money: /sign-in, no money call and no database call", async () => {
     const s = actions(null);
     assert.equal(await runMoveMoneyAction(moveForm(A.wallet, A.pot), s.move), "/sign-in");
@@ -134,7 +119,6 @@ describe("the money actions with no session", () => {
     const s = actions(() => {
       throw new Error("down");
     });
-    assert.equal(await runAddMoneyAction(addForm(), s.add), "/sign-in");
     assert.equal(await runMoveMoneyAction(moveForm(A.wallet, A.pot), s.move), "/sign-in");
     assert.equal(s.moneyCalls(), 0);
     assert.equal(s.db.databaseCalls(), 0);
@@ -144,7 +128,6 @@ describe("the money actions with no session", () => {
 describe("the write switch is still checked first", () => {
   it("writes off and no session: the paused outcome, not a redirect to /sign-in", async () => {
     const s = actions(null, false);
-    assert.equal(await runAddMoneyAction(addForm(), s.add), "/app/add-money?error=writes_off");
     assert.equal(await runMoveMoneyAction(moveForm(A.wallet, A.pot), s.move), "/app/move-money?error=writes_off");
     assert.equal(s.sessionAsked(), 0);
     assert.equal(s.moneyCalls(), 0);
@@ -153,47 +136,15 @@ describe("the write switch is still checked first", () => {
 
   it("writes off and signed in: still the paused outcome, and nothing is asked", async () => {
     const s = actions(PERSON_A, false);
-    assert.equal(await runAddMoneyAction(addForm(), s.add), "/app/add-money?error=writes_off");
+    assert.equal(await runMoveMoneyAction(moveForm(A.wallet, A.pot), s.move), "/app/move-money?error=writes_off");
     assert.equal(s.sessionAsked(), 0);
     assert.equal(s.db.databaseCalls(), 0);
   });
 });
 
-describe("with person A signed in: Add money", () => {
-  it("uses A's household, A's bank and A's wallet, and posts", async () => {
-    const s = actions(PERSON_A);
-    assert.equal(await runAddMoneyAction(addForm(), s.add), "/app?notice=added");
-    assert.deepEqual(s.db.loadedFor, [HOUSEHOLD_A]);
-    assert.equal(s.db.posted.length, 1);
-    const used = s.db.posted[0].entries.map((entry) => entry.account_id).sort();
-    assert.deepEqual(used, [A.bank, A.wallet].sort());
-  });
-
-  it("the session's household id reaches post_transaction unchanged", async () => {
-    const s = actions(PERSON_A);
-    await runAddMoneyAction(addForm(), s.add);
-    assert.equal(s.db.posted[0].householdId, PERSON_A.householdId);
-  });
-
-  it("a form field named household_id (and similar) is ignored", async () => {
-    const s = actions(PERSON_A);
-    const form = addForm();
-    form.append("household_id", HOUSEHOLD_B);
-    form.append("householdId", HOUSEHOLD_B);
-    form.append("household", HOUSEHOLD_B);
-    await runAddMoneyAction(form, s.add);
-    assert.deepEqual(s.db.loadedFor, [HOUSEHOLD_A]);
-    assert.equal(s.db.posted[0].householdId, HOUSEHOLD_A);
-    assert.ok(!JSON.stringify(s.db.posted).includes(HOUSEHOLD_B));
-  });
-
-  it("B's accounts are never touched", async () => {
-    const s = actions(PERSON_A);
-    await runAddMoneyAction(addForm(), s.add);
-    const text = JSON.stringify(s.db.posted);
-    for (const id of [HOUSEHOLD_B, B.bank, B.wallet, B.pot]) {
-      assert.ok(!text.includes(id));
-    }
+describe("the instant Add money action is gone", () => {
+  it("money-actions-core offers only the Move money action", () => {
+    assert.deepEqual(Object.keys(moneyActions).sort(), ["runMoveMoneyAction"]);
   });
 });
 
@@ -317,6 +268,7 @@ describe("the page source files", () => {
     assert.deepEqual(APP_PAGES.sort(), [
       "app/app/accounts/[id]/page.tsx",
       "app/app/add-money/page.tsx",
+      "app/app/add-money/return/page.tsx",
       "app/app/household/page.tsx",
       "app/app/move-money/page.tsx",
       "app/app/page.tsx",
@@ -347,7 +299,9 @@ describe("the page source files", () => {
   }
 
   it("the money actions take the household from the session only", () => {
-    for (const path of ["app/app/add-money/actions.ts", "app/app/move-money/actions.ts"]) {
+    // Add money's action hands the form to lib/start-payment.ts, which
+    // plugs in getSession; Move money's plugs it in itself.
+    for (const path of ["lib/start-payment.ts", "app/app/move-money/actions.ts"]) {
       const source = read(path);
       assert.match(source, /getSession,/);
       assert.ok(!/household/i.test(source.replace(/\/\/.*$/gm, "")), `${path} names a household outside its comments`);
@@ -373,6 +327,7 @@ describe("the page source files", () => {
     "app/app/accounts/[id]/page.tsx",
     "app/app/add-money/page.tsx",
     "app/app/add-money/actions.ts",
+    "app/app/add-money/return/page.tsx",
     "app/app/move-money/page.tsx",
     "app/app/move-money/actions.ts",
     "lib/money-actions-core.ts",

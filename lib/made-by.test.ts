@@ -11,8 +11,8 @@ import { readdirSync, readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
 import { errorSentence, readErrorCode } from "./errors.ts";
-import { runAddMoneyAction, runMoveMoneyAction, type AddMoneyActionDeps, type MoveMoneyActionDeps } from "./money-actions-core.ts";
-import { runAddMoney, runMoveMoney, type HouseholdAccount, type MoveDeps, type PostOutcome, type PostRequest } from "./moves-core.ts";
+import { runMoveMoneyAction, type MoveMoneyActionDeps } from "./money-actions-core.ts";
+import { runMoveMoney, type HouseholdAccount, type MoveDeps, type PostOutcome, type PostRequest } from "./moves-core.ts";
 import type { SessionPerson } from "./session-core.ts";
 import { madeByLine, toStatementLine } from "./statement.ts";
 
@@ -59,17 +59,12 @@ function database(answer: PostOutcome = { kind: "posted", replayed: false }) {
 
 function actions(session: SessionPerson | null, answer?: PostOutcome, writesOn = true) {
   const db = database(answer);
-  const add: AddMoneyActionDeps = {
-    writesEnabled: () => writesOn,
-    getSession: async () => session,
-    addMoney: (householdId, createdBy, input) => runAddMoney(householdId, createdBy, input, db.deps),
-  };
   const move: MoveMoneyActionDeps = {
     writesEnabled: () => writesOn,
     getSession: async () => session,
     moveMoney: (householdId, createdBy, input) => runMoveMoney(householdId, createdBy, input, db.deps),
   };
-  return { add, move, db };
+  return { move, db };
 }
 
 function formWith(values: Record<string, string>): FormData {
@@ -80,19 +75,10 @@ function formWith(values: Record<string, string>): FormData {
   return form;
 }
 
-const addForm = (extra: Record<string, string> = {}) => formWith({ amount: "100.00", idempotencyKey: randomUUID(), ...extra });
 const moveForm = (extra: Record<string, string> = {}) =>
   formWith({ amount: "100.00", fromAccountId: WALLET, toAccountId: POT, idempotencyKey: randomUUID(), ...extra });
 
 describe("the money actions record who made each transaction", () => {
-  it("Add money passes the session's household and person unchanged", async () => {
-    const s = actions(OWNER);
-    assert.equal(await runAddMoneyAction(addForm(), s.add), "/app?notice=added");
-    assert.equal(s.db.posted.length, 1);
-    assert.equal(s.db.posted[0].householdId, OWNER.householdId);
-    assert.equal(s.db.posted[0].createdBy, OWNER.customerId);
-  });
-
   it("Move money passes the session's household and person unchanged", async () => {
     const s = actions(OWNER);
     assert.equal(await runMoveMoneyAction(moveForm(), s.move), "/app?notice=moved");
@@ -103,11 +89,6 @@ describe("the money actions record who made each transaction", () => {
   it("form fields named created_by, customer_id or household_id change nothing", async () => {
     const extra = { created_by: STRANGER, createdBy: STRANGER, customer_id: STRANGER, household_id: OTHER_HOUSEHOLD };
     for (const run of [
-      async () => {
-        const s = actions(OWNER);
-        await runAddMoneyAction(addForm(extra), s.add);
-        return s.db.posted;
-      },
       async () => {
         const s = actions(OWNER);
         await runMoveMoneyAction(moveForm(extra), s.move);
@@ -123,10 +104,7 @@ describe("the money actions record who made each transaction", () => {
     }
   });
 
-  it("a partner's session works for both, and carries the partner's id", async () => {
-    const add = actions(PARTNER);
-    assert.equal(await runAddMoneyAction(addForm(), add.add), "/app?notice=added");
-    assert.equal(add.db.posted[0].createdBy, PARTNER.customerId);
+  it("a partner's session works, and carries the partner's id", async () => {
     const move = actions(PARTNER);
     assert.equal(await runMoveMoneyAction(moveForm(), move.move), "/app?notice=moved");
     assert.equal(move.db.posted[0].createdBy, PARTNER.customerId);
@@ -135,21 +113,19 @@ describe("the money actions record who made each transaction", () => {
 
   it("no session: /sign-in, and no database call", async () => {
     const s = actions(null);
-    assert.equal(await runAddMoneyAction(addForm(), s.add), "/sign-in");
     assert.equal(await runMoveMoneyAction(moveForm(), s.move), "/sign-in");
     assert.equal(s.db.calls(), 0);
   });
 
   it("writes off: the paused outcome first, even with no session", async () => {
     const s = actions(null, undefined, false);
-    assert.equal(await runAddMoneyAction(addForm(), s.add), "/app/add-money?error=writes_off");
     assert.equal(await runMoveMoneyAction(moveForm(), s.move), "/app/move-money?error=writes_off");
     assert.equal(s.db.calls(), 0);
   });
 
   it("a malformed person id from the caller: unknown, and the database is not asked", async () => {
     const db = database();
-    const result = await runAddMoney(HOUSEHOLD, "not-a-person", { amount: "100", idempotencyKey: randomUUID() }, db.deps);
+    const result = await runMoveMoney(HOUSEHOLD, "not-a-person", { amount: "100", fromAccountId: WALLET, toAccountId: POT, idempotencyKey: randomUUID() }, db.deps);
     assert.deepEqual(result, { status: "refused", code: "unknown" });
     assert.equal(db.calls(), 0);
   });
@@ -163,13 +139,10 @@ describe("not_member and bad_request from the database", () => {
     const code = message.slice(0, message.indexOf(":"));
     it(`${code} goes to the existing "unknown" sentence, with none of the database's words`, async () => {
       const answer: PostOutcome = { kind: "database_error", code: code === "not_member" ? "42501" : "22023", message };
-      const add = actions(OWNER, answer);
-      const addPath = await runAddMoneyAction(addForm(), add.add);
-      assert.equal(addPath, "/app/add-money?error=unknown");
       const move = actions(OWNER, answer);
       const movePath = await runMoveMoneyAction(moveForm(), move.move);
       assert.equal(movePath, "/app/move-money?error=unknown");
-      for (const path of [addPath, movePath]) {
+      for (const path of [movePath]) {
         assert.ok(!path.includes(RAW));
         assert.ok(!path.includes(code));
       }

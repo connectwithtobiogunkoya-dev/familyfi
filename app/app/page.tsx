@@ -57,8 +57,8 @@ export default async function AppHomePage({
   // read just means no banner.
   const lonelyOwner = showLoneOwnerBanner(await readMyHouseholdMembers());
 
-  // A confirmation from the address, such as ?notice=added. Only the exact
-  // codes "added" and "replayed" are accepted, each as a fixed sentence.
+  // A confirmation from the address, such as ?notice=moved. Only the exact
+  // codes "moved" and "replayed" are accepted, each as a fixed sentence.
   const notice = readNotice((await searchParams).notice);
   const canMoveMoney = writesEnabled();
 

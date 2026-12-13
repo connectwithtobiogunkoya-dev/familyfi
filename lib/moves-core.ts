@@ -1,6 +1,6 @@
 // The rules for moving money in FamilyFi.
 //
-// This file decides whether a request to add or move money is allowed,
+// This file decides whether a request to move money is allowed,
 // builds the two ledger entries, and asks the database to post them. It
 // does not talk to the database itself: the caller hands it the ways to
 // do that (the "deps" below). The real ones live in lib/moves.ts, which
@@ -14,7 +14,6 @@
 //   c. the typed amount
 //   d. the account ids, looked up in the one household the site uses
 //   e. which accounts money may move between
-//   f. the household ceiling (Add money only)
 //
 // Nothing here ever throws to the caller. Every outcome is a result:
 // done, replayed, or refused with one code from lib/errors.ts.
@@ -25,8 +24,10 @@ import { normaliseAccountId } from "./statement.ts";
 
 /**
  * The most a household's wallet and pots may hold together:
- * 200,000,000 kobo = ₦2,000,000. Add money is refused if it would take
- * the total over this. (From amendment 2 of the approved Slice 4 plan.)
+ * 200,000,000 kobo = ₦2,000,000. A payment is refused, or held when it
+ * arrives, if it would take the total over this (PAYMENT_LIMITS passes it
+ * to the payment database functions). (From amendment 2 of the approved
+ * Slice 4 plan.)
  */
 export const HOUSEHOLD_CEILING_KOBO = BigInt(200000000);
 
@@ -54,7 +55,7 @@ export type LedgerEntry = { account_id: string; amount_kobo: number };
 
 export type PostRequest = {
   // The household the transaction belongs to: always the one the caller
-  // gave runAddMoney or runMoveMoney, never one from the form.
+  // gave runMoveMoney, never one from the form.
   householdId: string;
   // The member making it: always the one the caller gave, from the same
   // session, never one from the form. post_transaction_by checks they are
@@ -91,11 +92,6 @@ export type MoveDeps = {
   logError: (line: string) => void;
 };
 
-export type AddMoneyInput = {
-  amount: unknown;
-  idempotencyKey: unknown;
-};
-
 export type MoveMoneyInput = {
   amount: unknown;
   fromAccountId: unknown;
@@ -123,10 +119,11 @@ function describeProblem(problem: unknown): string {
 
 /**
  * Check the idempotency key from the form and give the key sent to the
- * database: "add-<uuid>" or "move-<uuid>", lowercase. Anything that is not
- * a properly formed UUID gives null.
+ * database: "move-<uuid>", lowercase. Anything that is not a properly
+ * formed UUID gives null. (Add money now goes through the payment company;
+ * its old "add-" postings stay in the ledger untouched.)
  */
-export function databaseKey(prefix: "add" | "move", value: unknown): string | null {
+export function databaseKey(prefix: "move", value: unknown): string | null {
   const uuid = normaliseAccountId(value);
   return uuid === null ? null : `${prefix}-${uuid}`;
 }
@@ -247,87 +244,6 @@ async function post(deps: MoveDeps, label: string, request: PostRequest): Promis
 
   deps.logError(`${label} failed: no answer from the database on the second try either (${second.message}).`);
   return refused("unknown");
-}
-
-// ---------------------------------------------------------------------
-// Add money: from the household's bank account into its wallet
-// ---------------------------------------------------------------------
-
-// householdId and createdBy are supplied by the caller: the signed-in
-// person's own household and their own id, from their session on the
-// server. Neither is ever read from the form: the input object has no
-// household or person in it, and any extra field the form sends is ignored.
-export async function runAddMoney(householdId: unknown, createdBy: unknown, input: AddMoneyInput, deps: MoveDeps): Promise<MoveResult> {
-  try {
-    // a. The kill switch, before anything else.
-    if (!deps.writesEnabled()) {
-      return refused("writes_off");
-    }
-
-    //    The household: a properly formed UUID, or nothing is done. A bad
-    //    one is a mistake in the app, so it is "unknown", and the database
-    //    is not asked anything.
-    const household = normaliseAccountId(householdId);
-    if (household === null) {
-      return refused("unknown");
-    }
-
-    //    The person making it: a properly formed UUID too, or nothing is
-    //    done and the database is not asked anything.
-    const person = normaliseAccountId(createdBy);
-    if (person === null) {
-      return refused("unknown");
-    }
-
-    // b. The idempotency key.
-    const key = databaseKey("add", input.idempotencyKey);
-    if (key === null) {
-      return refused("unknown");
-    }
-
-    // c. The amount.
-    const amount = readAmount(input.amount);
-    if (typeof amount !== "bigint") {
-      return amount;
-    }
-
-    // d. The accounts, from the database. The caller names none: Add money
-    //    always goes from the household's bank account to its wallet.
-    const accounts = await loadAccounts(deps, household, "addMoney");
-    if (accounts === null) {
-      return refused("unknown");
-    }
-
-    // e. Exactly one bank account and exactly one wallet, both this
-    //    household's own (they come from this household's list only).
-    const banks = accounts.filter((account) => account.kind === "bank_source");
-    const wallets = accounts.filter((account) => account.kind === "wallet");
-    if (banks.length !== 1 || wallets.length !== 1) {
-      deps.logError("addMoney failed: the household does not have exactly one bank account and one wallet.");
-      return refused("unknown");
-    }
-
-    // f. The ceiling.
-    if (!ceilingAllows(householdTotalKobo(accounts), amount)) {
-      return refused("ceiling");
-    }
-
-    // The same household, and the person, go to post_transaction_by. This
-    // check and the database's own refusal of entries on another
-    // household's accounts are two separate layers: either one alone would
-    // stop a mix-up. The database also refuses a person who is not a member
-    // of the household (not_member), which becomes "unknown".
-    return await post(deps, "addMoney", {
-      householdId: household,
-      createdBy: person,
-      description: "Add money to the wallet",
-      idempotencyKey: key,
-      entries: buildEntries(banks[0].account_id, wallets[0].account_id, amount),
-    });
-  } catch (problem) {
-    deps.logError(`addMoney failed unexpectedly: ${describeProblem(problem)}`);
-    return refused("unknown");
-  }
 }
 
 // ---------------------------------------------------------------------

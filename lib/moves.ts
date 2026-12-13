@@ -1,7 +1,8 @@
-// Adding and moving money in FamilyFi: the server-only front door.
+// Moving money in FamilyFi: the server-only front door.
 //
-// addMoney and moveMoney are the only two functions the rest of the app
-// should call to move money. All the rules live in lib/moves-core.ts.
+// moveMoney is the only function the rest of the app should call to move
+// money between the wallet and pots. (Money comes in only through the
+// payment company's signed message, lib/payments.ts.) All the rules live in lib/moves-core.ts.
 // This file plugs the real database into those rules, through the secret
 // key, and so must never reach a visitor's browser.
 import "server-only";
@@ -9,9 +10,7 @@ import "server-only";
 import { createClient } from "@supabase/supabase-js";
 
 import {
-  runAddMoney,
   runMoveMoney,
-  type AddMoneyInput,
   type HouseholdAccount,
   type LoadOutcome,
   type MoveDeps,
@@ -139,15 +138,6 @@ const realDeps: MoveDeps = {
     console.error(line);
   },
 };
-
-/**
- * Add money from the household's bank account into its wallet. The
- * household comes from the caller (the signed-in person's own, from
- * their session on the server), never from the form.
- */
-export async function addMoney(householdId: string, createdBy: string, input: AddMoneyInput): Promise<MoveResult> {
-  return runAddMoney(householdId, createdBy, input, realDeps);
-}
 
 /**
  * Move money from the wallet to a pot, or from a pot to the wallet, within

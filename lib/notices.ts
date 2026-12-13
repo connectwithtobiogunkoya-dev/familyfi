@@ -1,6 +1,6 @@
 // Confirmation messages shown on /app after money has moved.
 //
-// The address carries a short code, such as /app?notice=added. Anyone can
+// The address carries a short code, such as /app?notice=moved. Anyone can
 // type anything into an address, so only the exact codes below are
 // accepted, and each gives one fixed sentence. Text from the address is
 // never shown.
@@ -8,15 +8,13 @@
 import { errorSentence } from "./errors.ts";
 
 /** Every notice there is. */
-export const NOTICE_CODES = ["added", "moved", "replayed"] as const;
+export const NOTICE_CODES = ["moved", "replayed"] as const;
 
 export type NoticeCode = (typeof NOTICE_CODES)[number];
 
 /** The fixed sentence for each notice. */
 export function noticeSentence(code: NoticeCode): string {
   switch (code) {
-    case "added":
-      return "Money added to your wallet.";
     case "moved":
       return "Money moved.";
     case "replayed":

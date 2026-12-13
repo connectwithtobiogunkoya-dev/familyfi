@@ -32,7 +32,18 @@ const GATEWAY_FILES = [
 ];
 const CHECKOUT_PAGE_FILES = ["app/gateway/checkout/[token]/page.tsx", "app/gateway/checkout/[token]/actions.ts", "app/gateway/checkout/[token]/pending-button.tsx"];
 const PAYMENT_FILES = ["lib/payments-core.ts", "lib/payments-db-core.ts", "lib/payments.ts"];
-const ALL_NEW = [...GATEWAY_FILES, ...CHECKOUT_PAGE_FILES, ...PAYMENT_FILES, "lib/app-base-url.ts"];
+// Step 8b: starting a payment, the return page and the Recent payments list.
+const ADD_MONEY_FILES = [
+  "lib/start-payment-core.ts",
+  "lib/start-payment.ts",
+  "lib/return-page-core.ts",
+  "lib/payment-screen-text.ts",
+  "app/app/add-money/page.tsx",
+  "app/app/add-money/actions.ts",
+  "app/app/add-money/submit-button.tsx",
+  "app/app/add-money/return/page.tsx",
+];
+const ALL_NEW = [...GATEWAY_FILES, ...CHECKOUT_PAGE_FILES, ...PAYMENT_FILES, ...ADD_MONEY_FILES, "lib/app-base-url.ts"];
 const NEW_TESTS = [
   "lib/gateway-signing.test.ts",
   "lib/gateway-client.test.ts",
@@ -41,6 +52,8 @@ const NEW_TESTS = [
   "lib/payments-core.test.ts",
   "lib/payments-source.test.ts",
   "lib/payments-webhook.test.ts",
+  "lib/start-payment.test.ts",
+  "lib/return-page.test.ts",
 ];
 
 // The payment company's code with its one allowed database part taken
@@ -221,7 +234,7 @@ describe("FamilyFi's payment code", () => {
 
 describe("every new file", () => {
   it("server-only files say so on their own line", () => {
-    for (const path of ["lib/gateway/signing.ts", "lib/gateway/client.ts", "lib/gateway/store.ts", "lib/gateway/checkout.ts", "lib/payments.ts"]) {
+    for (const path of ["lib/gateway/signing.ts", "lib/gateway/client.ts", "lib/gateway/store.ts", "lib/gateway/checkout.ts", "lib/payments.ts", "lib/start-payment.ts"]) {
       assert.match(read(path), /^import "server-only";$/m, path);
     }
   });
@@ -235,6 +248,9 @@ describe("every new file", () => {
       "lib/gateway/checkout-core.ts",
       "lib/payments-core.ts",
       "lib/payments-db-core.ts",
+      "lib/start-payment-core.ts",
+      "lib/return-page-core.ts",
+      "lib/payment-screen-text.ts",
       "lib/app-base-url.ts",
     ]) {
       assert.ok(!/import "server-only";/.test(read(path)), path);
@@ -243,7 +259,13 @@ describe("every new file", () => {
 
   it("has no forbidden words and no em dashes", () => {
     // This file is left out: it holds the two words as search patterns.
-    for (const path of [...ALL_NEW, ...NEW_TESTS, "app/gateway/checkout/[token]/page.module.css"].filter((p) => p !== "lib/payments-source.test.ts")) {
+    for (const path of [
+      ...ALL_NEW,
+      ...NEW_TESTS,
+      "app/gateway/checkout/[token]/page.module.css",
+      "app/app/add-money/page.module.css",
+      "app/app/add-money/return/page.module.css",
+    ].filter((p) => p !== "lib/payments-source.test.ts")) {
       const text = read(path);
       assert.ok(!/fake/i.test(text), `${path}: forbidden word 1`);
       assert.ok(!/demo/i.test(text), `${path}: forbidden word 2`);
@@ -251,17 +273,128 @@ describe("every new file", () => {
     }
   });
 
-  it("only the webhook route uses the payment code; no FamilyFi page or Add money file does yet", () => {
-    for (const path of filesUnder("app")) {
-      if (path === "app/api/payments/webhook/route.ts") continue;
-      if (CHECKOUT_PAGE_FILES.includes(path)) {
-        // The payment company's own page: its own code, never FamilyFi's.
-        assert.ok(!/lib\/payments/.test(read(path)), path);
-        continue;
-      }
-      const code = read(path);
-      assert.ok(!/lib\/payments|gateway\//.test(code), path);
+  it("only the webhook route, the Add money page and the return page use FamilyFi's payment code", () => {
+    const users = filesUnder("app").filter((path) => /lib\/payments/.test(read(path)));
+    assert.deepEqual(users.sort(), ["app/api/payments/webhook/route.ts", "app/app/add-money/page.tsx", "app/app/add-money/return/page.tsx"]);
+  });
+
+  it("only starting a payment and the webhook use the payment company's door; no page does", () => {
+    const doorUsers = [...filesUnder("lib"), ...filesUnder("app")].filter(
+      (path) => !path.startsWith("lib/gateway/") && !CHECKOUT_PAGE_FILES.includes(path) && !NEW_TESTS.includes(path) && /gateway\//.test(stripComments(read(path))),
+    );
+    assert.deepEqual(doorUsers.sort(), ["app/api/payments/webhook/route.ts", "lib/start-payment-core.ts", "lib/start-payment.ts"]);
+  });
+});
+
+describe("Add money through the payment company (step 8b)", () => {
+  const action = read("app/app/add-money/actions.ts");
+  const page = read("app/app/add-money/page.tsx");
+  const returnPage = read("app/app/add-money/return/page.tsx");
+  const startCore = stripComments(read("lib/start-payment-core.ts"));
+  const returnCore = stripComments(read("lib/return-page-core.ts"));
+
+  it("the action hands the form to startPayment and redirects outside any try block", () => {
+    const code = stripComments(action);
+    assert.match(code, /const address = await startPayment\(formData\);\s+redirect\(address\);/);
+    assert.ok(!/\btry\b/.test(code));
+    assert.ok(!/formData\.get/.test(code));
+  });
+
+  it("starting a payment reads only the amount from the form, and never a household", () => {
+    assert.deepEqual([...startCore.matchAll(/form\.get\("([^"]+)"\)/g)].map((m) => m[1]), ["amount"]);
+    assert.ok(!/household/i.test(startCore));
+    assert.match(startCore, /customerId: person\.customerId/);
+  });
+
+  it("the steps run in the planned order", () => {
+    const order = ["deps.writesEnabled()", "deps.getSession()", "readPaymentAmount(", "deps.newReference()", "deps.createPaymentIntent(", "deps.createPayment(", "deps.attachGatewayPayment(", "return payment.checkoutUrl;"];
+    let last = -1;
+    for (const step of order) {
+      const at = startCore.indexOf(step);
+      assert.ok(at > last, step);
+      last = at;
     }
+  });
+
+  it("the return page and the list never ask the payment company, settle or post", () => {
+    for (const code of [stripComments(returnPage), returnCore, stripComments(page)]) {
+      assert.ok(!/getPaymentStatus|settlePayment|settle_payment|post_transaction|gateway\//.test(code));
+    }
+  });
+
+  it("the return page checks the session first, waits for a visit, and gives the standard not-found outside any try", () => {
+    const code = stripComments(returnPage);
+    assert.ok(code.indexOf("await connection()") < code.indexOf("await requireSession()"));
+    assert.ok(code.indexOf("await requireSession()") < code.indexOf("loadReturnView("));
+    assert.match(code, /if \(view\.kind === "not_found"\) \{\s+notFound\(\);/);
+    assert.ok(!/\btry\b/.test(code));
+  });
+
+  it("Check again is a plain GET to the same page, carrying only the reference", () => {
+    assert.match(returnPage, /<form method="get" action="\/app\/add-money\/return">/);
+    assert.deepEqual([...returnPage.matchAll(/name="([^"]+)"/g)].map((m) => m[1]), ["reference"]);
+    assert.ok(!/"use client"|useEffect|setInterval|setTimeout|refresh/.test(returnPage));
+  });
+
+  it("the return page reads only get_member_payment, after expire", () => {
+    assert.match(returnPage, /loadReturnView\(person\.customerId, reference, \{ expirePendingPayments, getMemberPayment \}\)/);
+    assert.ok(returnCore.indexOf("expireQuietly(deps.expirePendingPayments)") < returnCore.indexOf("deps.getMemberPayment("));
+  });
+
+  it("the Add money page lists Recent payments for the session's person, even when writes are paused", () => {
+    const code = stripComments(page);
+    assert.match(code, /loadRecentLines\(person\.customerId, \{ expirePendingPayments, recentMemberPayments \}\)/);
+    assert.ok(code.indexOf("loadRecentLines(") < code.indexOf("if (!writesEnabled())"));
+    const paused = code.slice(code.indexOf("if (!writesEnabled())"), code.indexOf("const refusalCode"));
+    assert.match(paused, /<RecentPayments lines=\{recentLines\} \/>/);
+    assert.ok(!/<form/.test(paused));
+  });
+
+  it("no reference is shown as text: a line shows only its amount and word", () => {
+    assert.ok(!/\{[^}]*\.reference\}/.test(page));
+    assert.match(page, /<span className=\{styles\.recentAmount\}>\{line\.amount\}<\/span>/);
+    assert.match(page, /<span className=\{styles\.recentWord\}>\{line\.word\}<\/span>/);
+    assert.ok(!/>\s*\{reference\}\s*</.test(returnPage));
+  });
+
+  it("the form sends only the amount: no key, no household, no person", () => {
+    const form = page.slice(page.indexOf("<form action={startPaymentAction}"), page.indexOf("</form>"));
+    assert.deepEqual([...form.matchAll(/name="([^"]+)"/g)].map((m) => m[1]), ["amount"]);
+  });
+
+  it("the new words are the approved ones", () => {
+    const text = read("lib/payment-screen-text.ts");
+    for (const words of ["Continue to payment", "Starting payment...", "You will go to a simulated test payment page. No real money moves.", "Recent payments", "Check again", "Back to my household"]) {
+      assert.ok(text.includes(`"${words}"`), words);
+    }
+  });
+});
+
+describe("the instant Add money is gone (section 3)", () => {
+  const appCode = [...filesUnder("lib"), ...filesUnder("app")].filter((path) => !/\.test\.ts$/.test(path));
+
+  it("nothing defines or calls addMoney, runAddMoney, runAddMoneyAction or pathAfterAddMoney", () => {
+    for (const path of appCode) {
+      assert.ok(!/\b(addMoney|runAddMoney|runAddMoneyAction|AddMoneyActionDeps|AddMoneyInput|pathAfterAddMoney)\b/.test(stripComments(read(path))), path);
+    }
+  });
+
+  it("no app file posts from the bank to the wallet any more", () => {
+    for (const path of appCode) {
+      const code = stripComments(read(path));
+      assert.ok(!/Add money to the wallet/.test(code), path);
+      assert.ok(!/databaseKey\("add"/.test(code), path);
+    }
+    assert.match(stripComments(read("lib/moves-core.ts")), /export function databaseKey\(prefix: "move", value: unknown\)/);
+  });
+
+  it("the added notice is gone; moved and replayed stay", () => {
+    assert.match(read("lib/notices.ts"), /export const NOTICE_CODES = \["moved", "replayed"\] as const;/);
+  });
+
+  it("Move money and post_transaction_by are still there", () => {
+    assert.match(read("lib/moves.ts"), /export async function moveMoney\(/);
+    assert.match(read("lib/moves.ts"), /\.rpc\("post_transaction_by", \{/);
   });
 });
 

@@ -7,6 +7,8 @@
 //   checkWebhookSenderCall     check_webhook_sender
 //   recordWebhookRejectionCall record_webhook_rejection
 //   expirePendingPaymentsCall  expire_pending_payments
+//   getMemberPaymentCall       get_member_payment (read only)
+//   recentMemberPaymentsCall   recent_member_payments (read only)
 // release_held_payment is not here: the plan keeps the release for the
 // SQL editor only (docs/slice-7-plan.md, decision 3).
 //
@@ -29,6 +31,8 @@ import {
   ATTACH_RESULTS,
   CREATE_REFUSAL_CODES,
   EVENT_TYPES,
+  HELD_REASONS,
+  PAYMENT_STATUSES,
   PAYMENT_LIMITS,
   REJECTION_REASONS,
   SETTLE_RESULTS,
@@ -39,6 +43,8 @@ import {
   type AttachRefusalCode,
   type AttachResult,
   type EventType,
+  type HeldReason,
+  type PaymentStatus,
   type RejectionReason,
   type SettleResult,
   type StartRefusalCode,
@@ -309,4 +315,104 @@ export async function expirePendingPaymentsCall(rpc: Rpc): Promise<number | null
     return null;
   }
   return count;
+}
+
+// ---------------------------------------------------------------------
+// get_member_payment and recent_member_payments (read only)
+// ---------------------------------------------------------------------
+
+/** A kobo amount from a read: a positive whole number no larger than one payment may be. */
+function readKobo(value: unknown): bigint | null {
+  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 1) {
+    return null;
+  }
+  const kobo = BigInt(value);
+  return kobo <= PAYMENT_LIMITS.maxPerPaymentKobo ? kobo : null;
+}
+
+export type MemberPaymentResult =
+  | { status: "found"; paymentStatus: PaymentStatus; heldReason: HeldReason | null; amountKobo: bigint }
+  | { status: "not_found" }
+  | { status: "unavailable" };
+
+/**
+ * One of the signed-in person's own household's payments, by reference.
+ * A reference not in the "fp_" form is not_found without asking the
+ * database. The database finds the household from the person, so another
+ * household's payment, or an unknown one, is not_found. Any failure, or
+ * an answer in the wrong shape, is "unavailable".
+ */
+export async function getMemberPaymentCall(customerId: string, reference: unknown, rpc: Rpc): Promise<MemberPaymentResult> {
+  if (!isReference(reference)) {
+    return { status: "not_found" };
+  }
+  const person = normaliseAccountId(customerId);
+  if (person === null) {
+    return { status: "unavailable" };
+  }
+
+  const answer = await call(rpc, "get_member_payment", { p_customer_id: person, p_reference: reference });
+  if (answer === null || answer.error) {
+    return { status: "unavailable" };
+  }
+  const word = field(answer.data, "status");
+  if (word === "not_found") {
+    return { status: "not_found" };
+  }
+  if (word !== "found") {
+    return { status: "unavailable" };
+  }
+
+  const paymentStatus = field(answer.data, "payment_status");
+  const heldReason = field(answer.data, "held_reason");
+  const amountKobo = readKobo(field(answer.data, "amount_kobo"));
+  if (!isOneOf(paymentStatus, PAYMENT_STATUSES) || amountKobo === null) {
+    return { status: "unavailable" };
+  }
+  if (heldReason !== null && !isOneOf(heldReason, HELD_REASONS)) {
+    return { status: "unavailable" };
+  }
+  // Only a held payment has a reason.
+  if (heldReason !== null && paymentStatus !== "held") {
+    return { status: "unavailable" };
+  }
+  return { status: "found", paymentStatus, heldReason, amountKobo };
+}
+
+/** How many payments the Add money page lists. */
+export const RECENT_PAYMENTS_SHOWN = 5;
+
+/** One line of the Recent payments list: never the held reason. */
+export type RecentPayment = { reference: string; amountKobo: bigint; status: PaymentStatus };
+
+export type RecentPaymentsResult = { status: "listed"; payments: RecentPayment[] } | { status: "unavailable" };
+
+/**
+ * The signed-in person's own household's last payments, newest first, as
+ * the database orders them. Every item is checked; one item in the wrong
+ * shape, or more items than asked for, makes the whole answer
+ * "unavailable".
+ */
+export async function recentMemberPaymentsCall(customerId: string, rpc: Rpc): Promise<RecentPaymentsResult> {
+  const person = normaliseAccountId(customerId);
+  if (person === null) {
+    return { status: "unavailable" };
+  }
+
+  const answer = await call(rpc, "recent_member_payments", { p_customer_id: person, p_limit: RECENT_PAYMENTS_SHOWN });
+  if (answer === null || answer.error || !Array.isArray(answer.data) || answer.data.length > RECENT_PAYMENTS_SHOWN) {
+    return { status: "unavailable" };
+  }
+
+  const payments: RecentPayment[] = [];
+  for (const item of answer.data as unknown[]) {
+    const reference = field(item, "reference");
+    const status = field(item, "status");
+    const amountKobo = readKobo(field(item, "amount_kobo"));
+    if (!isReference(reference) || !isOneOf(status, PAYMENT_STATUSES) || amountKobo === null) {
+      return { status: "unavailable" };
+    }
+    payments.push({ reference, amountKobo, status });
+  }
+  return { status: "listed", payments };
 }
