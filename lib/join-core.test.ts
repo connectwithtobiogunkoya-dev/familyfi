@@ -161,6 +161,22 @@ describe("runJoin: the early exits make no database call", () => {
   });
 });
 
+describe("runJoin: the test email and phone digits", () => {
+  it("4 digits from the form are sent as they are", async () => {
+    const s = standIn();
+    await runJoin({ ...FORM, testContactDigits: "9001" }, CONTEXT, s.deps);
+    assert.equal(s.calls[0].testContactDigits, "9001");
+  });
+
+  for (const sent of [undefined, null, "", "901", "90011", "9o01", 9001]) {
+    it(`${JSON.stringify(sent) ?? "nothing"} is sent as null, so the database picks new digits`, async () => {
+      const s = standIn();
+      await runJoin({ ...FORM, testContactDigits: sent }, CONTEXT, s.deps);
+      assert.equal(s.calls[0].testContactDigits, null);
+    });
+  }
+});
+
 describe("runJoin: the call", () => {
   it("sends only fingerprints and the locked copy, never the plain codes or token", async () => {
     const s = standIn();
@@ -270,7 +286,7 @@ describe("runJoinAction", () => {
   it("reads only the eight named fields", () => {
     const asked: string[] = [];
     readJoinForm({ get: (name) => (asked.push(name), null) });
-    assert.deepEqual(asked.sort(), ["bvn", "date_of_birth", "full_name", "invite_code", "nin", "role", "terms"]);
+    assert.deepEqual(asked.sort(), ["bvn", "date_of_birth", "full_name", "invite_code", "nin", "role", "terms", "test_contact_digits"]);
   });
 
   it("a household_id in the form never reaches the database", async () => {

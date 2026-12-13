@@ -59,6 +59,7 @@ const HOUSEHOLD_ARGS: CreateHouseholdArgs = {
   tokenHash: HEX_C,
   idleDays: 30,
   absoluteDays: 180,
+  testContactDigits: "1234",
 };
 
 const SIGN_IN_ARGS: SignInArgs = {
@@ -71,8 +72,8 @@ const SIGN_IN_ARGS: SignInArgs = {
   absoluteDays: 180,
 };
 
-describe("createHouseholdCall: the 17 arguments, in order and with their types", () => {
-  it("calls create_household with exactly the migration's 17 arguments, in order", async () => {
+describe("createHouseholdCall: the 18 arguments, in order and with their types", () => {
+  it("calls create_household with exactly the migration's 18 arguments, in order", async () => {
     const { rpc, calls } = standInRpc({ data: { customer_id: CUSTOMER, household_id: HOUSEHOLD, session_id: SESSION }, error: null, status: 200 });
     await createHouseholdCall(HOUSEHOLD_ARGS, rpc);
     assert.equal(calls.length, 1);
@@ -95,8 +96,9 @@ describe("createHouseholdCall: the 17 arguments, in order and with their types",
       ["p_token_hash", "string"],
       ["p_idle_days", "number"],
       ["p_absolute_days", "number"],
+      ["p_test_contact_digits", "string"],
     ];
-    assert.equal(expected.length, 17);
+    assert.equal(expected.length, 18);
     assert.deepEqual(Object.keys(calls[0].args), expected.map(([name]) => name));
     for (const [name, type] of expected) {
       assert.equal(typeof calls[0].args[name], type, name);
@@ -107,6 +109,12 @@ describe("createHouseholdCall: the 17 arguments, in order and with their types",
     const { rpc, calls } = standInRpc({ data: { customer_id: CUSTOMER, household_id: HOUSEHOLD, session_id: SESSION }, error: null, status: 200 });
     await createHouseholdCall(HOUSEHOLD_ARGS, rpc);
     assert.deepEqual(Object.values(calls[0].args), Object.values(HOUSEHOLD_ARGS));
+  });
+
+  it("sends no digits as null, so the database picks new ones", async () => {
+    const { rpc, calls } = standInRpc({ data: { customer_id: CUSTOMER, household_id: HOUSEHOLD, session_id: SESSION }, error: null, status: 200 });
+    await createHouseholdCall({ ...HOUSEHOLD_ARGS, testContactDigits: null }, rpc);
+    assert.equal(calls[0].args.p_test_contact_digits, null);
   });
 
   it("a good answer gives ok with the three ids", async () => {

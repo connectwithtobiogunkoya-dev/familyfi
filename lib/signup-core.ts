@@ -30,6 +30,7 @@ import type { CreateHouseholdArgs, CreateHouseholdResult } from "./auth-db-core.
 import { AUTH_LIMITS, maxSignUpsPerVisitor, signUpRefusalSentence, type SignUpRefusalCode } from "./auth-limits.ts";
 import { checkIdentity, type FieldError, type IdentityField, type IdentityInput } from "./identity.ts";
 import { CURRENT_KEY_VERSION } from "./secrets-core.ts";
+import { readTestContactDigits } from "./test-contact-core.ts";
 import { sessionTokenFingerprint } from "./session-token.ts";
 import { visitorFingerprint } from "./visitor.ts";
 
@@ -62,7 +63,14 @@ function refused(code: SignUpRefusalCode | "unknown"): SignUpResult {
   return { status: "refused", code, message: signUpRefusalSentence(code) };
 }
 
-export async function runSignUp(rawForm: IdentityInput, context: SignUpContext, deps: SignUpDeps): Promise<SignUpResult> {
+/**
+ * What the sign-up form sends: the identity fields, plus the 4 digits the
+ * form showed for the test email and phone (not a checked field: anything
+ * but exactly 4 digits is sent as null).
+ */
+export type SignUpInput = IdentityInput & { testContactDigits?: unknown };
+
+export async function runSignUp(rawForm: SignUpInput, context: SignUpContext, deps: SignUpDeps): Promise<SignUpResult> {
   // a. The sign-up switch.
   if (!deps.signupsEnabled()) {
     return { status: "paused" };
@@ -110,6 +118,7 @@ export async function runSignUp(rawForm: IdentityInput, context: SignUpContext, 
       tokenHash: sessionTokenFingerprint(sessionToken),
       idleDays: AUTH_LIMITS.sessionIdleDays,
       absoluteDays: AUTH_LIMITS.sessionAbsoluteDays,
+      testContactDigits: readTestContactDigits(rawForm.testContactDigits),
     };
 
     // f. One call. No retry: see createHouseholdCall in lib/auth-db-core.ts.

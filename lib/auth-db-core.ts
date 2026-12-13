@@ -66,6 +66,9 @@ export type CreateHouseholdArgs = {
   tokenHash: string;
   idleDays: number;
   absoluteDays: number;
+  // The 4 digits the form showed, or null. The database uses them only if
+  // they are still free, and always makes the email itself.
+  testContactDigits: string | null;
 };
 
 export type CreateHouseholdResult =
@@ -73,7 +76,7 @@ export type CreateHouseholdResult =
   | { ok: false; code: SignUpRefusalCode | "unknown" };
 
 /**
- * Call create_household once, with its 17 arguments in the order the
+ * Call create_household once, with its 18 arguments in the order the
  * migration defines them.
  *
  * There is deliberately NO automatic retry. If an answer were lost after
@@ -101,6 +104,7 @@ export async function createHouseholdCall(args: CreateHouseholdArgs, rpc: Rpc): 
     p_token_hash: args.tokenHash,
     p_idle_days: args.idleDays,
     p_absolute_days: args.absoluteDays,
+    p_test_contact_digits: args.testContactDigits,
   });
 
   if (answer === null || answer.status === 0) {
@@ -549,6 +553,8 @@ export type JoinHouseholdArgs = {
   tokenHash: string;
   idleDays: number;
   absoluteDays: number;
+  // The 4 digits the form showed, or null (see CreateHouseholdArgs).
+  testContactDigits: string | null;
 };
 
 export type JoinHouseholdResult =
@@ -558,7 +564,7 @@ export type JoinHouseholdResult =
   | { status: "refused"; code: JoinRefusalCode | "unknown" };
 
 /**
- * Call join_household once, with its 19 arguments in the migration's
+ * Call join_household once, with its 20 arguments in the migration's
  * order. "joined", "invite_not_valid" and "too_many_attempts" are normal
  * results; a raised refusal gives only its code. There is deliberately NO
  * automatic retry, for the same reason as createHouseholdCall.
@@ -584,6 +590,7 @@ export async function joinHouseholdCall(args: JoinHouseholdArgs, rpc: Rpc): Prom
     p_token_hash: args.tokenHash,
     p_idle_days: args.idleDays,
     p_absolute_days: args.absoluteDays,
+    p_test_contact_digits: args.testContactDigits,
   });
   if (answer === null || answer.status === 0) {
     return { status: "refused", code: "unknown" };

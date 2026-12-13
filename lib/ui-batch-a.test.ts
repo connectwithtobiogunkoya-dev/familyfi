@@ -22,7 +22,8 @@ describe("sign-up", () => {
   });
 
   it("First name and Last name are never sent; one hidden full_name sends them joined", () => {
-    assert.match(fields, /<input type="hidden" name="full_name" value=\{joinFullName\(values\.firstName, values\.lastName\)\} \/>/);
+    assert.match(fields, /const fullName = joinFullName\(values\.firstName, values\.lastName\);/);
+    assert.match(fields, /<input type="hidden" name="full_name" value=\{fullName\} \/>/);
     assert.match(fields, /id="first_name"\s+data-field="firstName"/);
     assert.match(fields, /id="last_name"\s+data-field="lastName"/);
     assert.ok(!/name="first_name"|name="last_name"/.test(fields));

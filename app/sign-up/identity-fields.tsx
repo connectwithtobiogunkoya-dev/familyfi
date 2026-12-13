@@ -9,8 +9,14 @@
 // they are never sent. One hidden field, full_name, sends them joined by a
 // space: the one full name the server already reads and checks.
 //
-// There is no phone box: the database makes a test phone and a test
-// email itself (identity step 1). The form shows only an example email.
+// The test email and phone: two read-only boxes. When the email box is
+// focused, the form picks 4 random digits and shows
+// "<first>.<last>.<digits>@familyfi.test" and "+234 000 000 <digits>",
+// made by the same rules as the database (lib/test-contact-core.ts). The
+// email follows the names as they change. Only the 4 digits are sent
+// (test_contact_digits); the database makes the email itself from the name
+// and those digits, or new ones if they are taken by then, and the success
+// page shows the final email and phone.
 //
 // usePersonChecks runs the server's own rules in the browser
 // (lib/person-form-core.ts): a field's sentence shows once the visitor
@@ -27,7 +33,14 @@ import {
   type PersonProblems,
   type PersonValues,
 } from "../../lib/person-form-core";
-import { TEST_EMAIL_EXAMPLE } from "../../lib/test-contact-core";
+import {
+  randomContactDigits,
+  TEST_EMAIL_EXAMPLE,
+  TEST_EMAIL_LABEL,
+  TEST_PHONE_LABEL,
+  testEmailFor,
+  testPhoneFor,
+} from "../../lib/test-contact-core";
 import styles from "./page.module.css";
 
 export { EMPTY_PERSON, type PersonValues } from "../../lib/person-form-core";
@@ -111,9 +124,14 @@ export function PersonFields({
   // used) sits under Last name, the second of the two boxes.
   const lastNameProblems: PersonProblems = { lastName: problems.lastName ?? problems.fullName };
 
+  // The 4 digits, picked the first time the email box is focused.
+  const [digits, setDigits] = useState<string | null>(null);
+  const fullName = joinFullName(values.firstName, values.lastName);
+
   return (
     <>
-      <input type="hidden" name="full_name" value={joinFullName(values.firstName, values.lastName)} />
+      <input type="hidden" name="full_name" value={fullName} />
+      <input type="hidden" name="test_contact_digits" value={digits ?? ""} />
 
       <label htmlFor="first_name" className={styles.label}>
         First name
@@ -149,9 +167,43 @@ export function PersonFields({
       />
       <FieldProblem field="lastName" problems={lastNameProblems} />
 
-      {/* Read only: an example. The real test email and phone are made by
-          the database and shown once the account is created. */}
-      <p className={styles.identityNote}>{TEST_EMAIL_EXAMPLE}</p>
+      {/* Read only. The final test email and phone are shown once the
+          account is created. */}
+      <p id="test_contact_note" className={styles.identityNote}>
+        {TEST_EMAIL_EXAMPLE}
+      </p>
+
+      <label htmlFor="test_email" className={styles.label}>
+        {TEST_EMAIL_LABEL}
+      </label>
+      <input
+        id="test_email"
+        type="text"
+        readOnly
+        autoComplete="off"
+        spellCheck={false}
+        value={digits === null ? "" : testEmailFor(fullName, digits)}
+        onFocus={() => {
+          if (digits === null) {
+            setDigits(randomContactDigits(secureRandom));
+          }
+        }}
+        aria-describedby="test_contact_note"
+        className={`${styles.input} ${styles.readOnly}`}
+      />
+
+      <label htmlFor="test_phone" className={styles.label}>
+        {TEST_PHONE_LABEL}
+      </label>
+      <input
+        id="test_phone"
+        type="text"
+        readOnly
+        autoComplete="off"
+        value={digits === null ? "" : testPhoneFor(digits)}
+        aria-describedby="test_contact_note"
+        className={`${styles.input} ${styles.readOnly}`}
+      />
 
       <label htmlFor="date_of_birth" className={styles.label}>
         Date of birth

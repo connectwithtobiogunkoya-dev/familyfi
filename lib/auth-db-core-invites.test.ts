@@ -155,9 +155,10 @@ describe("joinHouseholdCall", () => {
     tokenHash: HEX("4"),
     idleDays: 30,
     absoluteDays: 180,
+    testContactDigits: "0042",
   };
 
-  it("calls join_household with its 19 arguments in the migration's order, with their types", async () => {
+  it("calls join_household with its 20 arguments in the migration's order, with their types", async () => {
     const { rpc, calls } = standInRpc(ok({ status: "invite_not_valid" }));
     await joinHouseholdCall(ARGS, rpc);
     assert.equal(calls[0].name, "join_household");
@@ -181,13 +182,20 @@ describe("joinHouseholdCall", () => {
       ["p_token_hash", "string"],
       ["p_idle_days", "number"],
       ["p_absolute_days", "number"],
+      ["p_test_contact_digits", "string"],
     ];
-    assert.equal(expected.length, 19);
+    assert.equal(expected.length, 20);
     assert.deepEqual(Object.keys(calls[0].args), expected.map(([name]) => name));
     for (const [name, type] of expected) {
       assert.equal(typeof calls[0].args[name], type, name);
     }
     assert.deepEqual(Object.values(calls[0].args), Object.values(ARGS));
+  });
+
+  it("sends no digits as null, so the database picks new ones", async () => {
+    const { rpc, calls } = standInRpc(ok({ status: "invite_not_valid" }));
+    await joinHouseholdCall({ ...ARGS, testContactDigits: null }, rpc);
+    assert.equal(calls[0].args.p_test_contact_digits, null);
   });
 
   it("joined gives the three ids", async () => {

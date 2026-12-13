@@ -156,10 +156,10 @@ describe("the real-database test file", () => {
 });
 
 describe("the forms and pages", () => {
-  it("sign-up and Join have no phone box, and show the example email instead", () => {
+  it("sign-up and Join have no phone box to type in, and show the example email", () => {
     const fields = read("app/sign-up/identity-fields.tsx");
     assert.doesNotMatch(fields, /name="phone"|id="phone"|values\.phone/);
-    assert.match(fields, /<p className=\{styles\.identityNote\}>\{TEST_EMAIL_EXAMPLE\}<\/p>/);
+    assert.match(fields, /<p id="test_contact_note" className=\{styles\.identityNote\}>\s*\{TEST_EMAIL_EXAMPLE\}\s*<\/p>/);
     assert.equal(TEST_EMAIL_EXAMPLE, "Your test email will look like ada.okafor.1234@familyfi.test");
     assert.doesNotMatch(read("app/join/join-form.tsx"), /phone/);
   });

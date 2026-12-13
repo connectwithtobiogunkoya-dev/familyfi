@@ -12,9 +12,8 @@ import { readdirSync, readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
 import { signUpRefusalSentence } from "./auth-limits.ts";
-import type { IdentityInput } from "./identity.ts";
 import { readSignUpForm, runSignUpAction, type SignUpActionDeps } from "./signup-action-core.ts";
-import { runSignUp, type SignUpContext, type SignUpResult } from "./signup-core.ts";
+import { runSignUp, type SignUpContext, type SignUpInput, type SignUpResult } from "./signup-core.ts";
 import { generalSentence, INITIAL_SIGN_UP_STATE, SIGNUPS_PAUSED_SENTENCE, type SignUpFormState } from "./signup-form-state.ts";
 
 const SESSION_TOKEN = "aTok_7Hn3k2LqP9sVwXyZ0aBcDeFgHiJkLmNoPqRsTuV";
@@ -29,6 +28,7 @@ const TYPED = {
   bvn: "00033334444",
   household_name: "Okafor home",
   terms: "on",
+  test_contact_digits: "1234",
 };
 
 const TYPED_SECRETS = ["Ada Okafor", "00012345678", "1990-05-17", "00011112222", "00033334444", "Okafor home", SESSION_TOKEN, ACCESS_CODE, ACCESS_CODE.replace(/-/g, "")];
@@ -42,7 +42,7 @@ function formWith(values: Record<string, string>): FormData {
 }
 
 function standIn(answer: SignUpResult | (() => never)) {
-  const seen: Array<{ rawForm: IdentityInput; context: SignUpContext }> = [];
+  const seen: Array<{ rawForm: SignUpInput; context: SignUpContext }> = [];
   const cookies: string[] = [];
   const deps: SignUpActionDeps = {
     signUp: async (rawForm, context) => {
@@ -79,7 +79,7 @@ const NON_OK: Array<[label: string, result: SignUpResult]> = [
   ["unknown", { status: "refused", code: "unknown", message: signUpRefusalSentence("unknown") }],
 ];
 
-describe("readSignUpForm: only the seven named fields", () => {
+describe("readSignUpForm: only the eight named fields", () => {
   it("reads each field by its form name", () => {
     assert.deepEqual(readSignUpForm(formWith(TYPED)), {
       fullName: "Ada Okafor",
@@ -89,6 +89,7 @@ describe("readSignUpForm: only the seven named fields", () => {
       bvn: "00033334444",
       householdName: "Okafor home",
       testTermsAccepted: true,
+      testContactDigits: "1234",
     });
   });
 
@@ -101,7 +102,7 @@ describe("readSignUpForm: only the seven named fields", () => {
   it("asks the form for no other name", () => {
     const asked: string[] = [];
     readSignUpForm({ get: (name) => (asked.push(name), null) });
-    assert.deepEqual(asked.sort(), ["bvn", "date_of_birth", "full_name", "household_name", "nin", "role", "terms"]);
+    assert.deepEqual(asked.sort(), ["bvn", "date_of_birth", "full_name", "household_name", "nin", "role", "terms", "test_contact_digits"]);
   });
 });
 
@@ -128,6 +129,7 @@ describe("runSignUpAction: extra fields are ignored", () => {
       "householdName",
       "nin",
       "role",
+      "testContactDigits",
       "testTermsAccepted",
     ]);
   });

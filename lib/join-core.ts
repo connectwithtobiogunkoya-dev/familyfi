@@ -37,6 +37,7 @@ import { joinSentence, type JoinRefusalCode } from "./invite-rules.ts";
 import { CURRENT_KEY_VERSION } from "./secrets-core.ts";
 import { sessionTokenFingerprint } from "./session-token.ts";
 import { SIGNUPS_PAUSED_SENTENCE } from "./signup-form-state.ts";
+import { readTestContactDigits } from "./test-contact-core.ts";
 import { visitorFingerprint } from "./visitor.ts";
 
 /** What the Join form sends, before any checking. No household name. */
@@ -48,6 +49,9 @@ export type JoinInput = {
   nin: unknown;
   bvn: unknown;
   testTermsAccepted: unknown;
+  // The 4 digits the form showed for the test email and phone. Not a
+  // checked field: anything but exactly 4 digits is sent as null.
+  testContactDigits?: unknown;
 };
 
 export type JoinContext = {
@@ -143,6 +147,7 @@ export async function runJoin(rawForm: JoinInput, context: JoinContext, deps: Jo
       tokenHash: sessionTokenFingerprint(sessionToken),
       idleDays: AUTH_LIMITS.sessionIdleDays,
       absoluteDays: AUTH_LIMITS.sessionAbsoluteDays,
+      testContactDigits: readTestContactDigits(rawForm.testContactDigits),
     };
 
     // f. One call. No retry: see joinHouseholdCall in lib/auth-db-core.ts.

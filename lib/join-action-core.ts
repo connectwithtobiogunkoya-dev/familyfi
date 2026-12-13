@@ -29,6 +29,7 @@ export const JOIN_FORM_FIELDS = [
   "nin",
   "bvn",
   "terms",
+  "test_contact_digits",
 ] as const;
 
 export type JoinActionOutcome = { redirectTo: "/set-pin?then=welcome" } | JoinFormState;
@@ -47,7 +48,11 @@ function tryAgain(): JoinFormState {
   return { status: "refused", fields: {}, message: joinSentence("unknown") };
 }
 
-/** Read the seven fields, and nothing else, from the form. */
+/**
+ * Read the eight fields, and nothing else, from the form. test_contact_digits
+ * is the 4 digits of the test email and phone the form showed; the server
+ * checks them and the database picks new ones if they are not usable.
+ */
 export function readJoinForm(form: FormSource): JoinInput {
   return {
     inviteCode: form.get("invite_code"),
@@ -58,6 +63,7 @@ export function readJoinForm(form: FormSource): JoinInput {
     bvn: form.get("bvn"),
     // A ticked checkbox sends "on". Anything else counts as not ticked.
     testTermsAccepted: form.get("terms") === "on",
+    testContactDigits: form.get("test_contact_digits"),
   };
 }
 

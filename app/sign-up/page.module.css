@@ -77,6 +77,14 @@
   width: 100%;
 }
 
+/* The test email and phone: read only, so they look set apart from the
+   boxes the visitor types in. */
+.readOnly {
+  background: var(--ff-page);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .input[aria-invalid="true"] {
   border-color: var(--ff-danger);
 }

@@ -128,6 +128,22 @@ describe("runSignUp: the early exits make no database call", () => {
   });
 });
 
+describe("runSignUp: the test email and phone digits", () => {
+  it("4 digits from the form are sent as they are", async () => {
+    const s = standIn();
+    await runSignUp({ ...FORM, testContactDigits: "0042" }, CONTEXT, s.deps);
+    assert.equal(s.calls[0].testContactDigits, "0042");
+  });
+
+  for (const sent of [undefined, null, "", "123", "12345", "12a4", " 1234", "1234 ", 1234, ["1234"]]) {
+    it(`${JSON.stringify(sent) ?? "nothing"} is sent as null, so the database picks new digits`, async () => {
+      const s = standIn();
+      await runSignUp({ ...FORM, testContactDigits: sent }, CONTEXT, s.deps);
+      assert.equal(s.calls[0].testContactDigits, null);
+    });
+  }
+});
+
 describe("runSignUp: a good sign-up", () => {
   it("returns only ok and the session token", async () => {
     const s = standIn();

@@ -8,13 +8,12 @@ import "server-only";
 
 import { generateAccessCode } from "./access-code.ts";
 import { createHousehold } from "./auth-db.ts";
-import type { IdentityInput } from "./identity.ts";
 import { getAccessCodeKeys, getVisitorKey } from "./secrets.ts";
 import { generateSessionToken } from "./session-token.ts";
 import { signupsEnabled } from "./settings.ts";
-import { runSignUp, type SignUpContext, type SignUpResult } from "./signup-core.ts";
+import { runSignUp, type SignUpContext, type SignUpInput, type SignUpResult } from "./signup-core.ts";
 
-export async function signUp(rawForm: IdentityInput, context: SignUpContext): Promise<SignUpResult> {
+export async function signUp(rawForm: SignUpInput, context: SignUpContext): Promise<SignUpResult> {
   return runSignUp(rawForm, context, {
     signupsEnabled: () => signupsEnabled(),
     accessCodeKeys: getAccessCodeKeys,
