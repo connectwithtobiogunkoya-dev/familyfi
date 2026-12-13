@@ -7,8 +7,20 @@
 
 .screen {
   max-width: 480px;
-  margin: 0 auto;
+  margin: 56px auto 0;
   color: var(--ff-ink);
+  padding: 28px 20px 32px;
+  border-radius: 24px;
+  background: var(--ff-card);
+  box-shadow: var(--ff-shadow-raised);
+  box-sizing: border-box;
+  font-family: var(--ff-font), system-ui, sans-serif;
+}
+
+/* Inputs and buttons take the page's typeface. :where keeps this rule
+ * weaker than any class, so a class that picks its own font still wins. */
+.screen :where(input, select, button, textarea) {
+  font-family: inherit;
 }
 
 .title {
@@ -37,7 +49,7 @@
   justify-content: center;
   min-height: 52px;
   padding: 12px 20px;
-  border-radius: 12px;
+  border-radius: 999px;
   font-size: 1.125rem;
   font-weight: 700;
   text-decoration: none;
@@ -46,14 +58,16 @@
 
 /* "Create your household": full width, forest. */
 .primary {
-  background: var(--ff-primary-deep);
+  background: var(--ff-primary);
   color: var(--ff-card);
 }
 
 /* "Sign in": outlined. */
 .secondary {
-  border: 2px solid var(--ff-primary-deep);
+  border: none;
   color: var(--ff-primary-deep);
+  border-radius: 999px;
+  background: var(--ff-tint);
 }
 
 .primary:focus-visible,
@@ -89,5 +103,5 @@
   position: fixed;
   inset: 0;
   z-index: -1;
-  background: var(--ff-page);
+  background: var(--ff-gradient) top / 100% 240px no-repeat, var(--ff-page);
 }

@@ -77,3 +77,53 @@ describe("the new look on the signed-in screens", () => {
     }
   });
 });
+
+describe("the new look before signing in (splash, intro, auth, front page)", () => {
+  const SHEETS = [
+    "app/page.module.css",
+    "app/sign-in/page.module.css",
+    "app/sign-up/page.module.css",
+    "app/welcome/page.module.css",
+    "app/intro/page.module.css",
+  ];
+
+  for (const path of SHEETS) {
+    it(`${path}: a white card sheet on a deep teal gradient top, in FamilyFi's typeface`, () => {
+      const css = read(path);
+      assert.match(css, /\.screen \{[^}]*border-radius: 24px;[^}]*background: var\(--ff-card\);[^}]*box-shadow: var\(--ff-shadow-raised\);[^}]*font-family: var\(--ff-font\), system-ui, sans-serif;/);
+      assert.match(css, /background: var\(--ff-gradient\) top \/ 100% 240px no-repeat, var\(--ff-page\);/);
+      assert.match(css, /\.screen :where\(input, select, button, textarea\) \{\s*font-family: inherit;\s*\}/);
+    });
+  }
+
+  it("the splash is the deep teal gradient with white text and a mint dot", () => {
+    const css = read("app/intro/page.module.css");
+    assert.match(css, /\.splash \{[^}]*background: var\(--ff-gradient\);[^}]*color: var\(--ff-card\);/);
+    assert.match(css, /\.splashAccent \{[^}]*background: var\(--ff-tint\);/);
+  });
+
+  it("the green buttons are full-width pills on every one of these screens", () => {
+    for (const path of SHEETS) {
+      const all = rules(read(path));
+      for (const [selector, body] of all) {
+        // The chosen Husband or Wife box is a choice tile, not a button.
+        if (/background: var\(--ff-primary\);/.test(body) && selector !== ".roleChosen") {
+          const combined = all
+            .filter(([other]) => other.split(",").map((part) => part.trim()).includes(selector))
+            .map(([, otherBody]) => otherBody)
+            .join("\n");
+          // Only a button is at least 52 px tall; the intro's small accent bar is not one.
+          if (!/min-height: 52px;/.test(combined)) {
+            continue;
+          }
+          assert.match(combined, /border-radius: 999px;/, `${path} ${selector}`);
+          assert.match(combined, /color: var\(--ff-card\);/, `${path} ${selector}`);
+        }
+      }
+    }
+  });
+
+  it("the sign-in code box keeps its monospace font (the :where rule is weaker)", () => {
+    assert.match(read("app/sign-in/page.module.css"), /\.input \{[^}]*font-family: ui-monospace/);
+  });
+});

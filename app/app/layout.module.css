@@ -22,7 +22,8 @@
   background: var(--ff-page);
 }
 
-/* Inputs and buttons do not take the page's typeface on their own. */
-.shell :is(input, select, button, textarea) {
+/* Inputs and buttons take the page's typeface. :where keeps this rule
+ * weaker than any class, so a class that picks its own font still wins. */
+.shell :where(input, select, button, textarea) {
   font-family: inherit;
 }

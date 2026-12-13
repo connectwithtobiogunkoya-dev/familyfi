@@ -7,8 +7,20 @@
 
 .screen {
   max-width: 480px;
-  margin: 0 auto;
+  margin: 56px auto 0;
   color: var(--ff-ink);
+  padding: 28px 20px 32px;
+  border-radius: 24px;
+  background: var(--ff-card);
+  box-shadow: var(--ff-shadow-raised);
+  box-sizing: border-box;
+  font-family: var(--ff-font), system-ui, sans-serif;
+}
+
+/* Inputs and buttons take the page's typeface. :where keeps this rule
+ * weaker than any class, so a class that picks its own font still wins. */
+.screen :where(input, select, button, textarea) {
+  font-family: inherit;
 }
 
 .back {
@@ -26,17 +38,18 @@
   font-size: 1.5rem;
   line-height: 1.3;
   font-weight: 700;
+  color: var(--ff-primary-deep);
 }
 
 /* The test-environment note, or the paused sentence. */
 .notice {
   margin: 0 0 16px;
   padding: 16px 20px;
-  border: 1px solid var(--ff-line);
-  border-radius: 12px;
-  background: var(--ff-card);
+  border-radius: 16px;
+  background: var(--ff-tint);
   font-size: 1rem;
   line-height: 1.5;
+  color: var(--ff-primary-deep);
 }
 
 .form {
@@ -54,8 +67,8 @@
 .input {
   min-height: 52px;
   padding: 12px 14px;
-  border: 1px solid var(--ff-ink);
-  border-radius: 12px;
+  border: 1.5px solid var(--ff-line);
+  border-radius: 14px;
   font-size: 1.125rem;
   font-family: inherit;
   color: var(--ff-ink);
@@ -95,8 +108,8 @@
   justify-content: center;
   min-height: 52px;
   padding: 12px;
-  border: 2px solid var(--ff-ink);
-  border-radius: 12px;
+  border: 1.5px solid var(--ff-line);
+  border-radius: 14px;
   background: var(--ff-card);
   font-size: 1.125rem;
   font-weight: 600;
@@ -104,8 +117,8 @@
 }
 
 .roleChosen {
-  border-color: var(--ff-primary-deep);
-  background: var(--ff-primary-deep);
+  border-color: var(--ff-primary);
+  background: var(--ff-primary);
   color: var(--ff-card);
 }
 
@@ -144,19 +157,20 @@
 .error {
   margin: 20px 0 0;
   padding: 14px 16px;
-  border: 1px solid var(--ff-danger);
-  border-radius: 12px;
+  border-radius: 20px;
   background: var(--ff-card);
   font-size: 1rem;
   line-height: 1.5;
-  color: var(--ff-ink);
+  color: var(--ff-danger);
+  box-shadow: var(--ff-shadow);
+  font-weight: 600;
 }
 
 .button,
 .secondary {
   min-height: 52px;
   padding: 12px 20px;
-  border-radius: 12px;
+  border-radius: 999px;
   font-size: 1.125rem;
   font-weight: 700;
   font-family: inherit;
@@ -166,21 +180,25 @@
 /* "Check my details": full width, forest. */
 .button {
   margin: 20px 0 0;
-  border: 0;
-  background: var(--ff-primary-deep);
+  border: none;
+  background: var(--ff-primary);
   color: var(--ff-card);
+  border-radius: 999px;
+  width: 100%;
 }
 
 .button:disabled {
-  background: var(--ff-ink);
   cursor: progress;
+  opacity: 0.7;
 }
 
 /* "Fill in test details": an outlined button, so it is not mistaken for sending. */
 .secondary {
-  border: 2px solid var(--ff-primary-deep);
-  background: var(--ff-card);
+  border: none;
+  background: var(--ff-tint);
   color: var(--ff-primary-deep);
+  border-radius: 999px;
+  width: 100%;
 }
 
 .input:focus-visible,
@@ -199,5 +217,5 @@
   position: fixed;
   inset: 0;
   z-index: -1;
-  background: var(--ff-page);
+  background: var(--ff-gradient) top / 100% 240px no-repeat, var(--ff-page);
 }

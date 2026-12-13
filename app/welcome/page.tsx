@@ -25,7 +25,7 @@ export const metadata: Metadata = {
 // reads correctly for an owner and a partner alike.
 const LOAD_FAILED_SENTENCE = "We could not load this right now. Please try again.";
 
-// "View my profile": an outlined link, full width and 52 px tall.
+// "View my profile": a mint pill, full width and 52 px tall.
 const VIEW_PROFILE_LINK = {
   display: "flex",
   alignItems: "center",
@@ -33,8 +33,9 @@ const VIEW_PROFILE_LINK = {
   margin: "16px 0 0",
   minHeight: "52px",
   padding: "12px 20px",
-  border: "2px solid var(--ff-primary-deep)",
-  borderRadius: "12px",
+  border: "none",
+  background: "var(--ff-tint)",
+  borderRadius: "999px",
   color: "var(--ff-primary-deep)",
   fontSize: "1.125rem",
   fontWeight: 700,
