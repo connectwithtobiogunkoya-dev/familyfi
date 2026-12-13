@@ -8,10 +8,10 @@
 .button {
   min-height: 52px;
   padding: 12px 20px;
-  border: 2px solid #374151;
+  border: 2px solid var(--ff-ink);
   border-radius: 12px;
-  background: #ffffff;
-  color: #111827;
+  background: var(--ff-surface);
+  color: var(--ff-ink);
   font-size: 1.125rem;
   font-weight: 700;
   font-family: inherit;
@@ -20,10 +20,10 @@
 
 .button:disabled {
   cursor: progress;
-  color: #4b5563;
+  color: var(--ff-muted);
 }
 
 .button:focus-visible {
-  outline: 3px solid #2563eb;
+  outline: 3px solid var(--ff-forest);
   outline-offset: 2px;
 }

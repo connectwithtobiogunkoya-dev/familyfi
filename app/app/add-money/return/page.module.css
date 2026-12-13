@@ -8,7 +8,7 @@
 .screen {
   max-width: 480px;
   margin: 0 auto;
-  color: #111827;
+  color: var(--ff-ink);
 }
 
 .title {
@@ -22,9 +22,9 @@
 .sentence {
   margin: 0;
   padding: 16px 20px;
-  border: 1px solid #d1d5db;
+  border: 1px solid var(--ff-line);
   border-radius: 12px;
-  background: #f9fafb;
+  background: var(--ff-surface);
   font-size: 1.0625rem;
   line-height: 1.5;
 }
@@ -52,21 +52,21 @@
   cursor: pointer;
 }
 
-/* "Check again": dark green, full width. */
+/* "Check again": forest, full width. */
 .primary {
   border: 0;
-  background: #14532d;
-  color: #ffffff;
+  background: var(--ff-forest);
+  color: var(--ff-beige);
 }
 
 /* "Back to my household": outlined. */
 .secondary {
-  border: 2px solid #14532d;
-  color: #14532d;
+  border: 2px solid var(--ff-forest);
+  color: var(--ff-forest);
 }
 
 .primary:focus-visible,
 .secondary:focus-visible {
-  outline: 3px solid #2563eb;
+  outline: 3px solid var(--ff-forest);
   outline-offset: 2px;
 }

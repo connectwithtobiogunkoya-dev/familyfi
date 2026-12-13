@@ -7,7 +7,7 @@
 .screen {
   max-width: 480px;
   margin: 0 auto;
-  color: #111827;
+  color: var(--ff-ink);
 }
 
 /* "‹ Back to balances": a large enough target for a thumb. */
@@ -16,7 +16,7 @@
   margin: 0 0 16px;
   padding: 8px 0;
   font-size: 1rem;
-  color: #14532d;
+  color: var(--ff-forest);
   font-weight: 600;
   text-decoration: none;
 }
@@ -28,12 +28,12 @@
   font-weight: 700;
 }
 
-/* The wallet's balance: the same dark green card as on /app. */
+/* The wallet's balance: the same forest card as on /app. */
 .wallet {
   padding: 20px;
   border-radius: 16px;
-  background: #14532d;
-  color: #ffffff;
+  background: var(--ff-forest);
+  color: var(--ff-beige);
 }
 
 .walletLabel {
@@ -55,21 +55,21 @@
 .error {
   margin: 16px 0 0;
   padding: 14px 16px;
-  border: 1px solid #9a3412;
+  border: 1px solid var(--ff-danger);
   border-radius: 12px;
-  background: #ffffff;
+  background: var(--ff-surface);
   font-size: 1rem;
   line-height: 1.5;
-  color: #111827;
+  color: var(--ff-ink);
 }
 
 /* The paused sentence, or a calm sentence when the wallet cannot load. */
 .notice {
   margin: 0;
   padding: 16px 20px;
-  border: 1px solid #d1d5db;
+  border: 1px solid var(--ff-line);
   border-radius: 12px;
-  background: #f9fafb;
+  background: var(--ff-surface);
   font-size: 1rem;
   line-height: 1.5;
 }
@@ -89,19 +89,19 @@
 .input {
   min-height: 52px;
   padding: 12px 14px;
-  border: 1px solid #374151;
+  border: 1px solid var(--ff-ink);
   border-radius: 12px;
   font-size: 1.25rem;
   font-family: inherit;
-  color: #111827;
-  background: #ffffff;
+  color: var(--ff-ink);
+  background: var(--ff-surface);
   font-variant-numeric: tabular-nums;
 }
 
 .input:focus-visible,
 .button:focus-visible,
 .back:focus-visible {
-  outline: 3px solid #2563eb;
+  outline: 3px solid var(--ff-forest);
   outline-offset: 2px;
 }
 
@@ -109,7 +109,7 @@
   margin: 8px 0 20px;
   font-size: 0.875rem;
   line-height: 1.4;
-  color: #4b5563;
+  color: var(--ff-muted);
 }
 
 /* "Add money": a full-width button, at least 52 px tall. */
@@ -118,8 +118,8 @@
   padding: 12px 20px;
   border: 0;
   border-radius: 12px;
-  background: #14532d;
-  color: #ffffff;
+  background: var(--ff-forest);
+  color: var(--ff-beige);
   font-size: 1.125rem;
   font-weight: 700;
   font-family: inherit;
@@ -128,7 +128,7 @@
 
 /* While the form is being sent. */
 .button:disabled {
-  background: #374151;
+  background: var(--ff-ink);
   cursor: progress;
 }
 
@@ -137,7 +137,7 @@
   margin: 12px 0 0;
   font-size: 0.875rem;
   line-height: 1.4;
-  color: #4b5563;
+  color: var(--ff-muted);
 }
 
 /* "Recent payments": the household's last 5, each a 52 px link to its
@@ -157,7 +157,7 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  border-top: 1px solid #d1d5db;
+  border-top: 1px solid var(--ff-line);
 }
 
 .recentLine {
@@ -167,13 +167,13 @@
   gap: 12px;
   min-height: 52px;
   padding: 8px 4px;
-  border-bottom: 1px solid #d1d5db;
-  color: #111827;
+  border-bottom: 1px solid var(--ff-line);
+  color: var(--ff-ink);
   text-decoration: none;
 }
 
 .recentLine:focus-visible {
-  outline: 3px solid #2563eb;
+  outline: 3px solid var(--ff-forest);
   outline-offset: 2px;
 }
 
@@ -185,6 +185,6 @@
 
 .recentWord {
   font-size: 1rem;
-  color: #14532d;
+  color: var(--ff-forest);
   font-weight: 600;
 }

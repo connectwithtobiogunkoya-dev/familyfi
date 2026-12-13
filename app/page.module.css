@@ -8,7 +8,7 @@
 .screen {
   max-width: 480px;
   margin: 0 auto;
-  color: #111827;
+  color: var(--ff-ink);
 }
 
 .title {
@@ -16,7 +16,7 @@
   font-size: 2rem;
   line-height: 1.2;
   font-weight: 700;
-  color: #14532d;
+  color: var(--ff-forest);
 }
 
 .line {
@@ -44,21 +44,21 @@
   box-sizing: border-box;
 }
 
-/* "Create your household": full width, dark green. */
+/* "Create your household": full width, forest. */
 .primary {
-  background: #14532d;
-  color: #ffffff;
+  background: var(--ff-forest);
+  color: var(--ff-beige);
 }
 
 /* "Sign in": outlined. */
 .secondary {
-  border: 2px solid #14532d;
-  color: #14532d;
+  border: 2px solid var(--ff-forest);
+  color: var(--ff-forest);
 }
 
 .primary:focus-visible,
 .secondary:focus-visible {
-  outline: 3px solid #2563eb;
+  outline: 3px solid var(--ff-forest);
   outline-offset: 2px;
 }
 
@@ -70,7 +70,7 @@
   justify-content: center;
   min-height: 52px;
   margin: 8px 0 0;
-  color: #14532d;
+  color: var(--ff-forest);
   font-size: 1rem;
   font-weight: 600;
   text-decoration: underline;
@@ -78,6 +78,16 @@
 }
 
 .inviteLink:focus-visible {
-  outline: 3px solid #2563eb;
+  outline: 3px solid var(--ff-forest);
   outline-offset: 2px;
+}
+
+/* Beige behind the whole page, for this screen only (the payment
+ * company's checkout page keeps its own background). */
+.screen::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: var(--ff-beige);
 }

@@ -279,8 +279,15 @@ describe("every new file", () => {
   });
 
   it("only starting a payment and the webhook use the payment company's door; no page does", () => {
+    // Test files are skipped: they only read files (the restyle check in
+    // lib/brand.test.ts reads the checkout page's styles by name).
     const doorUsers = [...filesUnder("lib"), ...filesUnder("app")].filter(
-      (path) => !path.startsWith("lib/gateway/") && !CHECKOUT_PAGE_FILES.includes(path) && !NEW_TESTS.includes(path) && /gateway\//.test(stripComments(read(path))),
+      (path) =>
+        !path.startsWith("lib/gateway/") &&
+        !CHECKOUT_PAGE_FILES.includes(path) &&
+        !NEW_TESTS.includes(path) &&
+        !path.endsWith(".test.ts") &&
+        /gateway\//.test(stripComments(read(path))),
     );
     assert.deepEqual(doorUsers.sort(), ["app/api/payments/webhook/route.ts", "lib/start-payment-core.ts", "lib/start-payment.ts"]);
   });

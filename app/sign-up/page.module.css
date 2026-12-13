@@ -8,7 +8,7 @@
 .screen {
   max-width: 480px;
   margin: 0 auto;
-  color: #111827;
+  color: var(--ff-ink);
 }
 
 .back {
@@ -16,7 +16,7 @@
   margin: 0 0 16px;
   padding: 8px 0;
   font-size: 1rem;
-  color: #14532d;
+  color: var(--ff-forest);
   font-weight: 600;
   text-decoration: none;
 }
@@ -32,9 +32,9 @@
 .notice {
   margin: 0 0 16px;
   padding: 16px 20px;
-  border: 1px solid #d1d5db;
+  border: 1px solid var(--ff-line);
   border-radius: 12px;
-  background: #f9fafb;
+  background: var(--ff-surface);
   font-size: 1rem;
   line-height: 1.5;
 }
@@ -54,18 +54,18 @@
 .input {
   min-height: 52px;
   padding: 12px 14px;
-  border: 1px solid #374151;
+  border: 1px solid var(--ff-ink);
   border-radius: 12px;
   font-size: 1.125rem;
   font-family: inherit;
-  color: #111827;
-  background: #ffffff;
+  color: var(--ff-ink);
+  background: var(--ff-surface);
   box-sizing: border-box;
   width: 100%;
 }
 
 .input[aria-invalid="true"] {
-  border-color: #9a3412;
+  border-color: var(--ff-danger);
 }
 
 /* The sentence beside a field with a problem. */
@@ -73,7 +73,7 @@
   margin: 6px 0 0;
   font-size: 0.9375rem;
   line-height: 1.4;
-  color: #9a3412;
+  color: var(--ff-danger);
 }
 
 /* Husband or Wife: two big choices side by side. */
@@ -95,18 +95,18 @@
   justify-content: center;
   min-height: 52px;
   padding: 12px;
-  border: 2px solid #374151;
+  border: 2px solid var(--ff-ink);
   border-radius: 12px;
-  background: #ffffff;
+  background: var(--ff-surface);
   font-size: 1.125rem;
   font-weight: 600;
   cursor: pointer;
 }
 
 .roleChosen {
-  border-color: #14532d;
-  background: #14532d;
-  color: #ffffff;
+  border-color: var(--ff-forest);
+  background: var(--ff-forest);
+  color: var(--ff-beige);
 }
 
 /* The radio itself is hidden from sight but still reachable by keyboard. */
@@ -118,7 +118,7 @@
 }
 
 .role:focus-within {
-  outline: 3px solid #2563eb;
+  outline: 3px solid var(--ff-forest);
   outline-offset: 2px;
 }
 
@@ -144,12 +144,12 @@
 .error {
   margin: 20px 0 0;
   padding: 14px 16px;
-  border: 1px solid #9a3412;
+  border: 1px solid var(--ff-danger);
   border-radius: 12px;
-  background: #ffffff;
+  background: var(--ff-surface);
   font-size: 1rem;
   line-height: 1.5;
-  color: #111827;
+  color: var(--ff-ink);
 }
 
 .button,
@@ -163,24 +163,24 @@
   cursor: pointer;
 }
 
-/* "Check my details": full width, dark green. */
+/* "Check my details": full width, forest. */
 .button {
   margin: 20px 0 0;
   border: 0;
-  background: #14532d;
-  color: #ffffff;
+  background: var(--ff-forest);
+  color: var(--ff-beige);
 }
 
 .button:disabled {
-  background: #374151;
+  background: var(--ff-ink);
   cursor: progress;
 }
 
 /* "Fill in test details": an outlined button, so it is not mistaken for sending. */
 .secondary {
-  border: 2px solid #14532d;
-  background: #ffffff;
-  color: #14532d;
+  border: 2px solid var(--ff-forest);
+  background: var(--ff-surface);
+  color: var(--ff-forest);
 }
 
 .input:focus-visible,
@@ -188,6 +188,16 @@
 .secondary:focus-visible,
 .back:focus-visible,
 .termsBox:focus-visible {
-  outline: 3px solid #2563eb;
+  outline: 3px solid var(--ff-forest);
   outline-offset: 2px;
+}
+
+/* Beige behind the whole page, for this screen only (the payment
+ * company's checkout page keeps its own background). */
+.screen::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: var(--ff-beige);
 }

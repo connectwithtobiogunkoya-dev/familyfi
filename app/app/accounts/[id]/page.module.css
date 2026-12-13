@@ -7,7 +7,7 @@
 .screen {
   max-width: 480px;
   margin: 0 auto;
-  color: #111827;
+  color: var(--ff-ink);
 }
 
 /* "‹ Back to balances": a large enough target for a thumb. */
@@ -16,13 +16,13 @@
   margin: 0 0 16px;
   padding: 8px 0;
   font-size: 1rem;
-  color: #14532d;
+  color: var(--ff-forest);
   font-weight: 600;
   text-decoration: none;
 }
 
 .back:focus-visible {
-  outline: 3px solid #2563eb;
+  outline: 3px solid var(--ff-forest);
   outline-offset: 2px;
 }
 
@@ -38,7 +38,7 @@
   margin: 0;
   font-size: 1rem;
   line-height: 1.4;
-  color: #374151;
+  color: var(--ff-ink);
 }
 
 .balance {
@@ -59,12 +59,12 @@
   gap: 12px;
 }
 
-/* One line: white card with a grey outline, like the pot cards. */
+/* One line: a light card with an outline, like the pot cards. */
 .line {
   padding: 14px 16px;
-  border: 1px solid #d1d5db;
+  border: 1px solid var(--ff-line);
   border-radius: 12px;
-  background: #ffffff;
+  background: var(--ff-surface);
 }
 
 /* Two things side by side: text on the left, amount on the right. */
@@ -95,7 +95,7 @@
 .date {
   font-size: 0.875rem;
   line-height: 1.4;
-  color: #4b5563;
+  color: var(--ff-muted);
 }
 
 /* "In" and "Out". The word carries the meaning; colour only helps. */
@@ -108,18 +108,18 @@
 }
 
 .directionIn {
-  color: #166534;
+  color: var(--ff-forest);
 }
 
 .directionOut {
-  color: #9a3412;
+  color: var(--ff-danger);
 }
 
 .after {
   margin: 8px 0 0;
   font-size: 0.875rem;
   line-height: 1.4;
-  color: #374151;
+  color: var(--ff-ink);
   font-variant-numeric: tabular-nums;
 }
 
@@ -128,7 +128,7 @@
   margin: 6px 0 0;
   font-size: 0.875rem;
   line-height: 1.4;
-  color: #4b5563;
+  color: var(--ff-muted);
   overflow-wrap: anywhere;
 }
 
@@ -136,9 +136,9 @@
 .notice {
   margin: 0;
   padding: 16px 20px;
-  border: 1px solid #d1d5db;
+  border: 1px solid var(--ff-line);
   border-radius: 12px;
-  background: #f9fafb;
+  background: var(--ff-surface);
   font-size: 1rem;
   line-height: 1.5;
 }
@@ -148,6 +148,6 @@
   margin: 16px 0 0;
   font-size: 0.875rem;
   line-height: 1.4;
-  color: #4b5563;
+  color: var(--ff-muted);
   text-align: center;
 }

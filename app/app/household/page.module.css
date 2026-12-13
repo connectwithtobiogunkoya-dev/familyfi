@@ -8,7 +8,7 @@
 .screen {
   max-width: 480px;
   margin: 0 auto;
-  color: #111827;
+  color: var(--ff-ink);
 }
 
 /* "‹ Back to my household": a large enough target for a thumb. */
@@ -18,7 +18,7 @@
   min-height: 52px;
   margin: 0 0 8px;
   font-size: 1rem;
-  color: #14532d;
+  color: var(--ff-forest);
   font-weight: 600;
   text-decoration: none;
 }
@@ -45,9 +45,9 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  border: 1px solid #d1d5db;
+  border: 1px solid var(--ff-line);
   border-radius: 12px;
-  background: #ffffff;
+  background: var(--ff-surface);
 }
 
 .member {
@@ -57,7 +57,7 @@
   gap: 16px;
   min-height: 52px;
   padding: 0 16px;
-  border-top: 1px solid #e5e7eb;
+  border-top: 1px solid var(--ff-line);
   font-size: 1rem;
   box-sizing: border-box;
 }
@@ -73,20 +73,20 @@
 
 .you {
   font-weight: 400;
-  color: #4b5563;
+  color: var(--ff-muted);
 }
 
 .memberRole {
   flex: none;
-  color: #4b5563;
+  color: var(--ff-muted);
 }
 
-/* The invite code: the same dark green card as the wallet on /app. */
+/* The invite code: the same forest card as the wallet on /app. */
 .codeCard {
   padding: 20px;
   border-radius: 16px;
-  background: #14532d;
-  color: #ffffff;
+  background: var(--ff-forest);
+  color: var(--ff-beige);
 }
 
 .code {
@@ -111,16 +111,16 @@
   margin: 8px 0 0;
   font-size: 1rem;
   font-weight: 600;
-  color: #14532d;
+  color: var(--ff-forest);
 }
 
 /* A calm sentence: a full household, a partner, or something that failed. */
 .notice {
   margin: 0 0 16px;
   padding: 16px 20px;
-  border: 1px solid #d1d5db;
+  border: 1px solid var(--ff-line);
   border-radius: 12px;
-  background: #f9fafb;
+  background: var(--ff-surface);
   font-size: 1rem;
   line-height: 1.5;
 }
@@ -129,9 +129,9 @@
 .error {
   margin: 0 0 16px;
   padding: 14px 16px;
-  border: 1px solid #9a3412;
+  border: 1px solid var(--ff-danger);
   border-radius: 12px;
-  background: #ffffff;
+  background: var(--ff-surface);
   font-size: 1rem;
   line-height: 1.5;
 }
@@ -141,14 +141,14 @@
   display: grid;
 }
 
-/* The create button: full width, dark green, at least 52 px tall. */
+/* The create button: full width, forest, at least 52 px tall. */
 .button {
   min-height: 52px;
   padding: 12px 20px;
   border: 0;
   border-radius: 12px;
-  background: #14532d;
-  color: #ffffff;
+  background: var(--ff-forest);
+  color: var(--ff-beige);
   font-size: 1.125rem;
   font-weight: 700;
   font-family: inherit;
@@ -156,12 +156,12 @@
 }
 
 .button:disabled {
-  background: #374151;
+  background: var(--ff-ink);
   cursor: progress;
 }
 
 .back:focus-visible,
 .button:focus-visible {
-  outline: 3px solid #2563eb;
+  outline: 3px solid var(--ff-forest);
   outline-offset: 2px;
 }

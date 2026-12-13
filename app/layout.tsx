@@ -25,9 +25,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <body style={{ margin: 0, fontFamily: "system-ui, sans-serif" }}>
-        {/* The palette as CSS variables (lib/palette.ts). Screens that use
-            them read var(--ff-forest) and so on; existing screens keep
-            their own colours for now. */}
+        {/* The palette as CSS variables (lib/palette.ts). Every FamilyFi
+            screen reads var(--ff-forest) and so on, so a palette change
+            is one file. The payment company's checkout page keeps its
+            own colours. */}
         <style>{paletteCss()}</style>
         <main style={{ padding: "24px 16px" }}>{children}</main>
       </body>

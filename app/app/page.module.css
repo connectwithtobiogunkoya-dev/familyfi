@@ -9,11 +9,10 @@
 .screen {
   max-width: 480px;
   margin: 0 auto;
-  color: #111827;
+  color: var(--ff-ink);
 }
 
-/* The family name at the top. */
-/* The household's name, with the "Profile" link beside it. */
+/* The household's name at the top. */
 .header {
   display: flex;
   align-items: center;
@@ -30,33 +29,6 @@
   overflow-wrap: anywhere;
 }
 
-/* "Profile": tall enough to tap easily. */
-.profileLink {
-  display: inline-flex;
-  align-items: center;
-  flex: none;
-  min-height: 52px;
-  padding: 0 16px;
-  border: 2px solid #14532d;
-  border-radius: 12px;
-  color: #14532d;
-  font-size: 1rem;
-  font-weight: 700;
-  text-decoration: none;
-}
-
-.profileLink:focus-visible {
-  outline: 3px solid #2563eb;
-  outline-offset: 2px;
-}
-
-/* "Household" and "Profile", side by side. */
-.headerLinks {
-  display: flex;
-  flex: none;
-  gap: 8px;
-}
-
 /* The banner for an owner on their own: a link to /app/household. */
 .banner {
   display: flex;
@@ -64,10 +36,10 @@
   min-height: 52px;
   margin: 0 0 20px;
   padding: 12px 16px;
-  border: 1px solid #14532d;
+  border: 1px solid var(--ff-forest);
   border-radius: 12px;
-  background: #f0fdf4;
-  color: #14532d;
+  background: var(--ff-mint);
+  color: var(--ff-forest);
   font-size: 1rem;
   line-height: 1.5;
   font-weight: 600;
@@ -76,11 +48,11 @@
 }
 
 .banner:focus-visible {
-  outline: 3px solid #2563eb;
+  outline: 3px solid var(--ff-forest);
   outline-offset: 2px;
 }
 
-/* The large wallet card: dark green with white text. It is a link to the
+/* The large wallet card: forest with beige text. It is a link to the
  * wallet's statement, so it is shown as a block with no underline. */
 .wallet {
   display: block;
@@ -90,8 +62,8 @@
    * so a long name or amount wraps before it reaches it. */
   padding: 24px 48px 24px 20px;
   border-radius: 16px;
-  background: #14532d;
-  color: #ffffff;
+  background: var(--ff-forest);
+  color: var(--ff-beige);
 }
 
 .walletLabel {
@@ -120,7 +92,7 @@
   gap: 12px;
 }
 
-/* One smaller pot card: white with a grey outline. Also a link, to that
+/* One smaller pot card: light, with an outline. Also a link, to that
  * pot's statement. */
 .pot {
   display: block;
@@ -129,16 +101,16 @@
   color: inherit;
   /* Room on the right for the chevron, as on the wallet card. */
   padding: 16px 48px 16px 20px;
-  border: 1px solid #d1d5db;
+  border: 1px solid var(--ff-line);
   border-radius: 12px;
-  background: #ffffff;
+  background: var(--ff-surface);
 }
 
 .potLabel {
   margin: 0 0 4px;
   font-size: 1rem;
   line-height: 1.4;
-  color: #374151;
+  color: var(--ff-ink);
 }
 
 .potAmount {
@@ -163,20 +135,19 @@
   pointer-events: none;
 }
 
-/* Muted on each card: light grey on the dark green wallet, dark grey on
- * the white pots. */
+/* On each card: beige on the forest wallet, muted on the light pots. */
 .wallet .chevron {
-  color: #d1d5db;
+  color: var(--ff-beige);
 }
 
 .pot .chevron {
-  color: #374151;
+  color: var(--ff-ink);
 }
 
 /* A clear outline when a card is reached with the keyboard. */
 .wallet:focus-visible,
 .pot:focus-visible {
-  outline: 3px solid #2563eb;
+  outline: 3px solid var(--ff-forest);
   outline-offset: 2px;
 }
 
@@ -184,24 +155,24 @@
 .notice {
   margin: 0;
   padding: 16px 20px;
-  border: 1px solid #d1d5db;
+  border: 1px solid var(--ff-line);
   border-radius: 12px;
-  background: #f9fafb;
+  background: var(--ff-surface);
   font-size: 1rem;
   line-height: 1.5;
-  color: #111827;
+  color: var(--ff-ink);
 }
 
 /* The confirmation line at the top, after money has moved. */
 .confirmation {
   margin: 0 0 16px;
   padding: 14px 16px;
-  border: 1px solid #14532d;
+  border: 1px solid var(--ff-forest);
   border-radius: 12px;
-  background: #ffffff;
+  background: var(--ff-surface);
   font-size: 1rem;
   line-height: 1.5;
-  color: #111827;
+  color: var(--ff-ink);
 }
 
 /* "Add money" and "Move money", stacked under the wallet card. */
@@ -212,7 +183,7 @@
 }
 
 /* One of those buttons: full width, at least 52 px tall, in the
- * wallet's green. */
+ * wallet's forest. */
 .action {
   display: flex;
   align-items: center;
@@ -220,17 +191,17 @@
   min-height: 52px;
   margin: 0;
   padding: 12px 20px;
-  border: 2px solid #14532d;
+  border: 2px solid var(--ff-forest);
   border-radius: 12px;
-  background: #ffffff;
-  color: #14532d;
+  background: var(--ff-surface);
+  color: var(--ff-forest);
   font-size: 1.125rem;
   font-weight: 700;
   text-decoration: none;
 }
 
 .action:focus-visible {
-  outline: 3px solid #2563eb;
+  outline: 3px solid var(--ff-forest);
   outline-offset: 2px;
 }
 
@@ -239,5 +210,5 @@
   margin: 12px 0 0;
   font-size: 0.875rem;
   line-height: 1.4;
-  color: #4b5563;
+  color: var(--ff-muted);
 }

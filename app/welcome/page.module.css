@@ -8,7 +8,7 @@
 .screen {
   max-width: 480px;
   margin: 0 auto;
-  color: #111827;
+  color: var(--ff-ink);
 }
 
 .title {
@@ -18,12 +18,12 @@
   font-weight: 700;
 }
 
-/* The access code: the same dark green card as the wallet on /app. */
+/* The access code: the same forest card as the wallet on /app. */
 .codeCard {
   padding: 20px;
   border-radius: 16px;
-  background: #14532d;
-  color: #ffffff;
+  background: var(--ff-forest);
+  color: var(--ff-beige);
   display: grid;
   gap: 16px;
 }
@@ -43,10 +43,10 @@
 .copy {
   min-height: 52px;
   padding: 12px 20px;
-  border: 2px solid #ffffff;
+  border: 2px solid var(--ff-beige);
   border-radius: 12px;
   background: transparent;
-  color: #ffffff;
+  color: var(--ff-beige);
   font-size: 1.125rem;
   font-weight: 700;
   font-family: inherit;
@@ -63,9 +63,9 @@
 .notice {
   margin: 0;
   padding: 16px 20px;
-  border: 1px solid #d1d5db;
+  border: 1px solid var(--ff-line);
   border-radius: 12px;
-  background: #f9fafb;
+  background: var(--ff-surface);
   font-size: 1rem;
   line-height: 1.5;
 }
@@ -79,16 +79,31 @@
   min-height: 52px;
   padding: 12px 20px;
   border-radius: 12px;
-  background: #14532d;
-  color: #ffffff;
+  background: var(--ff-forest);
+  color: var(--ff-beige);
   font-size: 1.125rem;
   font-weight: 700;
   text-decoration: none;
   box-sizing: border-box;
 }
 
-.copy:focus-visible,
-.button:focus-visible {
-  outline: 3px solid #2563eb;
+/* "Copy" sits on the forest card, so its focus ring is beige. */
+.copy:focus-visible {
+  outline: 3px solid var(--ff-beige);
   outline-offset: 2px;
+}
+
+.button:focus-visible {
+  outline: 3px solid var(--ff-forest);
+  outline-offset: 2px;
+}
+
+/* Beige behind the whole page, for this screen only (the payment
+ * company's checkout page keeps its own background). */
+.screen::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: var(--ff-beige);
 }

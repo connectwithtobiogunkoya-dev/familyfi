@@ -4,7 +4,7 @@
 // Run with:  npm test
 
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { describe, it } from "node:test";
 
 import { MANIFEST_ICONS, MANIFEST_ICON_PATH, appManifest } from "./app-manifest-core.ts";
@@ -179,5 +179,52 @@ describe("the layout and icon files", () => {
       assert.ok(!new RegExp("fa" + "ke|de" + "mo", "i").test(text), `${path}: forbidden word`);
       assert.ok(!text.includes("—"), `${path}: em dash`);
     }
+  });
+});
+
+describe("the restyle: every FamilyFi screen uses the palette (app shell, step D)", () => {
+  const ROOT = new URL("../", import.meta.url);
+
+  function files(folder: string): string[] {
+    const found: string[] = [];
+    for (const entry of readdirSync(new URL(folder, ROOT), { withFileTypes: true })) {
+      const path = `${folder}${entry.name}`;
+      if (entry.isDirectory()) {
+        found.push(...files(`${path}/`));
+      } else if (/\.(css|tsx)$/.test(entry.name)) {
+        found.push(path);
+      }
+    }
+    return found;
+  }
+
+  const SCREENS = files("app/").filter((path) => !path.startsWith("app/gateway/"));
+
+  it("finds the screens", () => {
+    assert.ok(SCREENS.includes("app/app/page.module.css"));
+    assert.ok(SCREENS.includes("app/sign-up/page.module.css"));
+    assert.ok(SCREENS.length > 30);
+  });
+
+  for (const path of SCREENS) {
+    it(`${path}: no hard-coded colour, and gold is never text`, () => {
+      const source = read(path);
+      assert.ok(!/#[0-9a-f]{3,8}\b/i.test(source), "hex colour");
+      assert.ok(!/rgba?\(|hsla?\(/i.test(source), "rgb or hsl colour");
+      assert.ok(!/(^|[^-])color: var\(--ff-gold\)/m.test(source), "gold text");
+    });
+  }
+
+  it("the payment company's checkout page keeps its own colours", () => {
+    const checkout = read("app/gateway/checkout/[token]/page.module.css");
+    assert.match(checkout, /#1e3a8a/);
+    assert.ok(!/var\(--ff-/.test(checkout));
+  });
+
+  it("every restyled screen puts beige behind the whole page", () => {
+    for (const path of ["app/app/layout.module.css", "app/welcome/page.module.css", "app/sign-in/page.module.css", "app/sign-up/page.module.css", "app/page.module.css"]) {
+      assert.match(read(path), /::before \{\s*content: "";\s*position: fixed;\s*inset: 0;\s*z-index: -1;\s*background: var\(--ff-beige\);/, path);
+    }
+    assert.match(read("app/intro/page.module.css"), /background: var\(--ff-beige\);/);
   });
 });

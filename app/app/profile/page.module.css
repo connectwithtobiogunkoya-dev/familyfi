@@ -8,7 +8,7 @@
 .screen {
   max-width: 480px;
   margin: 0 auto;
-  color: #111827;
+  color: var(--ff-ink);
 }
 
 /* "‹ Back to my household": a large enough target for a thumb. */
@@ -18,7 +18,7 @@
   min-height: 52px;
   margin: 0 0 8px;
   font-size: 1rem;
-  color: #14532d;
+  color: var(--ff-forest);
   font-weight: 600;
   text-decoration: none;
 }
@@ -44,9 +44,9 @@
 /* A list of label and value pairs, one per row. */
 .list {
   margin: 0;
-  border: 1px solid #d1d5db;
+  border: 1px solid var(--ff-line);
   border-radius: 12px;
-  background: #ffffff;
+  background: var(--ff-surface);
 }
 
 .row {
@@ -54,7 +54,7 @@
   justify-content: space-between;
   gap: 16px;
   padding: 14px 16px;
-  border-top: 1px solid #e5e7eb;
+  border-top: 1px solid var(--ff-line);
   font-size: 1rem;
   line-height: 1.4;
 }
@@ -64,7 +64,7 @@
 }
 
 .row dt {
-  color: #4b5563;
+  color: var(--ff-muted);
 }
 
 .row dd {
@@ -83,22 +83,22 @@
   margin: 12px 0 0;
   font-size: 1rem;
   font-weight: 600;
-  color: #14532d;
+  color: var(--ff-forest);
 }
 
 .date {
   margin: 4px 0 0;
   font-size: 0.9375rem;
-  color: #4b5563;
+  color: var(--ff-muted);
 }
 
 /* A calm sentence when something cannot be shown. */
 .notice {
   margin: 0;
   padding: 16px 20px;
-  border: 1px solid #d1d5db;
+  border: 1px solid var(--ff-line);
   border-radius: 12px;
-  background: #f9fafb;
+  background: var(--ff-surface);
   font-size: 1rem;
   line-height: 1.5;
 }
@@ -113,9 +113,9 @@
 
 .account {
   padding: 14px 16px;
-  border: 1px solid #d1d5db;
+  border: 1px solid var(--ff-line);
   border-radius: 12px;
-  background: #ffffff;
+  background: var(--ff-surface);
 }
 
 .accountName {
@@ -133,11 +133,11 @@
 }
 
 .accountLabel {
-  color: #4b5563;
+  color: var(--ff-muted);
 }
 
 .back:focus-visible {
-  outline: 3px solid #2563eb;
+  outline: 3px solid var(--ff-forest);
   outline-offset: 2px;
 }
 
@@ -150,9 +150,9 @@
   min-height: 52px;
   margin: 0 0 20px;
   padding: 12px 20px;
-  border: 2px solid #14532d;
+  border: 2px solid var(--ff-forest);
   border-radius: 12px;
-  color: #14532d;
+  color: var(--ff-forest);
   font-size: 1rem;
   font-weight: 700;
   text-decoration: none;
@@ -160,6 +160,6 @@
 }
 
 .householdLink:focus-visible {
-  outline: 3px solid #2563eb;
+  outline: 3px solid var(--ff-forest);
   outline-offset: 2px;
 }

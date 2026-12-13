@@ -9,3 +9,13 @@
   padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
   color: var(--ff-ink);
 }
+
+/* Beige behind the whole page, for this screen only (the payment
+ * company's checkout page keeps its own background). */
+.shell::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: var(--ff-beige);
+}
