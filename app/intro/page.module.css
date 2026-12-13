@@ -50,8 +50,8 @@
 
 .line {
   margin: 0 0 16px;
-  font-size: 1.125rem;
-  line-height: 1.5;
+  font-size: var(--ff-text-section);
+  line-height: var(--ff-line-section);
 }
 
 .buttons {
@@ -68,7 +68,7 @@
   min-height: 52px;
   box-sizing: border-box;
   font: inherit;
-  font-size: 1.125rem;
+  font-size: var(--ff-text-section);
   font-weight: 700;
   text-decoration: none;
   cursor: pointer;
@@ -90,7 +90,7 @@
   border: 0;
   background: transparent;
   color: var(--ff-primary-deep);
-  font-size: 1rem;
+  font-size: var(--ff-text-body);
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -140,8 +140,8 @@
 
 .splashTagline {
   margin: 0;
-  font-size: 1.125rem;
-  line-height: 1.5;
+  font-size: var(--ff-text-section);
+  line-height: var(--ff-line-section);
 }
 
 @keyframes splash-away {
@@ -166,7 +166,7 @@
   min-height: 52px;
   padding: 0 4px;
   color: var(--ff-primary-deep);
-  font-size: 1rem;
+  font-size: var(--ff-text-body);
   font-weight: 600;
   text-decoration: none;
 }
@@ -176,16 +176,19 @@
   outline-offset: 3px;
 }
 
-/* The drawing: the full width of the card, up to 240 px tall. */
+/* The illustration: centred, up to 260 px tall, never wider than the card. */
 .illustration {
   display: flex;
   justify-content: center;
-  margin: 0 0 16px;
+  margin: 0 0 var(--ff-space-4);
 }
 
-.illustration svg {
+.picture {
   display: block;
-  max-height: 240px;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: 260px;
 }
 
 /* The pagination dots: the current one is a longer green pill. */

@@ -77,3 +77,38 @@ describe("Invest, Card, Credits, Profile and Household", () => {
     }
   });
 });
+
+describe("the intro and the screens before signing in", () => {
+  const SHEETS = [
+    "app/page.module.css",
+    "app/intro/page.module.css",
+    "app/sign-in/page.module.css",
+    "app/sign-up/page.module.css",
+    "app/set-pin/page.module.css",
+    "app/welcome/page.module.css",
+  ];
+
+  for (const path of SHEETS) {
+    it(`${path}: text sizes come from the type scale`, () => {
+      for (const match of read(path).matchAll(/font-size: ([^;]+);/g)) {
+        // The splash name, the step titles and the access code keep their own large sizes.
+        assert.ok(/^var\(--ff-text-[a-z]+\)$/.test(match[1]) || /^(1\.75|2|2\.5)rem$/.test(match[1]), match[1]);
+      }
+    });
+  }
+
+  it("the four illustrations are 900 px wide and under 500 KB each", () => {
+    for (const name of ["couple", "onboarding-1", "onboarding-2", "onboarding-3"]) {
+      const bytes = readFileSync(new URL(`../public/illustrations/${name}.png`, import.meta.url));
+      assert.equal(bytes.readUInt32BE(16), 900, name);
+      assert.ok(bytes.length < 500 * 1024, `${name}: ${bytes.length}`);
+    }
+  });
+
+  it("the intro shows the illustrations through Next's image component, sized for a phone", () => {
+    const drawings = read("app/intro/illustrations.tsx");
+    assert.match(drawings, /^import Image, \{ type StaticImageData \} from "next\/image";/m);
+    assert.match(drawings, /sizes="\(max-width: 480px\) 80vw, 320px"/);
+    assert.match(read("app/intro/page.module.css"), /\.picture \{[^}]*max-height: 260px;/);
+  });
+});

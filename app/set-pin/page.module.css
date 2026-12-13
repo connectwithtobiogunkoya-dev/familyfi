@@ -40,8 +40,8 @@
 
 .title {
   margin: 0 0 8px;
-  font-size: 1.5rem;
-  line-height: 1.3;
+  font-size: var(--ff-text-title);
+  line-height: var(--ff-line-title);
   font-weight: 700;
   color: var(--ff-primary-deep);
   text-align: center;
@@ -49,8 +49,8 @@
 
 .lead {
   margin: 0 0 20px;
-  font-size: 1rem;
-  line-height: 1.5;
+  font-size: var(--ff-text-body);
+  line-height: var(--ff-line-body);
   color: var(--ff-muted);
   text-align: center;
 }
@@ -61,7 +61,7 @@
 
 .label {
   margin: 0 0 8px;
-  font-size: 1rem;
+  font-size: var(--ff-text-body);
   font-weight: 600;
 }
 
@@ -79,7 +79,7 @@
   background: var(--ff-card);
   box-sizing: border-box;
   color: var(--ff-ink);
-  font-size: 1.5rem;
+  font-size: var(--ff-text-title);
   letter-spacing: 0.4em;
   text-align: center;
 }
@@ -90,8 +90,8 @@
 
 .fieldError {
   margin: 8px 0 0;
-  font-size: 0.9375rem;
-  line-height: 1.4;
+  font-size: var(--ff-text-small);
+  line-height: var(--ff-line-small);
   font-weight: 600;
   color: var(--ff-danger);
 }
@@ -102,8 +102,8 @@
   border-radius: 20px;
   background: var(--ff-card);
   box-shadow: var(--ff-shadow);
-  font-size: 1rem;
-  line-height: 1.5;
+  font-size: var(--ff-text-body);
+  line-height: var(--ff-line-body);
   font-weight: 600;
   color: var(--ff-danger);
 }
@@ -117,7 +117,7 @@
   border-radius: 999px;
   background: var(--ff-primary);
   color: var(--ff-card);
-  font-size: 1.125rem;
+  font-size: var(--ff-text-section);
   font-weight: 700;
   cursor: pointer;
 }

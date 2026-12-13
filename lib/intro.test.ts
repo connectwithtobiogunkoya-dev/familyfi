@@ -177,7 +177,8 @@ describe("the intro's source files", () => {
       const imports = [...source.matchAll(/from "([^"]+)"/g)].map((m) => m[1]);
       for (const path of imports) {
         assert.ok(
-          ["next", "next/server", "next/navigation", "next/headers", "../../lib/intro-core", "../../lib/intro-cookie", "../../lib/session", "../info-note", "./actions", "./illustrations", "./page.module.css"].includes(path),
+          ["next", "next/image", "next/server", "next/navigation", "next/headers", "../../lib/intro-core", "../../lib/intro-cookie", "../../lib/session", "../info-note", "./actions", "./illustrations", "./page.module.css"].includes(path) ||
+            /^\.\.\/\.\.\/public\/illustrations\/onboarding-[123]\.png$/.test(path),
           path,
         );
       }
@@ -214,10 +215,18 @@ describe("the intro's source files", () => {
     assert.ok(!/(^|[^-])color: var\(--ff-primary\)/m.test(css));
   });
 
-  it("each screen has a drawing in palette colours and pagination dots", () => {
+  it("each screen has its illustration, with the approved words for screen readers, and pagination dots", () => {
     const drawings = read("app/intro/illustrations.tsx");
     assert.ok(!/#[0-9a-f]{3,6}\b|rgb\(/i.test(drawings));
-    assert.equal((drawings.match(/<svg /g) ?? []).length, 3);
+    assert.ok(!/<svg /.test(drawings));
+    for (const [n, alt] of [
+      [1, "A couple with their shared wallet and the Rent, School fees and Groceries pots"],
+      [2, "A couple joining the same household with an invite code"],
+      [3, "A laptop marked Test Environment, with a security shield"],
+    ] as const) {
+      assert.ok(drawings.includes(`${n}: { src: onboarding${n}, alt: "${alt}" }`), String(n));
+    }
+    assert.match(drawings, /<Image src=\{src\} alt=\{alt\}/);
     assert.match(page, /<IntroIllustration step=\{step\} \/>/);
     assert.match(page, /<ol className=\{styles\.dots\} aria-label=\{INTRO_TEXT\.stepLabel\(step\)\}>/);
     assert.match(css, /\.dotCurrent \{[^}]*background: var\(--ff-primary\);/);

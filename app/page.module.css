@@ -33,8 +33,8 @@
 
 .line {
   margin: 0 0 24px;
-  font-size: 1.0625rem;
-  line-height: 1.5;
+  font-size: var(--ff-text-body);
+  line-height: var(--ff-line-body);
 }
 
 .buttons {
@@ -50,7 +50,7 @@
   min-height: 52px;
   padding: 12px 20px;
   border-radius: 999px;
-  font-size: 1.125rem;
+  font-size: var(--ff-text-section);
   font-weight: 700;
   text-decoration: none;
   box-sizing: border-box;
@@ -85,7 +85,7 @@
   min-height: 52px;
   margin: 8px 0 0;
   color: var(--ff-primary-deep);
-  font-size: 1rem;
+  font-size: var(--ff-text-body);
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 3px;
