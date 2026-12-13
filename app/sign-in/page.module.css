@@ -74,7 +74,7 @@
   font-weight: 600;
 }
 
-/* "Sign in": full width, forest. */
+/* "Sign in": full width, emerald. */
 .button {
   margin: 20px 0 0;
   min-height: 52px;
@@ -141,7 +141,7 @@
   outline-offset: 2px;
 }
 
-/* Beige behind the whole page, for this screen only (the payment
+/* Cool grey behind the whole page, for this screen only (the payment
  * company's checkout page keeps its own background). */
 .screen::before {
   content: "";

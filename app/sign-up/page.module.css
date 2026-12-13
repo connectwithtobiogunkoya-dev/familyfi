@@ -177,7 +177,7 @@
   cursor: pointer;
 }
 
-/* "Check my details": full width, forest. */
+/* "Check my details": full width, emerald. */
 .button {
   margin: 20px 0 0;
   border: none;
@@ -210,7 +210,7 @@
   outline-offset: 2px;
 }
 
-/* Beige behind the whole page, for this screen only (the payment
+/* Cool grey behind the whole page, for this screen only (the payment
  * company's checkout page keeps its own background). */
 .screen::before {
   content: "";

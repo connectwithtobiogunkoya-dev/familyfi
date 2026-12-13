@@ -81,7 +81,7 @@
   color: var(--ff-muted);
 }
 
-/* The invite code: the same forest card as the wallet on /app. */
+/* The invite code: the same emerald to teal card as the wallet on /app. */
 .codeCard {
   padding: 20px;
   border-radius: 20px;
@@ -144,7 +144,7 @@
   display: grid;
 }
 
-/* The create button: full width, forest, at least 52 px tall. */
+/* The create button: full width, emerald, at least 52 px tall. */
 .button {
   min-height: 52px;
   padding: 12px 20px;

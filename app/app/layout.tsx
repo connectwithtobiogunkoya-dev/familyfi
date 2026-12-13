@@ -1,4 +1,4 @@
-// The signed-in app's shell: every page under /app sits on the beige
+// The signed-in app's shell: every page under /app sits on the cool grey
 // page, above the bottom navigation.
 //
 // This layout only draws. It never reads the session and never decides

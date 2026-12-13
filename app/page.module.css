@@ -56,7 +56,7 @@
   box-sizing: border-box;
 }
 
-/* "Create your household": full width, forest. */
+/* "Create your household": full width, emerald. */
 .primary {
   background: var(--ff-primary);
   color: var(--ff-card);
@@ -96,7 +96,7 @@
   outline-offset: 2px;
 }
 
-/* Beige behind the whole page, for this screen only (the payment
+/* Cool grey behind the whole page, for this screen only (the payment
  * company's checkout page keeps its own background). */
 .screen::before {
   content: "";
