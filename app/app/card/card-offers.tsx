@@ -66,7 +66,7 @@ export function CardOffers() {
           </li>
         ))}
       </ul>
-      {/* Request, centred under the cards, in the deep orange. */}
+      {/* Request, centred under the cards, in violet. */}
       <div className={styles.requestBelow}>
         <button type="button" className={styles.cardRequest} onClick={() => setRequested(true)}>
           Request

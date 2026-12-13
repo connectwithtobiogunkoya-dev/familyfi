@@ -1,9 +1,9 @@
 /* The receipt after a send: a white sheet, centred, mobile first.
  *
- * The tick: a mustard ring (decoration only) and a green tick, which
- * carries the meaning. The amount is deep teal on white (10.05 to 1); the
- * labels are the muted grey (7.56), the values ink (17.74). "Done" is
- * white on green (4.75).
+ * The tick: a mint ring (decoration only) and a green tick, which
+ * carries the meaning. The amount is deep teal on white (6.27 to 1); the
+ * labels are the muted grey (5.72), the values ink (14.72). "Done" is
+ * white on green (4.91).
  */
 
 .screen {
@@ -33,7 +33,7 @@
 }
 
 .tickCircle {
-  stroke: var(--ff-mustard);
+  stroke: var(--ff-mint);
   stroke-width: 5;
   animation: tick-draw 0.6s ease-out both;
 }

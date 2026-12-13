@@ -301,7 +301,7 @@ describe("Pay, Send and the coming-soon pages (source checks)", () => {
     assert.match(css, /\.grid \{[^}]*grid-template-columns: repeat\(3, 1fr\);/);
     assert.match(css, /\.card \{[^}]*background: var\(--ff-card\);[^}]*box-shadow: var\(--ff-shadow\);/);
     for (const id of ["rent", "school_fees", "groceries", "utility", "giving", "holm"]) {
-      assert.match(css, new RegExp(`\\.${id} \\{\\s*background: var\\(--ff-[a-z-]*tint\\);`), id);
+      assert.match(css, new RegExp(`\\.${id} \\{\\s*background: var\\(--ff-([a-z-]*tint|divider)\\);`), id);
     }
     const holm = pay.slice(pay.indexOf("Holm App: no link yet."));
     assert.match(holm, /Holm App<\/span>/);

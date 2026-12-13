@@ -9,6 +9,7 @@ import { describe, it } from "node:test";
 
 import { MANIFEST_ICONS, MANIFEST_ICON_PATH, appManifest } from "./app-manifest-core.ts";
 import { MASKABLE_SCALE, brandMark } from "./brand-mark-core.ts";
+import { designScaleCss } from "./design-scale.ts";
 import { PALETTE, paletteCss, paletteVariable } from "./palette.ts";
 
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
@@ -26,90 +27,84 @@ function contrast(a: string, b: string): number {
 }
 
 describe("the palette", () => {
-  it("holds exactly the new-look colours", () => {
+  it("holds exactly the redesign's colours, with no orange or mustard", () => {
     assert.deepEqual(PALETTE, {
-      primaryDeep: "#044955",
-      primary: "#0B8178",
-      page: "#EEF2F4",
+      primaryDeep: "#086B70",
+      primary: "#087F70",
+      gradientEnd: "#065A5E",
+      page: "#F2F6FA",
       card: "#FFFFFF",
-      tint: "#E3F2F0",
-      ink: "#111827",
-      muted: "#4B5563",
-      line: "#6B7280",
-      danger: "#9A3412",
-      secondary: "#C2410C",
-      secondaryTint: "#FFEDD5",
-      secondaryLight: "#FED7AA",
-      mustard: "#D4A017",
-      amberTint: "#FEF3C7",
-      amberIcon: "#92400E",
-      pinkTint: "#FCE7F3",
-      pinkIcon: "#9D174D",
-      purpleTint: "#EDE9FE",
-      purpleIcon: "#5B21B6",
-      blueTint: "#DBEAFE",
-      blueIcon: "#1E40AF",
-      greenTint: "#DCFCE7",
-      greenIcon: "#166534",
+      tint: "#E3F5F1",
+      ink: "#142B35",
+      muted: "#5B6873",
+      line: "#7A8791",
+      divider: "#E5EBEF",
+      danger: "#B42318",
+      mint: "#38D6B0",
+      lavender: "#B9A5FF",
+      lavenderTint: "#EEE9FF",
+      violet: "#5B3FD1",
+      blue: "#65A9FF",
+      blueTint: "#E3EFFF",
+      blueDeep: "#1F5FBF",
     });
   });
 
-  it("gives them, the shadows and the gradient as CSS variables named by meaning", () => {
+  it("writes the colours and effects as CSS variables", () => {
     const css = paletteCss();
-    assert.ok(css.startsWith(":root{--ff-primary-deep:#044955;--ff-primary:#0B8178;--ff-page:#EEF2F4;--ff-card:#FFFFFF;--ff-tint:#E3F2F0;"));
-    assert.match(css, /--ff-shadow:0 6px 20px rgba\(4, 73, 85, 0\.08\);/);
-    assert.match(css, /--ff-gradient:linear-gradient\(135deg, #044955 0%, #0B8178 100%\);/);
+    assert.ok(css.startsWith(":root{--ff-primary-deep:#086B70;--ff-primary:#087F70;--ff-gradient-end:#065A5E;--ff-page:#F2F6FA;"));
+    assert.match(css, /--ff-gradient:linear-gradient\(135deg, #087F70 0%, #086B70 55%, #065A5E 100%\);/);
     assert.equal(paletteVariable("primaryDeep"), "--ff-primary-deep");
     assert.equal(paletteVariable("shadowNav"), "--ff-shadow-nav");
-    assert.ok(!/forest|beige|gold|surface|mint/.test(css));
+    assert.ok(!/secondary|mustard|amber|pink|orange/.test(css));
   });
 
   it("every text pairing the screens use passes WCAG AA (4.5)", () => {
     const text: [keyof typeof PALETTE, keyof typeof PALETTE][] = [
-      ["card", "primaryDeep"], ["card", "primary"],
-      ["primary", "card"],
-      ["primaryDeep", "card"], ["primaryDeep", "page"], ["primaryDeep", "tint"],
-      ["ink", "card"], ["ink", "page"], ["ink", "tint"],
-      ["muted", "card"], ["muted", "page"], ["muted", "tint"],
+      ["card", "primary"], ["card", "primaryDeep"], ["card", "gradientEnd"], ["card", "violet"], ["card", "blueDeep"],
+      ["primary", "card"], ["primary", "page"],
+      ["primaryDeep", "card"], ["primaryDeep", "page"], ["primaryDeep", "tint"], ["primaryDeep", "lavenderTint"], ["primaryDeep", "blueTint"],
+      ["ink", "card"], ["ink", "page"], ["ink", "tint"], ["ink", "lavenderTint"], ["ink", "blueTint"], ["ink", "divider"],
+      ["muted", "card"], ["muted", "page"], ["muted", "tint"], ["muted", "lavenderTint"], ["muted", "blueTint"],
       ["danger", "card"], ["danger", "page"],
-      ["card", "secondary"], ["secondary", "card"],
-      ["primaryDeep", "secondaryTint"], ["muted", "secondaryTint"], ["ink", "secondaryTint"],
-      ["secondaryLight", "primaryDeep"],
-      ["amberIcon", "amberTint"], ["pinkIcon", "pinkTint"], ["purpleIcon", "purpleTint"],
-      ["blueIcon", "blueTint"], ["greenIcon", "greenTint"],
+      ["violet", "card"], ["violet", "lavenderTint"], ["violet", "divider"],
+      ["blueDeep", "card"], ["blueDeep", "blueTint"],
     ];
     for (const [fore, back] of text) {
       const ratio = contrast(PALETTE[fore], PALETTE[back]);
       assert.ok(ratio >= 4.5, `${fore} on ${back}: ${ratio.toFixed(2)}`);
     }
-    assert.equal(contrast(PALETTE.card, PALETTE.primary).toFixed(2), "4.75");
+    assert.equal(contrast(PALETTE.card, PALETTE.primary).toFixed(2), "4.91");
   });
 
-  it("the greeting's light orange still passes halfway along the teal gradient", () => {
-    // Halfway between primaryDeep #044955 and primary #0B8178.
-    assert.ok(contrast(PALETTE.secondaryLight, "#086567") >= 4.5);
-  });
-
-  it("mustard is too low for text on white, so it is only ever a shape", () => {
-    assert.ok(contrast(PALETTE.mustard, PALETTE.card) < 4.5);
-    for (const path of ["app/app/bottom-nav.module.css", "app/welcome/page.module.css", "app/app/pay/receipt/[transactionId]/page.module.css"]) {
-      assert.doesNotMatch(read(path), /(^|[^-])color:\s*var\(--ff-mustard\)/m, path);
-    }
-  });
-
-  it("green text is too low on the page and on mint, so it is kept to white cards", () => {
-    assert.ok(contrast(PALETTE.primary, PALETTE.page) < 4.5);
+  it("the brief's grey and emerald are too low in places, so the palette works round them", () => {
+    assert.ok(contrast("#667580", PALETTE.page) < 4.5);
     assert.ok(contrast(PALETTE.primary, PALETTE.tint) < 4.5);
   });
 
-  it("icons, input outlines and focus rings pass 3 to 1", () => {
-    assert.ok(contrast(PALETTE.primary, PALETTE.tint) >= 3); // the active tab's icon in its pill
+  it("mint, lavender and blue are too low for text on white, so they are only ever shapes", () => {
+    for (const name of ["mint", "lavender", "blue"] as const) {
+      assert.ok(contrast(PALETTE[name], PALETTE.card) < 3, name);
+    }
+    const css = readdirSync(new URL("../app/", import.meta.url), { recursive: true })
+      .map(String)
+      .filter((path) => path.endsWith(".css") && !path.replace(/\\/g, "/").startsWith("gateway/"));
+    assert.ok(css.length > 20);
+    for (const path of css) {
+      assert.doesNotMatch(read(`app/${path.replace(/\\/g, "/")}`), /(^|[^-])color:\s*var\(--ff-(mint|lavender|blue)\)/m, path);
+    }
+  });
+
+  it("icons, pot bars, input outlines and focus rings pass 3 to 1", () => {
+    assert.ok(contrast(PALETTE.primaryDeep, PALETTE.tint) >= 3); // the current tab's icon in its pill
     assert.ok(contrast(PALETTE.muted, PALETTE.card) >= 3); // the other tabs' icons
     assert.ok(contrast(PALETTE.line, PALETTE.card) >= 3);
     assert.ok(contrast(PALETTE.line, PALETTE.page) >= 3);
     assert.ok(contrast(PALETTE.primaryDeep, PALETTE.page) >= 3);
-    assert.ok(contrast(PALETTE.card, PALETTE.primaryDeep) >= 3);
     assert.ok(contrast(PALETTE.tint, PALETTE.primaryDeep) >= 3); // the icon's dot
+    for (const bar of ["primary", "violet", "blueDeep"] as const) {
+      assert.ok(contrast(PALETTE[bar], PALETTE.divider) >= 3, bar);
+    }
   });
 
   it("is the only place a palette colour is written", () => {
@@ -244,11 +239,11 @@ describe("the restyle: every FamilyFi screen uses the palette (app shell, step D
   });
 
   for (const path of SCREENS) {
-    it(`${path}: no hard-coded colour, and only variables the palette defines`, () => {
+    it(`${path}: no hard-coded colour, and only variables the palette and the scales define`, () => {
       const source = read(path);
       assert.ok(!/#[0-9a-f]{3,8}\b/i.test(source), "hex colour");
       assert.ok(!/rgba?\(|hsla?\(/i.test(source), "rgb or hsl colour");
-      const defined = paletteCss();
+      const defined = paletteCss() + designScaleCss();
       for (const match of source.matchAll(/var\((--ff-[a-z-]+)\)/g)) {
         assert.ok(match[1] === "--ff-font" || defined.includes(`${match[1]}:`), match[1]);
       }
@@ -275,5 +270,17 @@ describe("the restyle: every FamilyFi screen uses the palette (app shell, step D
     assert.match(layout, /<html lang="en" className=\{jakarta\.variable\}>/);
     assert.match(read("app/app/layout.module.css"), /font-family: var\(--ff-font\), system-ui, sans-serif;/);
     assert.ok(!/--ff-font/.test(read("app/gateway/checkout/[token]/page.module.css")));
+  });
+});
+
+describe("the type, spacing and corner scales", () => {
+  it("are written once by the root layout, with no colour in them", () => {
+    const css = designScaleCss();
+    assert.match(css, /--ff-text-balance:2\.5rem;--ff-line-balance:2\.75rem;/);
+    assert.match(css, /--ff-text-caption:0\.8125rem;/);
+    assert.match(css, /--ff-space-4:16px;/);
+    assert.match(css, /--ff-radius-card:20px;--ff-radius-hero:24px;--ff-radius-pill:999px;/);
+    assert.ok(!/#[0-9a-f]{3,8}\b|rgba?\(/i.test(css));
+    assert.match(read("app/layout.tsx"), /<style>\{designScaleCss\(\)\}<\/style>/);
   });
 });

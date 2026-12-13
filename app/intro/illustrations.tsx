@@ -17,9 +17,9 @@ function Wallet() {
       <rect x="92" y="52" width="136" height="88" rx="18" fill="var(--ff-primary-deep)" />
       <rect x="176" y="82" width="56" height="30" rx="10" fill="var(--ff-primary)" />
       <circle cx="194" cy="97" r="6" fill="var(--ff-card)" />
-      <rect x="70" y="128" width="52" height="44" rx="12" fill="var(--ff-blue-tint)" stroke="var(--ff-blue-icon)" strokeWidth="3" />
-      <rect x="134" y="128" width="52" height="44" rx="12" fill="var(--ff-purple-tint)" stroke="var(--ff-purple-icon)" strokeWidth="3" />
-      <rect x="198" y="128" width="52" height="44" rx="12" fill="var(--ff-green-tint)" stroke="var(--ff-green-icon)" strokeWidth="3" />
+      <rect x="70" y="128" width="52" height="44" rx="12" fill="var(--ff-blue-tint)" stroke="var(--ff-blue-deep)" strokeWidth="3" />
+      <rect x="134" y="128" width="52" height="44" rx="12" fill="var(--ff-lavender-tint)" stroke="var(--ff-violet)" strokeWidth="3" />
+      <rect x="198" y="128" width="52" height="44" rx="12" fill="var(--ff-tint)" stroke="var(--ff-primary-deep)" strokeWidth="3" />
     </svg>
   );
 }

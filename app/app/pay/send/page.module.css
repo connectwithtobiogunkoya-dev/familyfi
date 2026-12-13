@@ -53,7 +53,7 @@
   font-weight: 600;
 }
 
-/* An input box keeps a thin outline (4.83 to 1 on white), so it can be
+/* An input box keeps a thin outline (3.68 to 1 on white), so it can be
  * found; cards have none. */
 .input,
 .select,
@@ -106,7 +106,7 @@
 }
 
 /* "Move money into <pot>": a mint pill under the sentence, deep teal text
- * (8.72 to 1), 44 px tall. */
+ * (5.56 to 1), 44 px tall. */
 .topUp {
   display: inline-flex;
   align-items: center;
@@ -141,7 +141,7 @@
   cursor: pointer;
 }
 
-/* White on green: 4.75 to 1. */
+/* White on green: 4.91 to 1. */
 .button {
   background: var(--ff-primary);
   color: var(--ff-card);
@@ -152,7 +152,7 @@
   cursor: wait;
 }
 
-/* Deep teal on mint: 8.72 to 1. */
+/* Deep teal on mint: 5.56 to 1. */
 .secondary {
   margin-top: 12px;
   background: var(--ff-tint);

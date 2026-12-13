@@ -110,7 +110,7 @@
   background: var(--ff-gradient) top / 100% 240px no-repeat, var(--ff-page);
 }
 
-/* The tick in a circle: a mustard ring and a green tick on the white
+/* The tick in a circle: a mint ring and a green tick on the white
  * sheet (the ring is decoration; the green tick carries the meaning).
  * The circle draws itself, then the tick; with reduce motion both are
  * simply there. */
@@ -129,7 +129,7 @@
 }
 
 .tickCircle {
-  stroke: var(--ff-mustard);
+  stroke: var(--ff-mint);
   stroke-width: 5;
   animation: tick-draw 0.6s ease-out both;
 }

@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import type { ReactNode } from "react";
 
+import { designScaleCss } from "../lib/design-scale";
 import { PALETTE, paletteCss } from "../lib/palette";
 
 // FamilyFi's typeface, Plus Jakarta Sans. next/font downloads it once at
@@ -42,6 +43,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             is one file. The payment company's checkout page keeps its
             own colours. */}
         <style>{paletteCss()}</style>
+        {/* The type, spacing and corner scales (lib/design-scale.ts). */}
+        <style>{designScaleCss()}</style>
         <main style={{ padding: "24px 16px" }}>{children}</main>
       </body>
     </html>

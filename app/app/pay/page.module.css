@@ -82,27 +82,27 @@ a.tile:focus-visible {
 /* The tints, one per tile. */
 .rent {
   background: var(--ff-blue-tint);
-  color: var(--ff-blue-icon);
+  color: var(--ff-blue-deep);
 }
 
 .school_fees {
-  background: var(--ff-purple-tint);
-  color: var(--ff-purple-icon);
+  background: var(--ff-lavender-tint);
+  color: var(--ff-violet);
 }
 
 .groceries {
-  background: var(--ff-green-tint);
-  color: var(--ff-green-icon);
+  background: var(--ff-tint);
+  color: var(--ff-primary-deep);
 }
 
 .utility {
-  background: var(--ff-amber-tint);
-  color: var(--ff-amber-icon);
+  background: var(--ff-divider);
+  color: var(--ff-ink);
 }
 
 .giving {
-  background: var(--ff-pink-tint);
-  color: var(--ff-pink-icon);
+  background: var(--ff-divider);
+  color: var(--ff-violet);
 }
 
 .holm {
@@ -115,12 +115,12 @@ a.tile:focus-visible {
   color: var(--ff-muted);
 }
 
-/* White on the deep orange: 5.18 to 1. */
+/* White on violet: 6.83 to 1. */
 .badge {
   margin-top: -2px;
   padding: 2px 10px;
   border-radius: 999px;
-  background: var(--ff-secondary);
+  background: var(--ff-violet);
   color: var(--ff-card);
   font-size: 0.75rem;
   line-height: 1.4;

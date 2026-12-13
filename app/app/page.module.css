@@ -25,7 +25,7 @@
 }
 
 /* The hero card: deep teal fading to green, white text throughout
- * (10.05 to 1 on deep teal, 4.75 on green). */
+ * (6.27 to 1 on deep teal, 4.75 on green). */
 .hero {
   margin: 0 0 16px;
   padding: 22px 20px 20px;
@@ -39,7 +39,7 @@
  * over 5 to 1 halfway along the gradient. */
 .greeting {
   margin: 0;
-  color: var(--ff-secondary-light);
+  color: var(--ff-card);
   font-size: 1.125rem;
   line-height: 1.4;
   font-weight: 600;
@@ -170,7 +170,7 @@
 }
 
 /* One action: the round icon, its name and a short line. The whole tile
- * is the link, at least 88 px tall. Deep teal on mint (8.72 to 1); the
+ * is the link, at least 88 px tall. Deep teal on mint (5.56 to 1); the
  * short line is the muted grey. */
 .tile {
   display: flex;
@@ -213,7 +213,7 @@
 /* Add money: a light orange tint. Deep teal on it is 8.77 to 1, the
  * muted grey 6.60. */
 .tileWarm {
-  background: var(--ff-secondary-tint);
+  background: var(--ff-tint);
 }
 
 .tile:focus-visible {
@@ -251,7 +251,7 @@
   font-weight: 600;
 }
 
-/* Black pill, white text (17.7 to 1). */
+/* Black pill, white text (14.72 to 1). */
 .inviteButton {
   display: flex;
   flex: none;
@@ -328,17 +328,17 @@
 
 .rent {
   background: var(--ff-blue-tint);
-  color: var(--ff-blue-icon);
+  color: var(--ff-blue-deep);
 }
 
 .school_fees {
-  background: var(--ff-purple-tint);
-  color: var(--ff-purple-icon);
+  background: var(--ff-lavender-tint);
+  color: var(--ff-violet);
 }
 
 .groceries {
-  background: var(--ff-green-tint);
-  color: var(--ff-green-icon);
+  background: var(--ff-tint);
+  color: var(--ff-primary-deep);
 }
 
 .otherPot {
@@ -379,7 +379,7 @@
   gap: 8px;
 }
 
-/* Members' avatars: white circles, deep teal initials (10.05 to 1),
+/* Members' avatars: white circles, deep teal initials (6.27 to 1),
  * overlapping a little. */
 .avatars {
   display: flex;

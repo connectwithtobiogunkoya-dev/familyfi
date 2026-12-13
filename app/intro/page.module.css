@@ -3,10 +3,8 @@
  * Mobile first: one column for a phone about 400 px wide, centred and
  * never wider than 480 px. Every tap target is at least 52 px tall.
  *
- * Colours come only from the palette's CSS variables (lib/palette.ts):
- * forest text on beige, and beige text on forest, are 8.16 to 1 (WCAG AA
- * needs 4.5). Gold is too low for text, so it is used only for the small
- * decorative bars and dot.
+ * Colours come only from the palette's CSS variables (lib/palette.ts),
+ * and every text pair passes WCAG AA (4.5 to 1).
  */
 
 .screen {

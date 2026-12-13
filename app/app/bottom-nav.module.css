@@ -2,10 +2,9 @@
  *
  * A white bar with a soft shadow, fixed to the bottom of the screen, as
  * wide as the app's column (480 px at most, centred on a wider screen).
- * Icons and labels are muted grey (7.56 to 1 on white). The current tab
- * is marked three ways, so colour is never the only sign: green icon
- * and label (4.75 on white) with a mint pill behind the icon (the icon
- * is 4.12 on mint, over the 3 to 1 for icons), a bold label, and
+ * Thin line icons and labels in the muted grey (5.72 to 1 on white).
+ * The current tab is marked three ways, so colour is never the only
+ * sign: a teal icon in a pale mint pill, a bold teal label, and
  * aria-current for screen readers.
  */
 
@@ -17,7 +16,7 @@
   z-index: 10;
   background: var(--ff-card);
   box-shadow: var(--ff-shadow-nav);
-  border-radius: 20px 20px 0 0;
+  border-radius: var(--ff-radius-hero) var(--ff-radius-hero) 0 0;
   /* Room for the iPhone's home bar when FamilyFi runs full screen. */
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
@@ -61,39 +60,26 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 48px;
-  height: 30px;
+  width: 56px;
+  height: 32px;
   border-radius: 999px;
 }
 
 .label {
-  font-size: 0.75rem;
-  line-height: 1.2;
+  font-size: var(--ff-text-caption);
+  line-height: var(--ff-line-caption);
   font-weight: 500;
 }
 
+/* The current tab: a teal icon in a pale mint pill (5.56 to 1), a teal
+ * bold label (6.27 on white) and aria-current, so colour is never the
+ * only sign. */
 .current {
-  color: var(--ff-primary);
+  color: var(--ff-primary-deep);
 }
 
-/* The current tab: the mint pill, with a short mustard bar under it as an
- * accent. The bar is decoration only; the green icon and the bold label
- * already show which tab is current. */
 .current .pill {
-  position: relative;
   background: var(--ff-tint);
-}
-
-.current .pill::after {
-  content: "";
-  position: absolute;
-  bottom: -5px;
-  left: 50%;
-  width: 16px;
-  height: 3px;
-  margin-left: -8px;
-  border-radius: 999px;
-  background: var(--ff-mustard);
 }
 
 .current .label {

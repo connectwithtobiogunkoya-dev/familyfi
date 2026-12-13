@@ -1,6 +1,6 @@
 /* Styles for the Card page. Colours are palette variables only
  * (lib/palette.ts). Every text pair passes 4.5 to 1: white on the
- * gradient (4.75 at its lightest), on ink (17.7) and on muted (7.56). */
+ * gradient (4.75 at its lightest), on ink (14.72) and on muted (5.72). */
 
 /* The page's own height, less the shell's top and bottom space, so the
  * button sits in the middle of the screen. */
@@ -124,7 +124,7 @@
   font-weight: 700;
 }
 
-/* The card's status: a white pill, ink text (17.7 to 1). */
+/* The card's status: a white pill, ink text (14.72 to 1). */
 .cardStatus {
   align-self: flex-start;
   margin: 0;
@@ -173,8 +173,8 @@
   z-index: 1;
 }
 
-/* "Request", centred under the cards: a deep orange pill with white text
- * (5.18 to 1), and the line it shows under it. */
+/* "Request", centred under the cards: a violet pill with white text
+ * (6.83 to 1), and the line it shows under it. */
 .requestBelow {
   display: flex;
   flex-direction: column;
@@ -190,7 +190,7 @@
   padding: 10px 28px;
   border: none;
   border-radius: 999px;
-  background: var(--ff-secondary);
+  background: var(--ff-violet);
   box-shadow: var(--ff-shadow);
   color: var(--ff-card);
   font-size: 1rem;
@@ -204,7 +204,7 @@
   outline-offset: 2px;
 }
 
-/* "Card requests open soon.": deep teal on the page (8.92 to 1). */
+/* "Card requests open soon.": deep teal on the page (5.78 to 1). */
 .cardSoon {
   min-height: 1.4em;
   margin: 8px 0 0;

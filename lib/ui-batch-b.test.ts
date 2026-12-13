@@ -227,30 +227,28 @@ describe("the other Batch B screens", () => {
     assert.match(read("app/join/submit-button.tsx"), /\{pending \? "Joining household\.\.\." : "Join household"\}/);
   });
 
-  it("Home: the greeting waves in light orange, and Add money alone has the orange tint", () => {
+  it("Home: the greeting waves, and Add money alone has the pale mint tint", () => {
     const page = read("app/app/page.tsx");
     const css = read("app/app/page.module.css");
     assert.match(page, /\{greeting\(person\.fullName\)\} <span aria-hidden="true">👋<\/span>/);
-    assert.match(css, /\.greeting \{[^}]*color: var\(--ff-secondary-light\);/);
-    assert.match(css, /\.tileWarm \{[^}]*background: var\(--ff-secondary-tint\);/);
+    assert.match(css, /\.tileWarm \{[^}]*background: var\(--ff-tint\);/);
     assert.equal((page.match(/warm: true/g) ?? []).length, 1);
     assert.match(page, /title: "Add money", hint: "Bring money in", warm: true/);
   });
 
-  it("Card: Request is its own deep orange button under the cards, not on a card", () => {
+  it("Card: Request is its own violet button under the cards, not on a card", () => {
     const offers = read("app/app/card/card-offers.tsx");
     const css = read("app/app/card/page.module.css");
     assert.ok(offers.indexOf("<div className={styles.requestBelow}>") > offers.indexOf("</ul>"));
     assert.equal((offers.match(/>\s*Request\s*</g) ?? []).length, 1);
     assert.match(css, /\.requestBelow \{[^}]*align-items: center;/);
-    assert.match(css, /\.cardRequest \{[^}]*background: var\(--ff-secondary\);[^}]*color: var\(--ff-card\);/);
+    assert.match(css, /\.cardRequest \{[^}]*background: var\(--ff-violet\);[^}]*color: var\(--ff-card\);/);
   });
 
-  it("the new colours are used: badge, the active tab's bar, the tick rings", () => {
-    assert.match(read("app/app/pay/page.module.css"), /\.badge \{[^}]*background: var\(--ff-secondary\);[^}]*color: var\(--ff-card\);/);
-    assert.match(read("app/app/bottom-nav.module.css"), /\.current \.pill::after \{[^}]*background: var\(--ff-mustard\);/);
-    assert.match(read("app/welcome/page.module.css"), /\.tickCircle \{\s*stroke: var\(--ff-mustard\);/);
-    assert.match(read("app/app/pay/receipt/[transactionId]/page.module.css"), /\.tickCircle \{\s*stroke: var\(--ff-mustard\);/);
+  it("the redesign's colours are used: the violet badge and the mint tick rings", () => {
+    assert.match(read("app/app/pay/page.module.css"), /\.badge \{[^}]*background: var\(--ff-violet\);[^}]*color: var\(--ff-card\);/);
+    assert.match(read("app/welcome/page.module.css"), /\.tickCircle \{\s*stroke: var\(--ff-mint\);/);
+    assert.match(read("app/app/pay/receipt/[transactionId]/page.module.css"), /\.tickCircle \{\s*stroke: var\(--ff-mint\);/);
   });
 
   it("Hearth Pay: its own header and line, its own colours, no FamilyFi imports", () => {

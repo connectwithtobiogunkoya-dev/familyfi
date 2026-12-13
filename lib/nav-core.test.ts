@@ -91,9 +91,10 @@ describe("the bar, the icons and the shell (source checks)", () => {
     assert.match(navCss, /outline: 3px solid var\(--ff-primary-deep\);/);
   });
 
-  it("the current tab is green, with a mint pill behind its icon and a bold label", () => {
-    assert.match(navCss, /\.current \{\s*color: var\(--ff-primary\);\s*\}/);
-    assert.match(navCss, /\.current \.pill \{\s*position: relative;\s*background: var\(--ff-tint\);\s*\}/);
+  it("the current tab is teal, with a pale mint pill behind its icon and a bold label", () => {
+    assert.match(navCss, /\.current \{\s*color: var\(--ff-primary-deep\);\s*\}/);
+    assert.match(navCss, /\.current \.pill \{\s*background: var\(--ff-tint\);\s*\}/);
+    assert.doesNotMatch(navCss, /::after/);
     assert.match(navCss, /\.current \.label \{\s*font-weight: 700;\s*\}/);
     assert.match(nav, /<span className=\{styles\.pill\}>\s*<NavIcon tab=\{tab\.id\} \/>/);
   });
