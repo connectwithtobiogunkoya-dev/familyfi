@@ -1,0 +1,67 @@
+/* The bottom navigation bar.
+ *
+ * Forest green, fixed to the bottom of the screen, as wide as the app's
+ * column (480 px at most, centred on a wider screen). Labels and icons
+ * are beige on forest (8.16 to 1). The current tab is marked three ways,
+ * so colour is never the only sign: a gold bar above it (decoration
+ * only, never text), bold text, and aria-current for screen readers.
+ */
+
+.bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10;
+  background: var(--ff-forest);
+  /* Room for the iPhone's home bar when FamilyFi runs full screen. */
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.list {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+}
+
+/* Each tab: at least 56 px tall, so it is easy to tap. */
+.tab {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 56px;
+  padding: 6px 2px;
+  border-top: 3px solid transparent;
+  color: var(--ff-beige);
+  text-decoration: none;
+  box-sizing: border-box;
+}
+
+.tab:focus-visible {
+  outline: 3px solid var(--ff-beige);
+  outline-offset: -5px;
+}
+
+.label {
+  font-size: 0.75rem;
+  line-height: 1.2;
+  font-weight: 500;
+}
+
+.current {
+  border-top-color: var(--ff-gold);
+}
+
+.current .label {
+  font-weight: 700;
+}

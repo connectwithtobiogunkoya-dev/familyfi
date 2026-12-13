@@ -1,0 +1,11 @@
+/* The signed-in app's shell.
+ *
+ * The page's own content keeps its 480 px column. The space at the
+ * bottom keeps the last button clear of the fixed navigation bar (56 px
+ * tall, plus the iPhone's home bar).
+ */
+
+.shell {
+  padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+  color: var(--ff-ink);
+}

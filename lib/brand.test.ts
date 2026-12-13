@@ -26,13 +26,44 @@ function contrast(a: string, b: string): number {
 }
 
 describe("the palette", () => {
-  it("holds exactly the three approved colours", () => {
-    assert.deepEqual(PALETTE, { forest: "#1F4D36", beige: "#F3EBDD", gold: "#C9A227" });
+  it("holds the three approved colours and the working colours (app shell, Tier 1)", () => {
+    assert.deepEqual(PALETTE, {
+      forest: "#1F4D36",
+      beige: "#F3EBDD",
+      gold: "#C9A227",
+      ink: "#111827",
+      muted: "#4B5563",
+      surface: "#FFFBF3",
+      line: "#6B7B72",
+      danger: "#9A3412",
+      mint: "#E3EADF",
+    });
   });
 
   it("gives them as CSS variables on :root", () => {
-    assert.equal(paletteCss(), ":root{--ff-forest:#1F4D36;--ff-beige:#F3EBDD;--ff-gold:#C9A227;}");
+    assert.equal(
+      paletteCss(),
+      ":root{--ff-forest:#1F4D36;--ff-beige:#F3EBDD;--ff-gold:#C9A227;--ff-ink:#111827;--ff-muted:#4B5563;--ff-surface:#FFFBF3;--ff-line:#6B7B72;--ff-danger:#9A3412;--ff-mint:#E3EADF;}",
+    );
     assert.equal(paletteVariable("gold"), "--ff-gold");
+  });
+
+  it("every text pairing passes WCAG AA (4.5); borders pass 3", () => {
+    const text: [string, string][] = [
+      ["ink", "beige"], ["ink", "surface"], ["ink", "mint"],
+      ["forest", "beige"], ["forest", "surface"], ["forest", "mint"],
+      ["beige", "forest"], ["muted", "beige"], ["muted", "surface"], ["beige", "muted"],
+      ["danger", "beige"], ["danger", "surface"],
+    ];
+    for (const [fore, back] of text) {
+      const ratio = contrast(PALETTE[fore as keyof typeof PALETTE], PALETTE[back as keyof typeof PALETTE]);
+      assert.ok(ratio >= 4.5, `${fore} on ${back}: ${ratio.toFixed(2)}`);
+    }
+    assert.ok(contrast(PALETTE.line, PALETTE.beige) >= 3);
+    assert.ok(contrast(PALETTE.line, PALETTE.surface) >= 3);
+    // The focus rings: forest on beige and surface, beige on the forest bar.
+    assert.ok(contrast(PALETTE.forest, PALETTE.beige) >= 3);
+    assert.ok(contrast(PALETTE.beige, PALETTE.forest) >= 3);
   });
 
   it("forest and beige pass WCAG AA for text both ways; gold is too low for text", () => {
