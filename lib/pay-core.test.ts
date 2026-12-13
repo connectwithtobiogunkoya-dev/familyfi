@@ -10,7 +10,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
-import { nubanCheckDigit } from "./nuban.ts";
+import { errorSentence } from "./errors.ts";
 import {
   INITIAL_REVIEW_STATE,
   PURPOSES,
@@ -18,7 +18,6 @@ import {
   TEST_BANKS,
   TEST_PAYEE_NAMES,
   bankLabel,
-  couldBeFamilyFiNumber,
   lookUpPayee,
   lookUpTestName,
   maskedAccountNumber,
@@ -35,17 +34,12 @@ import {
 
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
-// A test number that is NOT a valid FamilyFi (code 000) number: its last
-// digit is anything but the check digit.
-function payeeNumber(serial: string): string {
-  const check = nubanCheckDigit("000", serial);
-  return `${serial}${(check + 1) % 10}`;
-}
-function familyFiNumber(serial: string): string {
-  return `${serial}${nubanCheckDigit("000", serial)}`;
+// A test account number: 000, then a 7-digit serial.
+function payeeNumber(serial: number): string {
+  return `000${String(serial).padStart(7, "0")}`;
 }
 
-const GOOD_NUMBER = payeeNumber("000123456");
+const GOOD_NUMBER = payeeNumber(1234567);
 
 const WALLET = "a0000000-0000-4000-8000-000000000001";
 const RENT = "a0000000-0000-4000-8000-000000000002";
@@ -120,20 +114,10 @@ describe("the account number", () => {
     }
   });
 
-  it("refuses every number that could be a FamilyFi wallet or pot number", () => {
-    // Every FamilyFi number is a 9-digit serial plus its code-000 check
-    // digit, so every such number starting 000 is refused.
-    for (const serial of ["000000001", "000123456", "000999999", "000000000"]) {
-      const number = familyFiNumber(serial);
-      assert.ok(couldBeFamilyFiNumber(number));
-      assert.deepEqual(readAccountNumber(number), { ok: false, code: "familyfi_account" });
-    }
-    // The other nine endings pass.
-    let passed = 0;
+  it("has no check digit rule: every ending passes (Tier 2 refuses an exact FamilyFi match in the database)", () => {
     for (let last = 0; last < 10; last += 1) {
-      if (readAccountNumber(`000123456${last}`).ok) passed += 1;
+      assert.deepEqual(readAccountNumber(`000123456${last}`), { ok: true, accountNumber: `000123456${last}` });
     }
-    assert.equal(passed, 9);
   });
 
   it("shows only the last four digits", () => {
@@ -151,7 +135,7 @@ describe("the simulated name lookup", () => {
     assert.equal(lookUpTestName(GOOD_NUMBER), lookUpTestName(GOOD_NUMBER));
     const seen = new Set<string>();
     for (let serial = 0; serial < 2000; serial += 1) {
-      const name = lookUpTestName(payeeNumber(String(serial).padStart(9, "0")));
+      const name = lookUpTestName(payeeNumber(serial));
       assert.ok((TEST_PAYEE_NAMES as readonly string[]).includes(name));
       seen.add(name);
     }
@@ -160,17 +144,16 @@ describe("the simulated name lookup", () => {
     // And fairly evenly: no name more than twice as often as an even share.
     const counts = new Map<string, number>();
     for (let serial = 0; serial < 2400; serial += 1) {
-      const name = lookUpTestName(payeeNumber(String(serial).padStart(9, "0")));
+      const name = lookUpTestName(payeeNumber(serial));
       counts.set(name, (counts.get(name) ?? 0) + 1);
     }
     assert.ok(Math.max(...counts.values()) < 200);
   });
 
-  it("needs a bank and a good number, and refuses FamilyFi numbers", () => {
+  it("needs a bank and a good number", () => {
     assert.deepEqual(lookUpPayee("lagoon", GOOD_NUMBER), { ok: true, name: lookUpTestName(GOOD_NUMBER) });
     assert.deepEqual(lookUpPayee("", GOOD_NUMBER), { ok: false, code: "bad_bank" });
     assert.deepEqual(lookUpPayee("lagoon", "123"), { ok: false, code: "bad_account_number" });
-    assert.deepEqual(lookUpPayee("lagoon", familyFiNumber("000123456")), { ok: false, code: "familyfi_account" });
   });
 });
 
@@ -193,6 +176,9 @@ describe("refusal sentences", () => {
     assert.equal(sendRefusalSentence("bad_account_number"), "Enter a 10-digit test account number starting with 000.");
     assert.equal(sendRefusalSentence("bad_source"), "Choose the wallet or one of your pots to pay from.");
     assert.equal(sendRefusalSentence("unknown"), "We could not load this right now. Please try again.");
+    assert.equal(sendRefusalSentence("too_large"), "The most you can send at once is ₦1,000,000.");
+    assert.equal(sendRefusalSentence("not_enough"), "There isn't enough money there to send that amount.");
+    assert.ok(!SEND_REFUSALS.includes("familyfi_account" as never));
     for (const code of SEND_REFUSALS) {
       const sentence = sendRefusalSentence(code);
       assert.ok(sentence.length > 0);
@@ -235,7 +221,6 @@ describe("reviewSend: from the form to the Confirm screen", () => {
     ["unknown purpose", { ...GOOD, purpose: "holm" }, "bad_purpose"],
     ["no bank", { ...GOOD, bank: "" }, "bad_bank"],
     ["bad number", { ...GOOD, accountNumber: "1234567890" }, "bad_account_number"],
-    ["FamilyFi number", { ...GOOD, accountNumber: familyFiNumber("000123456") }, "familyfi_account"],
     ["bad narration", { ...GOOD, narration: "rent!" }, "bad_narration"],
     ["bad amount", { ...GOOD, amount: "abc" }, "bad_amount"],
     ["zero amount", { ...GOOD, amount: "0" }, "bad_amount"],
@@ -259,6 +244,20 @@ describe("reviewSend: from the form to the Confirm screen", () => {
 
   it("starts idle", () => {
     assert.deepEqual(INITIAL_REVIEW_STATE, { kind: "idle" });
+  });
+});
+
+describe("Move money keeps its own sentences", () => {
+  it("the move sentences are unchanged", () => {
+    assert.equal(errorSentence("too_large"), "The most you can move at once is ₦1,000,000.");
+    assert.equal(errorSentence("not_enough"), "There isn't enough money there to move that amount.");
+  });
+
+  it("no Send file mentions the removed FamilyFi-number rule", () => {
+    for (const path of ["lib/pay-core.ts", "app/app/pay/send/page.tsx", "app/app/pay/send/send-form.tsx", "app/app/pay/send/actions.ts"]) {
+      const source = read(path);
+      assert.ok(!/familyfi_account|couldBeFamilyFiNumber|isValidAccountNumber|Sending to another FamilyFi household/.test(source), path);
+    }
   });
 });
 
@@ -358,8 +357,8 @@ describe("Pay, Send and the coming-soon pages (source checks)", () => {
 
   it("the browser form imports nothing that needs the server", () => {
     const imports = [...read("lib/pay-core.ts").matchAll(/from "([^"]+)"/g)].map((m) => m[1]);
-    assert.deepEqual(imports.sort(), ["./amount.ts", "./money.ts", "./nuban.ts"]);
-    for (const path of ["lib/amount.ts", "lib/money.ts", "lib/nuban.ts"]) {
+    assert.deepEqual(imports.sort(), ["./amount.ts", "./money.ts"]);
+    for (const path of ["lib/amount.ts", "lib/money.ts"]) {
       assert.ok(!/^import /m.test(read(path).replace(/^import \{[^}]*\} from "\.\/amount\.ts";$/m, "")), path);
     }
   });

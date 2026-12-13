@@ -12,7 +12,6 @@
 
 import { AmountError, parseNairaToKobo } from "./amount.ts";
 import { formatNaira } from "./money.ts";
-import { TEST_INSTITUTION_CODE, isValidAccountNumber } from "./nuban.ts";
 
 // ---------------------------------------------------------------------
 // What the payment is for
@@ -70,29 +69,19 @@ export function bankLabel(id: BankId): string {
 // The account number
 // ---------------------------------------------------------------------
 
-/**
- * Could this be one of FamilyFi's own account numbers? Every FamilyFi
- * wallet and pot number is a 9-digit serial followed by its NUBAN check
- * digit for the institution code 000 (see lib/nuban.ts and
- * create_household). So any number whose last digit is that check digit
- * is refused: that catches every FamilyFi number, without asking the
- * database, at the cost of refusing about 1 typed number in 10.
- */
-export function couldBeFamilyFiNumber(accountNumber: string): boolean {
-  return isValidAccountNumber(accountNumber, TEST_INSTITUTION_CODE);
-}
-
 export type AccountNumberResult =
   | { ok: true; accountNumber: string }
-  | { ok: false; code: "bad_account_number" | "familyfi_account" };
+  | { ok: false; code: "bad_account_number" };
 
-/** A test account number: exactly 10 plain digits starting with 000, and not FamilyFi's. */
+/**
+ * A test account number: exactly 10 plain digits starting with 000.
+ * There is no check digit rule. A number that exactly matches one of
+ * FamilyFi's own account numbers is refused in Tier 2, inside the
+ * database function that sends the money.
+ */
 export function readAccountNumber(value: unknown): AccountNumberResult {
   if (typeof value !== "string" || !/^000[0-9]{7}$/.test(value)) {
     return { ok: false, code: "bad_account_number" };
-  }
-  if (couldBeFamilyFiNumber(value)) {
-    return { ok: false, code: "familyfi_account" };
   }
   return { ok: true, accountNumber: value };
 }
@@ -203,7 +192,6 @@ export const SEND_REFUSALS = [
   "bad_purpose",
   "bad_bank",
   "bad_account_number",
-  "familyfi_account",
   "bad_narration",
   "bad_amount",
   "too_large",
@@ -221,18 +209,16 @@ export function sendRefusalSentence(code: SendRefusal): string {
       return "Choose a bank from the list.";
     case "bad_account_number":
       return "Enter a 10-digit test account number starting with 000.";
-    case "familyfi_account":
-      return "That is a FamilyFi account number. Sending to another FamilyFi household is not open yet.";
     case "bad_narration":
       return "A narration can have up to 40 letters, digits, spaces, full stops, commas and hyphens.";
     case "bad_amount":
       return "Please enter an amount like 1,000 or 1,000.50.";
     case "too_large":
-      return "The most you can move at once is ₦1,000,000.";
+      return "The most you can send at once is ₦1,000,000.";
     case "bad_source":
       return "Choose the wallet or one of your pots to pay from.";
     case "not_enough":
-      return "There isn't enough money there to move that amount.";
+      return "There isn't enough money there to send that amount.";
     default:
       // "bad_purpose", "unknown", and anything not on the list.
       return "We could not load this right now. Please try again.";
