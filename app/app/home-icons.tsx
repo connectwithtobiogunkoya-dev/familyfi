@@ -1,5 +1,5 @@
 // Home's icons, drawn by hand as simple inline SVG (no icon package): the
-// three actions, the eye, the bell and a plain pot. Each is drawn in the
+// three actions, the eye, the bell, copy, a chevron and a plain pot. Each is drawn in the
 // text colour and hidden from screen readers, because the label or button
 // name beside it says the same.
 
@@ -47,6 +47,22 @@ const PATHS = {
     <>
       <path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z" />
       <path d="M10 20a2 2 0 0 0 4 0" />
+    </>
+  ),
+  // Two overlapping sheets: copy.
+  copy: (
+    <>
+      <rect x="9" y="9" width="11" height="11" rx="2" />
+      <path d="M5 15V6a2 2 0 0 1 2-2h8" />
+    </>
+  ),
+  // A chevron pointing right: opens a page.
+  chevron: <path d="m9 6 6 6-6 6" />,
+  // A plus: invite someone.
+  plus: (
+    <>
+      <path d="M12 6v12" />
+      <path d="M6 12h12" />
     </>
   ),
   // A jar: any pot that is not Rent, School fees or Groceries.

@@ -36,7 +36,10 @@ describe("the new look on the signed-in screens", () => {
     it(`${path}: only input boxes have an outline; cards have 20 px corners and a soft shadow`, () => {
       for (const [selector, body] of rules(read(path))) {
         const outline = body.match(/(?:^|\n)\s*border: ([^;]+);/);
-        if (outline !== null && !/^(none|0)$/.test(outline[1])) {
+        // The two white outlines the order asked for on Home's hero card:
+        // the History pill and the "+" invite circle.
+        const askedFor = path === "app/app/page.module.css" && /^\.(historyPill|avatarInvite)$/.test(selector);
+        if (outline !== null && !/^(none|0)$/.test(outline[1]) && !askedFor) {
           assert.equal(outline[1], "1.5px solid var(--ff-line)", `${selector} has an outline`);
           assert.match(selector, /input|select|lookup/, `${selector} is not an input box`);
         }

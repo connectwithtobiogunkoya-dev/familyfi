@@ -17,16 +17,19 @@ export default async function SignInPage() {
   // Wait for a real visit, so the page is never served from a stored copy.
   await connection();
 
+  // The sheet sits in the middle of the page, across and down.
   return (
-    <div className={styles.screen}>
-      <h1 className={styles.title}>Sign in</h1>
-      <SignInForm />
-      <a href="/sign-up" className={styles.link}>
-        Create your household
-      </a>
-      <a href="/join" className={styles.inviteLink}>
-        I have an invite code
-      </a>
+    <div className={styles.page}>
+      <div className={styles.screen}>
+        <h1 className={styles.title}>Sign in</h1>
+        <SignInForm />
+        <a href="/sign-up" className={styles.link}>
+          Create your household
+        </a>
+        <a href="/join" className={styles.inviteLink}>
+          I have an invite code
+        </a>
+      </div>
     </div>
   );
 }

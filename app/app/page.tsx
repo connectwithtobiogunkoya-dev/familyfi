@@ -1,14 +1,15 @@
 // The home screen of the app, at the address /app.
 //
-// A deep teal card at the top greets the signed-in person and shows the
-// Family Wallet's balance (with an eye button to hide it), its test
-// account number, a bell, and the household total as a small line. A
+// A deep teal card at the top, in rows of left | right: the greeting and
+// household name | the members' avatars and a bell; the Family Wallet's
+// balance | an eye to hide it; its test account number | a copy button;
+// the household total | a History pill opening /app/history. A
 // lighter card below holds Add money, Send and Move. The pots are white
 // cards, two per row, each opening its statement. Nothing on this screen
 // moves money by itself.
 //
-// The few parts that react to a tap (the eye and the bell) are small
-// browser components; the rest is built on the server.
+// The few parts that react to a tap (the eye, copy and the bell) are
+// small browser components; the rest is built on the server.
 //
 // The server reads the balances, builds the finished page, and sends only
 // the result to the visitor's phone.
@@ -28,6 +29,7 @@ import { requireSession } from "../../lib/session";
 import { writesEnabled } from "../../lib/settings";
 import { HeroBalance } from "./hero-balance";
 import { HomeIcon, type HomeIconName } from "./home-icons";
+import { MemberAvatars } from "./member-avatars";
 import { NotificationsBell } from "./notifications-bell";
 import styles from "./page.module.css";
 import { PayIcon } from "./pay/pay-icons";
@@ -71,9 +73,11 @@ export default async function AppHomePage({
   // The household is always this person's own, from their session.
   const person = await requireSession();
 
-  // Who is in the household, for the banner below the header. A failed
-  // read just means no banner.
-  const lonelyOwner = showLoneOwnerBanner(await readMyHouseholdMembers());
+  // Who is in the household, for the avatars and the banner. A failed read
+  // just means no avatars and no banner.
+  const membersOutcome = await readMyHouseholdMembers();
+  const members = membersOutcome.status === "members" ? membersOutcome.members : null;
+  const lonelyOwner = showLoneOwnerBanner(membersOutcome);
 
   // A confirmation from the address, such as ?notice=moved. Only the exact
   // codes "moved" and "replayed" are accepted, each as a fixed sentence.
@@ -133,9 +137,8 @@ export default async function AppHomePage({
         </p>
       ) : null}
 
-      {/* The hero card: the greeting and the bell, then the Family
-          Wallet's balance with the eye button, its test account number,
-          and the household total as a small line. */}
+      {/* The hero card: the greeting with the avatars and the bell, then
+          the Family Wallet's rows (hero-balance.tsx). */}
       <section className={styles.hero} aria-labelledby="greeting">
         <div className={styles.heroTop}>
           <div>
@@ -144,7 +147,10 @@ export default async function AppHomePage({
             </h1>
             <p className={styles.family}>{person.householdName}</p>
           </div>
-          <NotificationsBell />
+          <div className={styles.heroTopRight}>
+            {members !== null && members.length > 0 ? <MemberAvatars members={members} /> : null}
+            <NotificationsBell />
+          </div>
         </div>
         {wallet !== null ? (
           <HeroBalance

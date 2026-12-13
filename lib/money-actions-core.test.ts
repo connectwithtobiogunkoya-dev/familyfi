@@ -271,6 +271,7 @@ describe("the page source files", () => {
       "app/app/add-money/return/page.tsx",
       "app/app/card/page.tsx",
       "app/app/credits/page.tsx",
+      "app/app/history/page.tsx",
       "app/app/household/page.tsx",
       "app/app/investment/page.tsx",
       "app/app/move-money/page.tsx",

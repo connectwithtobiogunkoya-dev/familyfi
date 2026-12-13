@@ -1,13 +1,18 @@
 "use client";
 
-// The Family Wallet's balance in Home's hero card, with the eye button.
+// The Family Wallet part of Home's hero card, three rows of left | right:
+//
+//   the balance                                  | the eye
+//   the account number and "FamilyFi (test)"     | copy ("Copied")
+//   "Household total ₦…"                         | the History pill
 //
 // The eye hides both amounts (the wallet and the household total) on this
 // screen, for someone looking over a shoulder. Nothing is stored: the
-// amounts show again on the next visit. The amounts arrive already
-// formatted by the server; this file does no money arithmetic.
+// amounts show again on the next visit. Copy puts only the 10-digit test
+// account number on the clipboard. The amounts arrive already formatted
+// by the server; this file does no money arithmetic.
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { HomeIcon } from "./home-icons";
 import styles from "./page.module.css";
@@ -28,13 +33,36 @@ export function HeroBalance({
   total: string | null;
 }) {
   const [hidden, setHidden] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  // "Copied" shows for two seconds, then goes.
+  useEffect(() => {
+    if (!copied) {
+      return;
+    }
+    const timer = setTimeout(() => setCopied(false), 2000);
+    return () => clearTimeout(timer);
+  }, [copied]);
+
+  async function copyNumber() {
+    if (accountNumber === null || navigator.clipboard === undefined) {
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(accountNumber);
+      setCopied(true);
+    } catch {
+      // The browser refused: the number stays on screen to copy by hand.
+    }
+  }
 
   return (
     <>
       <a href={statementHref} className={styles.walletName}>
         {walletName} <span aria-hidden="true">›</span>
       </a>
-      <div className={styles.balanceRow}>
+
+      <div className={styles.heroRow}>
         <p className={styles.balance}>{hidden ? HIDDEN : walletAmount}</p>
         <button
           type="button"
@@ -46,12 +74,29 @@ export function HeroBalance({
           <HomeIcon name={hidden ? "eyeOff" : "eye"} />
         </button>
       </div>
+
       {accountNumber !== null ? (
-        <p className={styles.accountLine}>
-          <span className={styles.accountNumber}>{accountNumber}</span> · FamilyFi (test)
-        </p>
+        <div className={styles.heroRow}>
+          <p className={styles.accountLine}>
+            <span className={styles.accountNumber}>{accountNumber}</span> · FamilyFi (test)
+          </p>
+          <div className={styles.copyWrap}>
+            <span className={styles.copied} role="status">
+              {copied ? "Copied" : ""}
+            </span>
+            <button type="button" className={styles.iconButton} onClick={copyNumber} aria-label="Copy account number">
+              <HomeIcon name="copy" />
+            </button>
+          </div>
+        </div>
       ) : null}
-      {total !== null ? <p className={styles.totalLine}>Household total {hidden ? HIDDEN : total}</p> : null}
+
+      <div className={`${styles.heroRow} ${styles.totalRow}`}>
+        <p className={styles.totalLine}>{total !== null ? <>Household total {hidden ? HIDDEN : total}</> : null}</p>
+        <a href="/app/history" className={styles.historyPill}>
+          History <HomeIcon name="chevron" />
+        </a>
+      </div>
     </>
   );
 }

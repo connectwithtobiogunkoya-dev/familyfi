@@ -73,13 +73,7 @@
   text-decoration: none;
 }
 
-/* The wallet's balance in large white type, with the eye beside it. */
-.balanceRow {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
+/* The wallet's balance in large white type. */
 .balance {
   margin: 0;
   font-size: 2.25rem;
@@ -114,7 +108,7 @@
 
 /* The test account number and "FamilyFi (test)". */
 .accountLine {
-  margin: 6px 0 0;
+  margin: 0;
   font-size: 0.875rem;
   line-height: 1.4;
 }
@@ -126,9 +120,7 @@
 
 /* The household total: a small line at the bottom of the card. */
 .totalLine {
-  margin: 14px 0 0;
-  padding: 10px 0 0;
-  border-top: 1px solid var(--ff-card);
+  margin: 0;
   font-size: 0.875rem;
   line-height: 1.4;
   font-variant-numeric: tabular-nums;
@@ -359,4 +351,132 @@
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
+}
+
+/* A row of the hero card: something on the left, its control on the right. */
+.heroRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 4px 0 0;
+}
+
+/* The avatars and the bell, together on the right of the top row. */
+.heroTopRight {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Members' avatars: white circles, deep teal initials (10.05 to 1),
+ * overlapping a little. */
+.avatars {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.avatars > li + li {
+  margin-left: -8px;
+}
+
+.avatar,
+.avatarInvite {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  box-sizing: border-box;
+}
+
+.avatar {
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--ff-primary-deep);
+  background: var(--ff-card);
+  color: var(--ff-primary-deep);
+  font-size: 0.8125rem;
+  font-weight: 800;
+}
+
+/* The "+" circle: a white outline and a white plus, no fill. */
+.avatarInvite {
+  border: 2px solid var(--ff-card);
+  color: var(--ff-card);
+}
+
+.avatarInvite svg {
+  width: 18px;
+  height: 18px;
+}
+
+.avatarInvite:focus-visible {
+  outline: 3px solid var(--ff-card);
+  outline-offset: 2px;
+}
+
+/* A name read aloud but not shown. */
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* The copy button and "Copied" beside it. */
+.copyWrap {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+}
+
+.copied {
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.copyWrap .iconButton svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* The last row: the household total and the History pill, under a line. */
+.totalRow {
+  margin: 14px 0 0;
+  padding: 10px 0 0;
+  border-top: 1px solid var(--ff-card);
+}
+
+/* "History ›": a white outline pill with no fill, white text. */
+.historyPill {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  min-height: 36px;
+  padding: 4px 10px 4px 14px;
+  border: 1.5px solid var(--ff-card);
+  border-radius: 999px;
+  color: var(--ff-card);
+  font-size: 0.875rem;
+  font-weight: 700;
+  text-decoration: none;
+  box-sizing: border-box;
+}
+
+.historyPill svg {
+  width: 18px;
+  height: 18px;
+}
+
+.historyPill:focus-visible {
+  outline: 3px solid var(--ff-card);
+  outline-offset: 2px;
 }

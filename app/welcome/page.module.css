@@ -153,3 +153,18 @@
     animation: none;
   }
 }
+
+
+/* The page as a full-height column with the sheet in its middle, across
+ * and down. The root layout's main has 24 px of padding above and below. */
+.page {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: calc(100dvh - 48px);
+}
+
+.page > .screen {
+  width: 100%;
+  margin: 0 auto;
+}

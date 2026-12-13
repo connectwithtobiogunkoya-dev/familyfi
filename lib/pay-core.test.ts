@@ -359,7 +359,7 @@ describe("Pay, Send and the coming-soon pages (source checks)", () => {
       assert.ok(source.includes(`sentence="${sentence}"`), folder);
     }
     assert.match(read("app/app/coming-soon.tsx"), /status = "Coming soon\."/);
-    assert.match(read("app/app/credits/page.tsx"), /status="Locked on purpose\."/);
+    assert.match(read("app/app/credits/page.tsx"), /status="Locked for now\."/);
     assert.match(read("app/app/coming-soon.module.css"), /\.screen \{[^}]*justify-content: center;[^}]*min-height: calc\(100dvh/);
   });
 

@@ -15,6 +15,24 @@ export function greeting(fullName: unknown): string {
 }
 
 /**
+ * The letters in a member's avatar: the first letter of the first word
+ * and of the last word ("Ada Okafor" gives "AO"; "Ada" gives "A"), in
+ * capitals. Anything that is not a name gives "?".
+ */
+export function initials(fullName: unknown): string {
+  if (typeof fullName !== "string") {
+    return "?";
+  }
+  const words = fullName.trim().split(/\s+/).filter((word) => word !== "");
+  if (words.length === 0) {
+    return "?";
+  }
+  const first = Array.from(words[0])[0] ?? "";
+  const last = words.length > 1 ? (Array.from(words[words.length - 1])[0] ?? "") : "";
+  return (first + last).toUpperCase();
+}
+
+/**
  * What the wallet and the pots hold together, as exact whole kobo. Each
  * balance is whole kobo as text, from the database; anything else makes
  * the total unknown (null), so a wrong total is never shown.

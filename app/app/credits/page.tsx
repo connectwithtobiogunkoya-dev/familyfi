@@ -24,7 +24,7 @@ export default async function CreditsPage() {
     <ComingSoon
       icon="credits"
       title="Credits"
-      status="Locked on purpose."
+      status="Locked for now."
       sentence="Credits open once your household's history qualifies."
     />
   );

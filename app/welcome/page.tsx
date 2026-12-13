@@ -29,20 +29,23 @@ export default async function WelcomePage() {
   // it is never inside a try block.
   await requireSession();
 
+  // The sheet sits in the middle of the page, across and down.
   return (
-    <div className={styles.screen}>
-      <svg className={styles.tick} viewBox="0 0 96 96" width="96" height="96" aria-hidden="true" focusable="false">
-        <circle className={styles.tickCircle} cx="48" cy="48" r="44" pathLength="100" />
-        <path className={styles.tickMark} d="M28 50l13 13 27-29" pathLength="100" />
-      </svg>
+    <div className={styles.page}>
+      <div className={styles.screen}>
+        <svg className={styles.tick} viewBox="0 0 96 96" width="96" height="96" aria-hidden="true" focusable="false">
+          <circle className={styles.tickCircle} cx="48" cy="48" r="44" pathLength="100" />
+          <path className={styles.tickMark} d="M28 50l13 13 27-29" pathLength="100" />
+        </svg>
 
-      <h1 className={styles.title}>Account created successfully</h1>
+        <h1 className={styles.title}>Account created successfully</h1>
 
-      <InfoNote>{INTRO_TEXT.sandboxNote}</InfoNote>
+        <InfoNote>{INTRO_TEXT.sandboxNote}</InfoNote>
 
-      <a href="/app" className={styles.button}>
-        Proceed to home
-      </a>
+        <a href="/app" className={styles.button}>
+          Proceed to home
+        </a>
+      </div>
     </div>
   );
 }

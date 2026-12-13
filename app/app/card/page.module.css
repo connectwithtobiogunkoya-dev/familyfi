@@ -135,3 +135,77 @@
   font-size: 0.8125rem;
   font-weight: 600;
 }
+
+/* Two soft green rings behind the round button, each larger and fainter.
+ * They are decoration only; the button's own text is white on green. */
+.rings {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 228px;
+  height: 228px;
+  margin: 8px 0 0;
+}
+
+.rings::before,
+.rings::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  background: var(--ff-primary);
+}
+
+.rings::before {
+  width: 188px;
+  height: 188px;
+  opacity: 0.18;
+}
+
+.rings::after {
+  width: 228px;
+  height: 228px;
+  opacity: 0.08;
+}
+
+.rings .requestButton {
+  position: relative;
+  z-index: 1;
+}
+
+/* "Request" on the available card: a white pill, deep teal text. */
+.cardFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cardRequest {
+  flex: none;
+  min-height: 44px;
+  margin: 0;
+  padding: 8px 20px;
+  border: none;
+  border-radius: 999px;
+  background: var(--ff-card);
+  color: var(--ff-primary-deep);
+  font-size: 1rem;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.cardRequest:focus-visible {
+  outline: 3px solid var(--ff-card);
+  outline-offset: 2px;
+}
+
+/* "Card requests open soon.": white on the card's gradient. */
+.cardSoon {
+  margin: 6px 0 0;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  font-weight: 600;
+  color: var(--ff-card);
+}
