@@ -953,3 +953,55 @@ build` both pass in the same session. Nothing is pushed until you say so.
    **Answer: SQL editor only.**
 9. **The limits in section L**: approved as proposed?
    **Answer: approved.**
+
+## As built (splash and onboarding)
+
+Built alongside Slice 7 but separate from it: no database change, no
+migration, and nothing in the payment work changed. Step 8a stays on hold.
+
+**Step 1: palette, manifest, icons, theme colour.**
+- `lib/palette.ts` is the one file that holds the colours: forest
+  #1F4D36, beige #F3EBDD, gold #C9A227. The root layout writes them as
+  CSS variables (`--ff-forest`, `--ff-beige`, `--ff-gold`); the manifest
+  and icons use them directly.
+- Contrast (WCAG 2): forest on beige and beige on forest are 8.16 to 1,
+  so they pass AA for any text. Gold is 2.04 on beige and 3.99 on
+  forest, too low for text, so it is used only as decoration (the icon's
+  coin, the bar under each intro title, the splash dot).
+- `app/manifest.ts` (content in `lib/app-manifest-core.ts`): name and
+  short name "FamilyFi", description "A test family finance app. No real
+  money moves.", starts at `/`, standalone, theme colour forest,
+  background beige.
+- Icons are original artwork drawn from plain shapes
+  (`lib/brand-mark-core.ts`): a beige "F" of three bars and a small gold
+  coin on forest. No font, image file or download. Made at build time
+  with Next's `ImageResponse`: `app/icon.tsx` (32 px, rounded),
+  `app/apple-icon.tsx` (180 px) and `app/manifest-icons/[name]` (192,
+  512, and a maskable 512 whose shapes sit inside the 80 per cent safe
+  circle).
+- `app/layout.tsx`: theme colour forest, iPhone home-screen settings
+  (`appleWebApp`), and the palette variables. The body and main keep
+  their existing look.
+
+**Step 2: intro, splash and `/` routing.**
+- `/` is now built per visit: signed in goes to `/app`; not signed in
+  and not yet seen the intro goes to `/intro`; otherwise the front page,
+  unchanged in wording and look.
+- "Seen the intro" is the cookie `familyfi_intro_seen=1`
+  (`lib/intro-cookie.ts`): HttpOnly, SameSite lax, whole site, one year,
+  Secure on the live site. It is set only by `finishIntroAction`
+  (`app/intro/actions.ts`) on Skip or a last-screen button, then the
+  visitor goes to `/sign-up`, `/sign-in` or `/join`; the form sends a
+  word, never an address.
+- `/intro` shows the splash only with no step in the address (the first
+  open); it is CSS only and fades after about 1.2 seconds, and a phone
+  set to reduce motion skips it. Screens 1 to 3 at `?step=`; "Next" is a
+  plain link; Skip (screens 1 and 2) goes to sign-up; screen 3 offers
+  all three ways in. A signed-in visitor opening `/intro` goes to `/app`.
+- All wording is in `lib/intro-core.ts` (`INTRO_TEXT`), as approved.
+  Sign-up, sign-in and join are untouched and take nothing from the
+  intro.
+- Known limit: the browser's Back button from screen 2 to the bare
+  `/intro` address plays the splash again.
+- The intro uses only the palette variables. Existing screens keep their
+  own colours until a restyle is ordered.

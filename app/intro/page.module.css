@@ -1,0 +1,188 @@
+/* Styles for the splash and the intro screens.
+ *
+ * Mobile first: one column for a phone about 400 px wide, centred and
+ * never wider than 480 px. Every tap target is at least 52 px tall.
+ *
+ * Colours come only from the palette's CSS variables (lib/palette.ts):
+ * forest text on beige, and beige text on forest, are 8.16 to 1 (WCAG AA
+ * needs 4.5). Gold is too low for text, so it is used only for the small
+ * decorative bars and dot.
+ */
+
+.screen {
+  max-width: 480px;
+  margin: 0 auto;
+  color: var(--ff-forest);
+}
+
+/* Beige behind the whole page, for this page only. */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: var(--ff-beige);
+}
+
+.topRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 52px;
+  margin: 0 0 24px;
+}
+
+.stepLabel {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.title {
+  margin: 0 0 12px;
+  font-size: 2rem;
+  line-height: 1.2;
+  font-weight: 700;
+}
+
+/* A short gold bar under the title: decoration only. */
+.accent {
+  display: block;
+  width: 48px;
+  height: 6px;
+  margin: 0 0 20px;
+  border-radius: 3px;
+  background: var(--ff-gold);
+}
+
+.line {
+  margin: 0 0 16px;
+  font-size: 1.125rem;
+  line-height: 1.5;
+}
+
+.buttons {
+  display: grid;
+  gap: 12px;
+  margin: 32px 0 0;
+}
+
+.primary,
+.secondary,
+.textButton,
+.skip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  box-sizing: border-box;
+  font: inherit;
+  font-size: 1.125rem;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+/* "Next" and "Create your household": forest, full width, beige text. */
+.primary {
+  width: 100%;
+  padding: 12px 20px;
+  border: 2px solid var(--ff-forest);
+  border-radius: 12px;
+  background: var(--ff-forest);
+  color: var(--ff-beige);
+}
+
+/* "Sign in": outlined in forest. */
+.secondary {
+  width: 100%;
+  padding: 12px 20px;
+  border: 2px solid var(--ff-forest);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ff-forest);
+}
+
+/* "I have an invite code" and "Skip": quieter text buttons, still 52 px. */
+.textButton,
+.skip {
+  padding: 0 12px;
+  border: 0;
+  background: transparent;
+  color: var(--ff-forest);
+  font-size: 1rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.textButton {
+  width: 100%;
+}
+
+.skip {
+  min-width: 52px;
+}
+
+.primary:focus-visible,
+.secondary:focus-visible,
+.textButton:focus-visible,
+.skip:focus-visible {
+  outline: 3px solid var(--ff-forest);
+  outline-offset: 3px;
+}
+
+/* The splash: the FamilyFi name and tagline, full screen on forest. It
+ * shows for a moment, then fades away to reveal screen 1 underneath, and
+ * stops catching taps. CSS only: no script and no timer. */
+.splash {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: var(--ff-forest);
+  color: var(--ff-beige);
+  text-align: center;
+  animation: splash-away 0.4s ease-in 1.2s forwards;
+}
+
+.splashName {
+  margin: 0;
+  font-size: 2.5rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+/* A small gold dot between the name and the tagline: decoration only. */
+.splashAccent {
+  display: block;
+  width: 12px;
+  height: 12px;
+  margin: 16px 0;
+  border-radius: 50%;
+  background: var(--ff-gold);
+}
+
+.splashTagline {
+  margin: 0;
+  font-size: 1.125rem;
+  line-height: 1.5;
+}
+
+@keyframes splash-away {
+  to {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+
+/* A phone set to reduce motion skips the splash altogether. */
+@media (prefers-reduced-motion: reduce) {
+  .splash {
+    display: none;
+  }
+}

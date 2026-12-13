@@ -354,9 +354,13 @@ describe("the page source files", () => {
     }
   });
 
-  it("the front page is static: it reads no session, cookie or database", () => {
-    const source = read("app/page.tsx");
-    assert.ok(!/session|cookies|headers|connection|ledger|auth-db/.test(source.replace(/\/\/.*$/gm, "")));
+  // Since splash and onboarding, the front page reads the session and the
+  // "seen the intro" cookie to choose home, intro or itself; still no
+  // household, money or database code of its own.
+  it("the front page reads only the session and the intro cookie: no household, money or database code", () => {
+    const source = read("app/page.tsx").replace(/\/\/.*$/gm, "");
+    assert.match(source, /import \{ getSession \} from "\.\.\/lib\/session";/);
+    assert.ok(!/ledger|auth-db|householdId|household_id|supabase|headers\(|requireSession/i.test(source));
     assert.match(source, /href="\/sign-up"/);
     assert.match(source, /href="\/sign-in"/);
   });
