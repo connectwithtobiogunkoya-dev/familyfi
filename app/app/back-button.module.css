@@ -6,7 +6,7 @@
   margin: 0 0 8px;
   padding: 0 4px 0 0;
   color: var(--ff-primary-deep);
-  font-size: 1rem;
+  font-size: var(--ff-text-body);
   font-weight: 600;
   text-decoration: none;
 }

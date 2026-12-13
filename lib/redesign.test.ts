@@ -45,3 +45,35 @@ describe("the money screens", () => {
     assert.doesNotMatch(read("app/gateway/checkout/[token]/page.module.css"), /var\(--ff-/);
   });
 });
+
+describe("Invest, Card, Credits, Profile and Household", () => {
+  const SHEETS = [
+    "app/app/coming-soon.module.css",
+    "app/app/card/page.module.css",
+    "app/app/profile/page.module.css",
+    "app/app/profile/sign-out-button.module.css",
+    "app/app/household/page.module.css",
+  ];
+
+  for (const path of SHEETS) {
+    it(`${path}: text sizes come from the type scale`, () => {
+      for (const match of read(path).matchAll(/font-size: ([^;]+);/g)) {
+        // The invite code keeps its own large size.
+        assert.ok(/^var\(--ff-text-[a-z]+\)$/.test(match[1]) || match[1] === "1.75rem", match[1]);
+      }
+    });
+  }
+
+  it("the virtual cards are violet and deep blue, with white text", () => {
+    const css = read("app/app/card/page.module.css");
+    assert.match(css, /\.virtualCredit \{\s*background: var\(--ff-violet\);\s*\}/);
+    assert.match(css, /\.virtualDebit \{\s*background: var\(--ff-blue-deep\);\s*\}/);
+  });
+
+  it("Profile and Household rows are split by the divider colour, as in History", () => {
+    for (const path of ["app/app/profile/page.module.css", "app/app/household/page.module.css"]) {
+      assert.match(read(path), /border-top: 1px solid var\(--ff-divider\);/, path);
+      assert.doesNotMatch(read(path), /border-top: 1px solid var\(--ff-page\);/, path);
+    }
+  });
+});

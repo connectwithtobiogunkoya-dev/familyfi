@@ -4,8 +4,8 @@
   gap: 10px;
   align-items: flex-start;
   margin: 16px 0 0;
-  font-size: 0.9375rem;
-  line-height: 1.5;
+  font-size: var(--ff-text-small);
+  line-height: var(--ff-line-small);
   color: var(--ff-muted);
 }
 

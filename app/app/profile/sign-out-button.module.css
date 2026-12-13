@@ -12,7 +12,7 @@
   border-radius: 999px;
   background: var(--ff-tint);
   color: var(--ff-primary-deep);
-  font-size: 1.125rem;
+  font-size: var(--ff-text-section);
   font-weight: 700;
   font-family: inherit;
   cursor: pointer;
