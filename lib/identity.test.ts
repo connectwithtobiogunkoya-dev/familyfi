@@ -19,7 +19,6 @@ const NOW = new Date("2026-11-26T11:00:00Z");
 
 const GOOD: IdentityInput = {
   fullName: "Ada Okafor",
-  phone: "00012345678",
   dateOfBirth: "1990-05-17",
   role: "wife",
   nin: "00011112222",
@@ -56,7 +55,6 @@ describe("checkIdentity: good details pass", () => {
     if (result.outcome === "passed") {
       assert.deepEqual(result.details, {
         fullName: "Ada Okafor",
-        phone: "00012345678",
         dateOfBirth: "1990-05-17",
         role: "wife",
         nin: "00011112222",
@@ -71,11 +69,11 @@ describe("checkIdentity: good details pass", () => {
     assert.equal(result.outcome === "passed" && result.details.fullName, "Ada Okafor");
   });
 
-  it("a phone typed with spaces and hyphens is tidied", () => {
-    for (const typed of ["000 1234 5678", "000-1234-5678", " 000 1234-5678 "]) {
-      const result = check({ phone: typed });
-      assert.equal(result.outcome === "passed" && result.details.phone, "00012345678", typed);
-    }
+  it("no phone is asked for: a phone sent anyway is never read or kept (identity step 1)", () => {
+    const result = checkIdentity({ ...GOOD, phone: "08012345678" } as IdentityInput, NOW);
+    assert.equal(result.outcome, "passed");
+    assert.ok(!JSON.stringify(result).includes("08012345678"));
+    assert.ok(result.outcome === "passed" && !("phone" in result.details));
   });
 
   it("husband is accepted as well as wife", () => {
@@ -116,12 +114,6 @@ describe("checkIdentity: each field refused", () => {
     ["a name of 1 character", { fullName: "A" }, "fullName", "too_short"],
     ["a name of 101 characters", { fullName: "A".repeat(101) }, "fullName", "too_long"],
     ["a name with a line break", { fullName: "Ada\nOkafor" }, "fullName", "bad_characters"],
-    ["no phone", { phone: "" }, "phone", "missing"],
-    ["a real-looking phone", { phone: "08012345678" }, "phone", "not_test_number"],
-    ["a phone with +234", { phone: "+2348012345678" }, "phone", "not_test_number"],
-    ["a test phone one digit short", { phone: "0001234567" }, "phone", "not_test_number"],
-    ["a test phone one digit long", { phone: "000123456789" }, "phone", "not_test_number"],
-    ["a phone with a dot", { phone: "000.1234.5678" }, "phone", "not_test_number"],
     ["no date of birth", { dateOfBirth: "" }, "dateOfBirth", "missing"],
     ["a date written day first", { dateOfBirth: "17/05/1990" }, "dateOfBirth", "not_a_date"],
     ["31 February", { dateOfBirth: "1990-02-31" }, "dateOfBirth", "not_a_date"],
@@ -156,7 +148,6 @@ describe("checkIdentity: each field refused", () => {
     const result = checkIdentity(
       {
         fullName: "",
-        phone: "x",
         dateOfBirth: "x",
         role: "x",
         nin: "x",
@@ -174,7 +165,6 @@ describe("checkIdentity: each field refused", () => {
         "fullName",
         "householdName",
         "nin",
-        "phone",
         "role",
         "testTermsAccepted",
       ]);
@@ -203,9 +193,9 @@ describe("checkIdentity: the simulated identity check", () => {
 
 describe("checkIdentity: the order of outcomes", () => {
   it("a field problem comes before the simulated check", () => {
-    const result = check({ nin: "00011112299", phone: "08012345678" });
+    const result = check({ nin: "00011112299", bvn: "08012345678" });
     assert.equal(result.outcome, "field_errors");
-    assert.equal(problemOf(result, "phone"), "not_test_number");
+    assert.equal(problemOf(result, "bvn"), "not_test_number");
   });
 
   it("being under 18 comes before the simulated check", () => {
@@ -227,7 +217,6 @@ describe("checkIdentity: the order of outcomes", () => {
 describe("checkIdentity: nothing typed ever appears in a message", () => {
   const typed: IdentityInput = {
     fullName: "Q",
-    phone: "777-TYPED-PHONE",
     dateOfBirth: "TYPED-DATE",
     role: "TYPED-ROLE",
     nin: "TYPED-NIN-12345",
@@ -249,9 +238,9 @@ describe("checkIdentity: nothing typed ever appears in a message", () => {
   });
 
   it("no message contains a real-looking number that was typed", () => {
-    const result = check({ phone: "08098765432", nin: "98765432101", bvn: "12312312312" });
+    const result = check({ nin: "98765432101", bvn: "12312312312" });
     const text = JSON.stringify(result);
-    for (const value of ["08098765432", "98765432101", "12312312312"]) {
+    for (const value of ["98765432101", "12312312312"]) {
       assert.ok(!text.includes(value));
     }
   });
@@ -332,9 +321,10 @@ describe("generateTestDetails (the Fill in test details button)", () => {
     }
   });
 
-  it("phone, NIN and BVN are test numbers", () => {
+  it("NIN and BVN are test numbers, and there is no phone", () => {
     const details = generateTestDetails(seededRandom(1), NOW);
-    for (const value of [details.phone, details.nin, details.bvn]) {
+    assert.ok(!("phone" in details));
+    for (const value of [details.nin, details.bvn]) {
       assert.match(value, /^000[0-9]{8}$/);
     }
   });

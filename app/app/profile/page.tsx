@@ -16,6 +16,7 @@ import { connection } from "next/server";
 import { formatAccessCode, tidyAccessCode } from "../../../lib/access-code";
 import { getProfile } from "../../../lib/auth-db";
 import { profileDisplay } from "../../../lib/profile-core";
+import { TEST_EMAIL_LABEL } from "../../../lib/test-contact-core";
 import { getMyAccessCode, requireSession } from "../../../lib/session";
 import { AccessCode } from "../../welcome/access-code";
 import styles from "./page.module.css";
@@ -87,6 +88,10 @@ export default async function ProfilePage() {
           <div className={styles.row}>
             <dt>Role</dt>
             <dd>{shown.role}</dd>
+          </div>
+          <div className={styles.row}>
+            <dt>{TEST_EMAIL_LABEL}</dt>
+            <dd className={styles.email}>{shown.testEmail}</dd>
           </div>
           <div className={styles.row}>
             <dt>Phone</dt>

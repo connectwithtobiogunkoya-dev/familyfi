@@ -24,7 +24,6 @@ import type { RequestContext } from "./request-context-core.ts";
 export const JOIN_FORM_FIELDS = [
   "invite_code",
   "full_name",
-  "phone",
   "date_of_birth",
   "role",
   "nin",
@@ -48,12 +47,11 @@ function tryAgain(): JoinFormState {
   return { status: "refused", fields: {}, message: joinSentence("unknown") };
 }
 
-/** Read the eight fields, and nothing else, from the form. */
+/** Read the seven fields, and nothing else, from the form. */
 export function readJoinForm(form: FormSource): JoinInput {
   return {
     inviteCode: form.get("invite_code"),
     fullName: form.get("full_name"),
-    phone: form.get("phone"),
     dateOfBirth: form.get("date_of_birth"),
     role: form.get("role"),
     nin: form.get("nin"),

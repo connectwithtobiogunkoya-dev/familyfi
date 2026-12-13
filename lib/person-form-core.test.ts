@@ -11,7 +11,6 @@ const NOW = new Date("2026-12-13T12:00:00Z");
 const GOOD = {
   firstName: "Ada",
   lastName: "Okafor",
-  phone: "00012345678",
   dateOfBirth: "1990-05-01",
   role: "wife" as const,
   nin: "00011112222",
@@ -34,7 +33,7 @@ describe("First name and Last name", () => {
   });
 
   it("the empty person has every box empty", () => {
-    assert.deepEqual(EMPTY_PERSON, { firstName: "", lastName: "", phone: "", dateOfBirth: "", role: "", nin: "", bvn: "" });
+    assert.deepEqual(EMPTY_PERSON, { firstName: "", lastName: "", dateOfBirth: "", role: "", nin: "", bvn: "" });
   });
 });
 
@@ -59,11 +58,10 @@ describe("the on-device checks", () => {
 
   it("every other field uses the server's own sentence", () => {
     const problems = checkPersonOnDevice(
-      { ...GOOD, phone: "08012345678", dateOfBirth: "", role: "", nin: "1", bvn: "", termsTicked: false },
+      { ...GOOD, dateOfBirth: "", role: "", nin: "1", bvn: "", termsTicked: false },
       NOW,
     );
     assert.deepEqual(problems, {
-      phone: "Use a test phone number: 11 digits starting with 000.",
       dateOfBirth: "Enter a date of birth.",
       role: "Choose Husband or Wife.",
       nin: "Use a test NIN: 11 digits starting with 000.",
@@ -72,7 +70,7 @@ describe("the on-device checks", () => {
     });
   });
 
-  it("under 18 is caught on the phone too", () => {
+  it("under 18 is caught in the browser too", () => {
     assert.equal(checkPersonOnDevice({ ...GOOD, dateOfBirth: "2015-01-01" }, NOW).dateOfBirth, "You must be 18 or over to sign up.");
   });
 });

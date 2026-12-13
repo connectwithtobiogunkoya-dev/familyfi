@@ -3,8 +3,11 @@
 //
 // It shows "Account created successfully" with a tick that draws itself in
 // a circle (it simply appears when the phone is set to reduce motion), the
-// (i) sandbox note, and one button home. The access code is not shown
-// here: it is always on the person's Profile.
+// person's test email and test phone (identity step 1, read from the
+// database for the signed-in person), the (i) sandbox note, and one
+// button home. The access code is not shown here: it is always on the
+// person's Profile. If the details cannot be read, they are simply left
+// out: Profile shows them too.
 //
 // Only a signed-in person sees it: a visitor with no session is sent to
 // /sign-in. It is built fresh for every visit and never stored.
@@ -12,8 +15,11 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
 
+import { getProfile } from "../../lib/auth-db";
 import { INTRO_TEXT } from "../../lib/intro-core";
+import { profileDisplay } from "../../lib/profile-core";
 import { requireSession } from "../../lib/session";
+import { TEST_EMAIL_LABEL } from "../../lib/test-contact-core";
 import { InfoNote } from "../info-note";
 import styles from "./page.module.css";
 
@@ -27,7 +33,11 @@ export default async function WelcomePage() {
 
   // No session: a redirect to /sign-in. It works by stopping the page, so
   // it is never inside a try block.
-  await requireSession();
+  const person = await requireSession();
+
+  // Only the signed-in person's own details, by the id in their session.
+  const profile = await getProfile(person.customerId);
+  const shown = profile === null ? null : profileDisplay(profile);
 
   // The sheet sits in the middle of the page, across and down.
   return (
@@ -39,6 +49,19 @@ export default async function WelcomePage() {
         </svg>
 
         <h1 className={styles.title}>Account created successfully</h1>
+
+        {shown !== null ? (
+          <dl className={styles.contact}>
+            <div className={styles.contactRow}>
+              <dt>{TEST_EMAIL_LABEL}</dt>
+              <dd>{shown.testEmail}</dd>
+            </div>
+            <div className={styles.contactRow}>
+              <dt>Phone</dt>
+              <dd>{shown.phone}</dd>
+            </div>
+          </dl>
+        ) : null}
 
         <InfoNote>{INTRO_TEXT.sandboxNote}</InfoNote>
 

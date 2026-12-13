@@ -7,6 +7,8 @@
 //     26 November 2026.
 //   * The role: "Husband" or "Wife".
 //   * The kind of each account: "Wallet" or "Pot".
+//   * The phone: a test phone made from the test email's digits is shown
+//     as "+234 000 000 dddd"; a phone typed before then, as typed.
 
 import type { ProfileAnswer } from "./auth-db-core.ts";
 
@@ -43,6 +45,14 @@ export function roleLabel(role: "husband" | "wife"): string {
   return role === "husband" ? "Husband" : "Wife";
 }
 
+/** The phone as shown: "+234 000 000 1234" when made from the digits, else as typed. */
+export function phoneDisplay(phone: string, isTestContact: boolean): string {
+  if (isTestContact && /^0000000[0-9]{4}$/.test(phone)) {
+    return `+234 000 000 ${phone.slice(7)}`;
+  }
+  return phone;
+}
+
 export function accountKindLabel(kind: "wallet" | "pot"): string {
   return kind === "wallet" ? "Wallet" : "Pot";
 }
@@ -51,6 +61,7 @@ export type ProfileDisplay = {
   fullName: string;
   role: string;
   phone: string;
+  testEmail: string;
   householdName: string;
   ninMasked: string;
   bvnMasked: string;
@@ -62,7 +73,8 @@ export function profileDisplay(profile: ProfileAnswer): ProfileDisplay {
   return {
     fullName: profile.fullName,
     role: roleLabel(profile.role),
-    phone: profile.phone,
+    phone: phoneDisplay(profile.phone, profile.phoneIsTestContact),
+    testEmail: profile.testEmail,
     householdName: profile.householdName,
     ninMasked: maskedNumber(profile.ninLast3),
     bvnMasked: maskedNumber(profile.bvnLast3),

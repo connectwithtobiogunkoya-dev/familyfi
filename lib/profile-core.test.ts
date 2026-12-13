@@ -8,12 +8,14 @@ import { readdirSync, readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
 import type { ProfileAnswer } from "./auth-db-core.ts";
-import { accountKindLabel, lagosDisplayDate, maskedNumber, profileDisplay, roleLabel } from "./profile-core.ts";
+import { accountKindLabel, lagosDisplayDate, maskedNumber, phoneDisplay, profileDisplay, roleLabel } from "./profile-core.ts";
 
 const PROFILE: ProfileAnswer = {
   fullName: "Ada Okafor",
   role: "wife",
-  phone: "00012345678",
+  phone: "00000001234",
+  testEmail: "ada.okafor.1234@familyfi.test",
+  phoneIsTestContact: true,
   memberRole: "owner",
   householdName: "Okafor household",
   verificationStatus: "verified",
@@ -73,12 +75,28 @@ describe("labels", () => {
   });
 });
 
+describe("phoneDisplay", () => {
+  it("a phone made from the test digits is shown as +234 000 000 dddd", () => {
+    assert.equal(phoneDisplay("00000001234", true), "+234 000 000 1234");
+  });
+
+  it("a phone typed before step 1 is shown as typed", () => {
+    assert.equal(phoneDisplay("00012345678", false), "00012345678");
+    assert.equal(phoneDisplay("00000001234", false), "00000001234");
+  });
+
+  it("anything not in the made form is shown as it is, even if marked", () => {
+    assert.equal(phoneDisplay("00012345678", true), "00012345678");
+  });
+});
+
 describe("profileDisplay", () => {
   it("turns the checked profile into display values", () => {
     assert.deepEqual(profileDisplay(PROFILE), {
       fullName: "Ada Okafor",
       role: "Wife",
-      phone: "00012345678",
+      phone: "+234 000 000 1234",
+      testEmail: "ada.okafor.1234@familyfi.test",
       householdName: "Okafor household",
       ninMasked: `${"•".repeat(8)}222`,
       bvnMasked: `${"•".repeat(8)}444`,

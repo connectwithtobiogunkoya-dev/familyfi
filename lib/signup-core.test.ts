@@ -25,7 +25,6 @@ const SESSION_TOKEN = "tTok_8Hn3k2LqP9sVwXyZ0aBcDeFgHiJkLmNoPqRsTuV";
 
 const FORM: IdentityInput = {
   fullName: "Ada Okafor",
-  phone: "000 1234 5678",
   dateOfBirth: "1990-05-17",
   role: "wife",
   nin: "00011112222",
@@ -98,10 +97,10 @@ describe("runSignUp: the early exits make no database call", () => {
 
   it("field problems: per-field sentences, nothing made, no call", async () => {
     const s = standIn();
-    const result = await runSignUp({ ...FORM, phone: "08012345678", fullName: "A" }, CONTEXT, s.deps);
+    const result = await runSignUp({ ...FORM, bvn: "08012345678", fullName: "A" }, CONTEXT, s.deps);
     assert.equal(result.status, "field_errors");
     if (result.status === "field_errors") {
-      assert.equal(result.fields.phone?.problem, "not_test_number");
+      assert.equal(result.fields.bvn?.problem, "not_test_number");
       assert.equal(result.fields.fullName?.problem, "too_short");
     }
     assert.equal(s.calls.length, 0);
@@ -125,7 +124,7 @@ describe("runSignUp: the early exits make no database call", () => {
 
   it("the secrets are checked before the details", async () => {
     const s = standIn({ visitorKey: () => null });
-    assert.equal((await runSignUp({ ...FORM, phone: "x" }, CONTEXT, s.deps)).status, "refused");
+    assert.equal((await runSignUp({ ...FORM, bvn: "x" }, CONTEXT, s.deps)).status, "refused");
   });
 });
 
@@ -169,7 +168,7 @@ describe("runSignUp: a good sign-up", () => {
     const s = standIn();
     await runSignUp(FORM, CONTEXT, s.deps);
     const args = s.calls[0];
-    assert.equal(args.phone, "00012345678");
+    assert.ok(!("phone" in args));
     assert.equal(args.testTermsAccepted, true);
     assert.equal(args.visitorHash, visitorFingerprint("203.0.113.7", VISITOR_KEY));
     assert.equal(args.maxSignUpsPerVisitor, 3);

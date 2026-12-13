@@ -25,7 +25,6 @@ import { SIGNUPS_PAUSED_SENTENCE, type SignUpFormState } from "./signup-form-sta
 /** The form fields read, by their names in the form. Nothing else is read. */
 export const SIGN_UP_FORM_FIELDS = [
   "full_name",
-  "phone",
   "date_of_birth",
   "role",
   "nin",
@@ -50,11 +49,10 @@ function tryAgain(): SignUpFormState {
   return { status: "refused", fields: {}, message: signUpRefusalSentence("unknown") };
 }
 
-/** Read the eight fields, and nothing else, from the form. */
+/** Read the seven fields, and nothing else, from the form. */
 export function readSignUpForm(form: FormSource): IdentityInput {
   return {
     fullName: form.get("full_name"),
-    phone: form.get("phone"),
     dateOfBirth: form.get("date_of_birth"),
     role: form.get("role"),
     nin: form.get("nin"),

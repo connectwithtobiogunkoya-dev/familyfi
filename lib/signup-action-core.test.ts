@@ -23,7 +23,6 @@ const SNEAKY_HOUSEHOLD = "a9999999-9999-4999-8999-999999999999";
 
 const TYPED = {
   full_name: "Ada Okafor",
-  phone: "00012345678",
   date_of_birth: "1990-05-17",
   role: "wife",
   nin: "00011112222",
@@ -71,7 +70,7 @@ function assertNoSecrets(value: unknown): void {
 
 const NON_OK: Array<[label: string, result: SignUpResult]> = [
   ["paused", { status: "paused" }],
-  ["field problems", { status: "field_errors", fields: { phone: { problem: "not_test_number", message: "phone sentence" } } }],
+  ["field problems", { status: "field_errors", fields: { nin: { problem: "not_test_number", message: "nin sentence" } } }],
   ["not verified", { status: "not_verified", message: signUpRefusalSentence("not_verified") }],
   ["limit_visitor", { status: "refused", code: "limit_visitor", message: signUpRefusalSentence("limit_visitor") }],
   ["limit_daily", { status: "refused", code: "limit_daily", message: signUpRefusalSentence("limit_daily") }],
@@ -80,12 +79,11 @@ const NON_OK: Array<[label: string, result: SignUpResult]> = [
   ["unknown", { status: "refused", code: "unknown", message: signUpRefusalSentence("unknown") }],
 ];
 
-describe("readSignUpForm: only the eight named fields", () => {
+describe("readSignUpForm: only the seven named fields", () => {
   it("reads each field by its form name", () => {
     assert.deepEqual(readSignUpForm(formWith(TYPED)), {
       fullName: "Ada Okafor",
-      phone: "00012345678",
-      dateOfBirth: "1990-05-17",
+          dateOfBirth: "1990-05-17",
       role: "wife",
       nin: "00011112222",
       bvn: "00033334444",
@@ -103,7 +101,7 @@ describe("readSignUpForm: only the eight named fields", () => {
   it("asks the form for no other name", () => {
     const asked: string[] = [];
     readSignUpForm({ get: (name) => (asked.push(name), null) });
-    assert.deepEqual(asked.sort(), ["bvn", "date_of_birth", "full_name", "household_name", "nin", "phone", "role", "terms"]);
+    assert.deepEqual(asked.sort(), ["bvn", "date_of_birth", "full_name", "household_name", "nin", "role", "terms"]);
   });
 });
 
@@ -129,7 +127,6 @@ describe("runSignUpAction: extra fields are ignored", () => {
       "fullName",
       "householdName",
       "nin",
-      "phone",
       "role",
       "testTermsAccepted",
     ]);
@@ -194,12 +191,12 @@ describe("runSignUpAction: every other outcome", () => {
       standIn({
         status: "field_errors",
         fields: {
-          phone: { problem: "not_test_number", message: "phone sentence" },
+          bvn: { problem: "not_test_number", message: "bvn sentence" },
           nin: { problem: "missing", message: "nin sentence" },
         },
       }).deps,
     );
-    assert.deepEqual(outcome, { status: "field_errors", fields: { phone: "phone sentence", nin: "nin sentence" }, message: null });
+    assert.deepEqual(outcome, { status: "field_errors", fields: { bvn: "bvn sentence", nin: "nin sentence" }, message: null });
   });
 
   it("a sign-up that throws gives the unknown sentence and no cookie", async () => {
@@ -240,7 +237,7 @@ describe("runSignUpAction with the real sign-up rules and a stand-in database", 
 
   const forms: Array<[label: string, values: Record<string, string>, enabled: boolean, answer: "ok" | "limit_total"]> = [
     ["switched off", TYPED, false, "ok"],
-    ["a bad phone", { ...TYPED, phone: "08012345678" }, true, "ok"],
+    ["a bad BVN", { ...TYPED, bvn: "08012345678" }, true, "ok"],
     ["a NIN ending in 99", { ...TYPED, nin: "00011112299" }, true, "ok"],
     ["the total limit", TYPED, true, "limit_total"],
     ["a pass", TYPED, true, "ok"],

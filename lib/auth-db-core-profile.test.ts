@@ -33,7 +33,9 @@ function good(): Record<string, unknown> {
   return {
     full_name: "Ada Okafor",
     role: "wife",
-    phone: "00012345678",
+    phone: "00000001234",
+    test_email: "ada.okafor.1234@familyfi.test",
+    phone_is_test_contact: true,
     member_role: "owner",
     household_name: "Okafor household",
     verification_status: "verified",
@@ -52,7 +54,9 @@ function good(): Record<string, unknown> {
 const EXPECTED = {
   fullName: "Ada Okafor",
   role: "wife",
-  phone: "00012345678",
+  phone: "00000001234",
+  testEmail: "ada.okafor.1234@familyfi.test",
+  phoneIsTestContact: true,
   memberRole: "owner",
   householdName: "Okafor household",
   verificationStatus: "verified",
@@ -130,7 +134,13 @@ describe("getProfileCall: a full NIN or BVN is refused", () => {
   });
 
   it("the phone itself (a test number) is allowed", async () => {
-    assert.equal(((await read(good())) as { phone: string }).phone, "00012345678");
+    assert.equal(((await read(good())) as { phone: string }).phone, "00000001234");
+  });
+
+  it("a phone typed before step 1 (11 digits) is allowed too, when not marked as made", async () => {
+    const result = (await read({ ...good(), phone: "00012345678", phone_is_test_contact: false })) as { phone: string; phoneIsTestContact: boolean };
+    assert.equal(result.phone, "00012345678");
+    assert.equal(result.phoneIsTestContact, false);
   });
 });
 
@@ -140,6 +150,13 @@ describe("getProfileCall: malformed answers give null", () => {
     ["a full name that is a number", { full_name: 7 }],
     ["a bad role", { role: "partner" }],
     ["a phone that is not a test number", { phone: "08012345678" }],
+    ["a missing test email", { test_email: undefined }],
+    ["a test email on another domain", { test_email: "ada.okafor.1234@example.com" }],
+    ["a test email with capitals", { test_email: "Ada.okafor.1234@familyfi.test" }],
+    ["a test email with 5 digits", { test_email: "ada.okafor.12345@familyfi.test" }],
+    ["a missing phone mark", { phone_is_test_contact: undefined }],
+    ["a phone mark that is text", { phone_is_test_contact: "true" }],
+    ["a made phone that does not match the email's digits", { phone: "00000005678" }],
     ["a bad member role", { member_role: "guest" }],
     ["a missing household name", { household_name: null }],
     ["a missing verification status", { verification_status: undefined }],

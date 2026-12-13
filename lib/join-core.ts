@@ -43,7 +43,6 @@ import { visitorFingerprint } from "./visitor.ts";
 export type JoinInput = {
   inviteCode: unknown;
   fullName: unknown;
-  phone: unknown;
   dateOfBirth: unknown;
   role: unknown;
   nin: unknown;
@@ -102,7 +101,6 @@ export async function runJoin(rawForm: JoinInput, context: JoinContext, deps: Jo
   const identity = checkIdentity(
     {
       fullName: rawForm.fullName,
-      phone: rawForm.phone,
       dateOfBirth: rawForm.dateOfBirth,
       role: rawForm.role,
       nin: rawForm.nin,
@@ -127,7 +125,6 @@ export async function runJoin(rawForm: JoinInput, context: JoinContext, deps: Jo
 
     const args: JoinHouseholdArgs = {
       fullName: details.fullName,
-      phone: details.phone,
       dateOfBirth: details.dateOfBirth,
       role: details.role,
       nin: details.nin,

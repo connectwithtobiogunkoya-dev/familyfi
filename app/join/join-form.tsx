@@ -41,7 +41,6 @@ export function JoinForm() {
     const details = generateTestDetails(secureRandom, new Date());
     setPerson({
       ...splitFullName(details.fullName),
-      phone: details.phone,
       dateOfBirth: details.dateOfBirth,
       role: details.role,
       nin: details.nin,

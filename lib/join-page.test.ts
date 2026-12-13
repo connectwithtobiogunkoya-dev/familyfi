@@ -33,7 +33,6 @@ const TOO_MANY = "Too many attempts. Please wait 15 minutes and try again.";
 const TYPED = {
   invite_code: TYPED_INVITE,
   full_name: "Tunde Okafor",
-  phone: "00012345678",
   date_of_birth: "1988-03-02",
   role: "husband",
   nin: "00011112222",
@@ -109,14 +108,14 @@ describe("the Join action", () => {
   });
 
   it("detail errors: no database call, and exactly the sign-up sentences", async () => {
-    const bad = { ...TYPED, full_name: "A", phone: "08012345678", date_of_birth: "2015-01-01", terms: "" };
+    const bad = { ...TYPED, full_name: "A", bvn: "08012345678", date_of_birth: "2015-01-01", terms: "" };
     const p = joinPage(JOINED);
     const outcome = (await runJoinAction(formWith(bad), p.deps)) as JoinFormState;
     assert.equal(p.calls.length, 0);
     assert.equal(outcome.status, "field_errors");
     // The same checker sign-up uses, on the same values, gives the same sentences.
     const signUpCheck = checkIdentity(
-      { fullName: "A", phone: "08012345678", dateOfBirth: "2015-01-01", role: "husband", nin: "00011112222", bvn: "00033334444", householdName: "", testTermsAccepted: false },
+      { fullName: "A", dateOfBirth: "2015-01-01", role: "husband", nin: "00011112222", bvn: "08012345678", householdName: "", testTermsAccepted: false },
       new Date("2026-11-27T11:00:00Z"),
     );
     assert.equal(signUpCheck.outcome, "field_errors");
@@ -177,7 +176,7 @@ describe("the Join action", () => {
       assert.deepEqual(Object.keys(outcome).sort(), ["fields", "message", "status"]);
       assert.ok(!("inviteCode" in (outcome as JoinFormState).fields));
     }
-    const fieldError = await runJoinAction(formWith({ ...TYPED, phone: "x" }), joinPage(JOINED).deps);
+    const fieldError = await runJoinAction(formWith({ ...TYPED, bvn: "x" }), joinPage(JOINED).deps);
     assertNothingExposed(fieldError);
   });
 

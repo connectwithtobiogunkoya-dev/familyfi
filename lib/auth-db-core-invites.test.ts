@@ -137,7 +137,6 @@ describe("getActiveInviteCall", () => {
 describe("joinHouseholdCall", () => {
   const ARGS: JoinHouseholdArgs = {
     fullName: "Tunde Okafor",
-    phone: "00012345678",
     dateOfBirth: "1988-03-02",
     role: "husband",
     nin: "00011112222",
@@ -158,13 +157,12 @@ describe("joinHouseholdCall", () => {
     absoluteDays: 180,
   };
 
-  it("calls join_household with its 20 arguments in the migration's order, with their types", async () => {
+  it("calls join_household with its 19 arguments in the migration's order, with their types", async () => {
     const { rpc, calls } = standInRpc(ok({ status: "invite_not_valid" }));
     await joinHouseholdCall(ARGS, rpc);
     assert.equal(calls[0].name, "join_household");
     const expected: Array<[string, string]> = [
       ["p_full_name", "string"],
-      ["p_phone", "string"],
       ["p_date_of_birth", "string"],
       ["p_role", "string"],
       ["p_nin", "string"],
@@ -184,7 +182,7 @@ describe("joinHouseholdCall", () => {
       ["p_idle_days", "number"],
       ["p_absolute_days", "number"],
     ];
-    assert.equal(expected.length, 20);
+    assert.equal(expected.length, 19);
     assert.deepEqual(Object.keys(calls[0].args), expected.map(([name]) => name));
     for (const [name, type] of expected) {
       assert.equal(typeof calls[0].args[name], type, name);

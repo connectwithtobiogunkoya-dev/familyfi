@@ -165,3 +165,8 @@
   outline: 3px solid var(--ff-primary-deep);
   outline-offset: 2px;
 }
+
+/* The test email: long, so it may break anywhere rather than overflow. */
+.email {
+  overflow-wrap: anywhere;
+}

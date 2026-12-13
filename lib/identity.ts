@@ -7,8 +7,9 @@
 // The rules match the database function create_household, so the app and
 // the database never disagree about whether a sign-up is allowed:
 //   * full name: 2 to 100 characters once the spaces at each end are gone
-//   * phone, NIN, BVN: test numbers, 000 followed by 8 digits (for the
-//     phone, spaces and hyphens typed in the middle are tidied out first)
+//   * NIN, BVN: test numbers, 000 followed by 8 digits
+//   * no phone: the database makes a test phone, with the test email,
+//     from 4 digits it picks itself (identity step 1)
 //   * date of birth: a real date written YYYY-MM-DD, from 1900, not in the
 //     future, and 18 or over by the calendar in Lagos
 //   * role: husband or wife
@@ -22,7 +23,6 @@
 /** What the sign-up form sends, before any checking. */
 export type IdentityInput = {
   fullName: unknown;
-  phone: unknown;
   dateOfBirth: unknown;
   role: unknown;
   nin: unknown;
@@ -52,7 +52,6 @@ export type FieldError = { problem: FieldProblem; message: string };
 /** The details once tidied and accepted. */
 export type IdentityDetails = {
   fullName: string;
-  phone: string;
   dateOfBirth: string;
   role: "husband" | "wife";
   nin: string;
@@ -80,10 +79,6 @@ const SENTENCES: Record<IdentityField, Partial<Record<FieldProblem, string>>> = 
     too_short: "The full name must be at least 2 characters.",
     too_long: "The full name can be at most 100 characters.",
     bad_characters: "The full name contains a character that cannot be used.",
-  },
-  phone: {
-    missing: "Enter a test phone number.",
-    not_test_number: "Use a test phone number: 11 digits starting with 000.",
   },
   dateOfBirth: {
     missing: "Enter a date of birth.",
@@ -162,7 +157,7 @@ function readText(value: unknown): string | null {
   return typeof value === "string" ? value.trim() : null;
 }
 
-function checkTestNumber(field: "nin" | "bvn" | "phone", value: string | null): FieldError | string {
+function checkTestNumber(field: "nin" | "bvn", value: string | null): FieldError | string {
   if (value === null || value === "") {
     return fieldError(field, "missing");
   }
@@ -190,13 +185,6 @@ export function checkIdentity(input: IdentityInput, now: Date): IdentityResult {
     fields.fullName = fieldError("fullName", "too_short");
   } else if (characterCount(fullName) > 100) {
     fields.fullName = fieldError("fullName", "too_long");
-  }
-
-  // Phone: spaces and hyphens typed in the middle are tidied out first.
-  const rawPhone = readText(input.phone);
-  const phone = checkTestNumber("phone", rawPhone === null ? null : rawPhone.replace(/[ -]/g, ""));
-  if (typeof phone !== "string") {
-    fields.phone = phone;
   }
 
   // Date of birth.
@@ -265,7 +253,6 @@ export function checkIdentity(input: IdentityInput, now: Date): IdentityResult {
     outcome: "passed",
     details: {
       fullName: fullName as string,
-      phone: phone as string,
       dateOfBirth: dateOfBirth as string,
       role: role as "husband" | "wife",
       nin: acceptedNin,
@@ -310,7 +297,7 @@ function randomDigits(random: RandomSource, count: number): string {
 
 /**
  * Made-up test details for the "Fill in test details" button: a name from
- * a list, a test phone number, a date of birth between 21 and 65 years
+ * a list, a date of birth between 21 and 65 years
  * ago, Husband or Wife, and a NIN and BVN that never end in 99 (so the
  * simulated check always passes). The test-terms box is not included:
  * ticking it is left to the person.
@@ -332,7 +319,6 @@ export function generateTestDetails(random: RandomSource, now: Date): IdentityDe
 
   return {
     fullName: `${firstName} ${surname}`,
-    phone: `000${randomDigits(random, 8)}`,
     dateOfBirth: `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`,
     role: pick(random, ["husband", "wife"] as const),
     nin: testIdNumber(),

@@ -13,7 +13,7 @@
 //   f. create_household is called once.
 //   g. On success, the result holds only "ok" and the session token, for
 //      the caller to put in the cookie. Never the access code, the NIN,
-//      the BVN or the phone: the code is shown later by reading it back
+//      the BVN: the code is shown later by reading it back
 //      from the database for the signed-in person.
 //   h. On a refusal, the result holds the refusal's fixed sentence.
 //
@@ -94,7 +94,6 @@ export async function runSignUp(rawForm: IdentityInput, context: SignUpContext, 
 
     const args: CreateHouseholdArgs = {
       fullName: details.fullName,
-      phone: details.phone,
       dateOfBirth: details.dateOfBirth,
       role: details.role,
       nin: details.nin,

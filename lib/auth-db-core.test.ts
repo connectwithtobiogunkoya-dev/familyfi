@@ -43,7 +43,6 @@ function standInRpc(answer: RpcAnswer | (() => never)): { rpc: Rpc; calls: Call[
 
 const HOUSEHOLD_ARGS: CreateHouseholdArgs = {
   fullName: "Ada Okafor",
-  phone: "00012345678",
   dateOfBirth: "1990-05-17",
   role: "wife",
   nin: "00011112222",
@@ -72,15 +71,14 @@ const SIGN_IN_ARGS: SignInArgs = {
   absoluteDays: 180,
 };
 
-describe("createHouseholdCall: the 18 arguments, in order and with their types", () => {
-  it("calls create_household with exactly the migration's 18 arguments, in order", async () => {
+describe("createHouseholdCall: the 17 arguments, in order and with their types", () => {
+  it("calls create_household with exactly the migration's 17 arguments, in order", async () => {
     const { rpc, calls } = standInRpc({ data: { customer_id: CUSTOMER, household_id: HOUSEHOLD, session_id: SESSION }, error: null, status: 200 });
     await createHouseholdCall(HOUSEHOLD_ARGS, rpc);
     assert.equal(calls.length, 1);
     assert.equal(calls[0].name, "create_household");
     const expected: Array<[name: string, type: string]> = [
       ["p_full_name", "string"],
-      ["p_phone", "string"],
       ["p_date_of_birth", "string"],
       ["p_role", "string"],
       ["p_nin", "string"],
@@ -98,7 +96,7 @@ describe("createHouseholdCall: the 18 arguments, in order and with their types",
       ["p_idle_days", "number"],
       ["p_absolute_days", "number"],
     ];
-    assert.equal(expected.length, 18);
+    assert.equal(expected.length, 17);
     assert.deepEqual(Object.keys(calls[0].args), expected.map(([name]) => name));
     for (const [name, type] of expected) {
       assert.equal(typeof calls[0].args[name], type, name);

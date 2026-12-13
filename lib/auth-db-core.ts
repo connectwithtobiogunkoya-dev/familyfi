@@ -50,7 +50,6 @@ async function call(rpc: Rpc, name: string, args: Record<string, unknown>): Prom
 /** Everything create_household needs, already checked and made on the server. */
 export type CreateHouseholdArgs = {
   fullName: string;
-  phone: string;
   dateOfBirth: string;
   role: "husband" | "wife";
   nin: string;
@@ -74,7 +73,7 @@ export type CreateHouseholdResult =
   | { ok: false; code: SignUpRefusalCode | "unknown" };
 
 /**
- * Call create_household once, with its 18 arguments in the order the
+ * Call create_household once, with its 17 arguments in the order the
  * migration defines them.
  *
  * There is deliberately NO automatic retry. If an answer were lost after
@@ -86,7 +85,6 @@ export type CreateHouseholdResult =
 export async function createHouseholdCall(args: CreateHouseholdArgs, rpc: Rpc): Promise<CreateHouseholdResult> {
   const answer = await call(rpc, "create_household", {
     p_full_name: args.fullName,
-    p_phone: args.phone,
     p_date_of_birth: args.dateOfBirth,
     p_role: args.role,
     p_nin: args.nin,
@@ -299,6 +297,11 @@ export type ProfileAnswer = {
   fullName: string;
   role: "husband" | "wife";
   phone: string;
+  // The test email, made by the database (identity step 1).
+  testEmail: string;
+  // True when the phone is the one made from the test email's 4 digits,
+  // shown as "+234 000 000 dddd"; false for a phone typed before then.
+  phoneIsTestContact: boolean;
   memberRole: "owner" | "partner";
   householdName: string;
   verificationStatus: string;
@@ -314,6 +317,7 @@ const LAST_3 = /^[0-9]{3}$/;
 const TEST_PHONE = /^000[0-9]{8}$/;
 const ACCOUNT_NUMBER = /^[0-9]{10}$/;
 const ELEVEN_DIGITS = /[0-9]{11}/;
+const TEST_EMAIL = /^[a-z]{1,30}(\.[a-z]{1,30})?\.([0-9]{4})@familyfi\.test$/;
 
 // True if any text anywhere in the value, other than the phone field at
 // the top, holds 11 digits in a row: the length of a full NIN or BVN.
@@ -374,6 +378,11 @@ export async function getProfileCall(customerId: string, rpc: Rpc): Promise<Prof
     (data.role !== "husband" && data.role !== "wife") ||
     typeof data.phone !== "string" ||
     !TEST_PHONE.test(data.phone) ||
+    typeof data.test_email !== "string" ||
+    !TEST_EMAIL.test(data.test_email) ||
+    typeof data.phone_is_test_contact !== "boolean" ||
+    // A phone made from the digits is exactly "0000000" and the email's digits.
+    (data.phone_is_test_contact && data.phone !== `0000000${TEST_EMAIL.exec(data.test_email)![2]}`) ||
     (data.member_role !== "owner" && data.member_role !== "partner") ||
     typeof data.household_name !== "string" ||
     typeof data.verification_status !== "string" ||
@@ -401,6 +410,8 @@ export async function getProfileCall(customerId: string, rpc: Rpc): Promise<Prof
     fullName: data.full_name,
     role: data.role,
     phone: data.phone,
+    testEmail: data.test_email,
+    phoneIsTestContact: data.phone_is_test_contact,
     memberRole: data.member_role,
     householdName: data.household_name,
     verificationStatus: data.verification_status,
@@ -511,7 +522,6 @@ export async function getActiveInviteCall(customerId: string, rpc: Rpc): Promise
 /** Everything join_household needs, already checked and made on the server. */
 export type JoinHouseholdArgs = {
   fullName: string;
-  phone: string;
   dateOfBirth: string;
   role: "husband" | "wife";
   nin: string;
@@ -539,7 +549,7 @@ export type JoinHouseholdResult =
   | { status: "refused"; code: JoinRefusalCode | "unknown" };
 
 /**
- * Call join_household once, with its 20 arguments in the migration's
+ * Call join_household once, with its 19 arguments in the migration's
  * order. "joined", "invite_not_valid" and "too_many_attempts" are normal
  * results; a raised refusal gives only its code. There is deliberately NO
  * automatic retry, for the same reason as createHouseholdCall.
@@ -547,7 +557,6 @@ export type JoinHouseholdResult =
 export async function joinHouseholdCall(args: JoinHouseholdArgs, rpc: Rpc): Promise<JoinHouseholdResult> {
   const answer = await call(rpc, "join_household", {
     p_full_name: args.fullName,
-    p_phone: args.phone,
     p_date_of_birth: args.dateOfBirth,
     p_role: args.role,
     p_nin: args.nin,

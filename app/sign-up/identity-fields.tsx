@@ -9,7 +9,10 @@
 // they are never sent. One hidden field, full_name, sends them joined by a
 // space: the one full name the server already reads and checks.
 //
-// usePersonChecks runs the server's own rules on the phone
+// There is no phone box: the database makes a test phone and a test
+// email itself (identity step 1). The form shows only an example email.
+//
+// usePersonChecks runs the server's own rules in the browser
 // (lib/person-form-core.ts): a field's sentence shows once the visitor
 // leaves that field, and every sentence shows when they press the button,
 // which then sends nothing until the problems are fixed. The server checks
@@ -24,6 +27,7 @@ import {
   type PersonProblems,
   type PersonValues,
 } from "../../lib/person-form-core";
+import { TEST_EMAIL_EXAMPLE } from "../../lib/test-contact-core";
 import styles from "./page.module.css";
 
 export { EMPTY_PERSON, type PersonValues } from "../../lib/person-form-core";
@@ -93,7 +97,7 @@ export function usePersonChecks(
   return { problems: shown, onBlur, onSubmit };
 }
 
-/** First name, Last name, phone, date of birth, Husband or Wife, NIN and BVN. */
+/** First name, Last name, the example test email, date of birth, Husband or Wife, NIN and BVN. */
 export function PersonFields({
   values,
   onChange,
@@ -145,24 +149,9 @@ export function PersonFields({
       />
       <FieldProblem field="lastName" problems={lastNameProblems} />
 
-      <label htmlFor="phone" className={styles.label}>
-        Phone
-      </label>
-      <input
-        id="phone"
-        name="phone"
-        data-field="phone"
-        type="tel"
-        inputMode="numeric"
-        autoComplete="off"
-        placeholder="11 digits starting with 000"
-        value={values.phone}
-        onChange={(event) => onChange("phone", event.target.value)}
-        aria-invalid={problems.phone !== undefined}
-        aria-describedby={describedBy("phone", problems)}
-        className={styles.input}
-      />
-      <FieldProblem field="phone" problems={problems} />
+      {/* Read only: an example. The real test email and phone are made by
+          the database and shown once the account is created. */}
+      <p className={styles.identityNote}>{TEST_EMAIL_EXAMPLE}</p>
 
       <label htmlFor="date_of_birth" className={styles.label}>
         Date of birth

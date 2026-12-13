@@ -1,5 +1,5 @@
 // The person's details as the sign-up and Join forms hold them, and the
-// checks the forms run on the phone before sending (pure, testable).
+// checks the forms run in the browser before sending (pure, testable).
 //
 //   joinFullName()        First name and Last name, joined into the one
 //                         full name the server already reads (full_name)
@@ -16,14 +16,13 @@ import { checkIdentity, type IdentityField } from "./identity.ts";
 export type PersonValues = {
   firstName: string;
   lastName: string;
-  phone: string;
   dateOfBirth: string;
   role: "" | "husband" | "wife";
   nin: string;
   bvn: string;
 };
 
-export const EMPTY_PERSON: PersonValues = { firstName: "", lastName: "", phone: "", dateOfBirth: "", role: "", nin: "", bvn: "" };
+export const EMPTY_PERSON: PersonValues = { firstName: "", lastName: "", dateOfBirth: "", role: "", nin: "", bvn: "" };
 
 /** A field a sentence can sit under: the server's fields, plus the two name boxes. */
 export type PersonFormField = IdentityField | "firstName" | "lastName";
@@ -70,7 +69,6 @@ export function checkPersonOnDevice(
   const result = checkIdentity(
     {
       fullName: joinFullName(values.firstName, values.lastName),
-      phone: values.phone,
       dateOfBirth: values.dateOfBirth,
       role: values.role,
       nin: values.nin,

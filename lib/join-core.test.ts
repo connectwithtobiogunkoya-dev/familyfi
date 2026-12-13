@@ -36,7 +36,6 @@ const SNEAKY = "f9e8d7c6-b5a4-4f3e-8d2c-1b0a9f8e7d6c";
 const FORM: JoinInput = {
   inviteCode: "4hqx 7mrt 2kpd 9wva",
   fullName: "Tunde Okafor",
-  phone: "000 1234 5678",
   dateOfBirth: "1988-03-02",
   role: "wife",
   nin: "00011112222",
@@ -133,10 +132,10 @@ describe("runJoin: the early exits make no database call", () => {
 
   it("invalid details: the same sentences as sign-up, and no call", async () => {
     const s = standIn();
-    const result = await runJoin({ ...FORM, phone: "08012345678", fullName: "A", testTermsAccepted: false }, CONTEXT, s.deps);
+    const result = await runJoin({ ...FORM, bvn: "08012345678", fullName: "A", testTermsAccepted: false }, CONTEXT, s.deps);
     assert.equal(result.status, "field_errors");
     if (result.status === "field_errors") {
-      assert.equal(result.fields.phone?.problem, "not_test_number");
+      assert.equal(result.fields.bvn?.problem, "not_test_number");
       assert.equal(result.fields.fullName?.problem, "too_short");
       assert.equal(result.fields.testTermsAccepted?.problem, "not_ticked");
       assert.equal(result.fields.householdName, undefined);
@@ -186,7 +185,7 @@ describe("runJoin: the call", () => {
     assert.equal(args.maxCustomersTotal, 300);
     assert.equal(args.maxWrongInvitesPer15Minutes, 5);
     assert.equal(args.maxWrongInvitesPer24Hours, 20);
-    assert.equal(args.phone, "00012345678");
+    assert.ok(!("phone" in args));
     assert.ok(!Object.keys(args).some((name) => /household/i.test(name)));
   });
 
@@ -247,7 +246,6 @@ describe("runJoinAction", () => {
   const TYPED = {
     invite_code: "4hqx 7mrt 2kpd 9wva",
     full_name: "Tunde Okafor",
-    phone: "00012345678",
     date_of_birth: "1988-03-02",
     role: "husband",
     nin: "00011112222",
@@ -272,7 +270,7 @@ describe("runJoinAction", () => {
   it("reads only the eight named fields", () => {
     const asked: string[] = [];
     readJoinForm({ get: (name) => (asked.push(name), null) });
-    assert.deepEqual(asked.sort(), ["bvn", "date_of_birth", "full_name", "invite_code", "nin", "phone", "role", "terms"]);
+    assert.deepEqual(asked.sort(), ["bvn", "date_of_birth", "full_name", "invite_code", "nin", "role", "terms"]);
   });
 
   it("a household_id in the form never reaches the database", async () => {
@@ -305,7 +303,7 @@ describe("runJoinAction", () => {
   it("every other outcome sets no cookie and holds nothing secret", async () => {
     const cases: Array<[JoinHouseholdResult, Partial<JoinDeps>, Record<string, string>]> = [
       [JOINED, { signupsEnabled: () => false }, TYPED],
-      [JOINED, {}, { ...TYPED, phone: "08012345678" }],
+      [JOINED, {}, { ...TYPED, bvn: "08012345678" }],
       [JOINED, {}, { ...TYPED, nin: "00011112299" }],
       [{ status: "refused", code: "limit_total" }, {}, TYPED],
       [{ status: "refused", code: "unknown" }, {}, TYPED],
@@ -324,7 +322,7 @@ describe("runJoinAction", () => {
   it("the general sentence shows for everything but a field problem", async () => {
     const paused = (await runJoinAction(formWith(TYPED), action(JOINED, { signupsEnabled: () => false }).deps)) as JoinFormState;
     assert.equal(joinGeneralSentence(paused), SIGNUPS_PAUSED_SENTENCE);
-    const field = (await runJoinAction(formWith({ ...TYPED, phone: "x" }), action(JOINED).deps)) as JoinFormState;
+    const field = (await runJoinAction(formWith({ ...TYPED, bvn: "x" }), action(JOINED).deps)) as JoinFormState;
     assert.equal(field.status, "field_errors");
     assert.equal(joinGeneralSentence(field), null);
     assert.equal(joinGeneralSentence(INITIAL_JOIN_STATE), null);
