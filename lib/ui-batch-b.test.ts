@@ -227,13 +227,14 @@ describe("the other Batch B screens", () => {
     assert.match(read("app/join/submit-button.tsx"), /\{pending \? "Joining household\.\.\." : "Join household"\}/);
   });
 
-  it("Home: the greeting waves, and Add money alone has the pale mint tint", () => {
+  it("Home: the greeting waves, and each action has its own tint", () => {
     const page = read("app/app/page.tsx");
     const css = read("app/app/page.module.css");
     assert.match(page, /\{greeting\(person\.fullName\)\} <span aria-hidden="true">👋<\/span>/);
-    assert.match(css, /\.tileWarm \{[^}]*background: var\(--ff-tint\);/);
-    assert.equal((page.match(/warm: true/g) ?? []).length, 1);
-    assert.match(page, /title: "Add money", hint: "Bring money in", warm: true/);
+    assert.match(css, /\.tileAdd \{[^}]*background: var\(--ff-tint\);/);
+    assert.match(page, /title: "Add money", hint: "Bring money in", tone: "tileAdd"/);
+    assert.match(page, /title: "Send", hint: "Send money out", tone: "tileSend"/);
+    assert.match(page, /title: "Move", hint: "Between your pots", tone: "tileMove"/);
   });
 
   it("Card: Request is its own violet button under the cards, not on a card", () => {

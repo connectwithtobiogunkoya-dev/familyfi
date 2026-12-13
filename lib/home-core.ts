@@ -48,6 +48,29 @@ export function householdTotal(balances: readonly { balance_kobo: string }[]): b
   return total;
 }
 
+/**
+ * A pot's share of the household total, as a whole percent from 0 to
+ * 100, worked out in whole kobo (no decimals) and rounded half up. A total
+ * of zero or less, an unknown total, or a balance that is not whole kobo
+ * gives 0, so a wrong share is never shown.
+ */
+export function potShare(balanceKobo: string, totalKobo: bigint | null): number {
+  if (totalKobo === null || totalKobo <= BigInt(0) || !/^-?[0-9]+$/.test(balanceKobo)) {
+    return 0;
+  }
+  const balance = BigInt(balanceKobo);
+  if (balance <= BigInt(0)) {
+    return 0;
+  }
+  const percent = (balance * BigInt(200) + totalKobo) / (totalKobo * BigInt(2));
+  return Number(percent > BigInt(100) ? BigInt(100) : percent);
+}
+
+/** What a screen reader hears for a pot's bar, for example "50% of the household total". */
+export function potShareLabel(percent: number): string {
+  return `${percent}% of the household total`;
+}
+
 /** The pots made at sign-up, by name, and the Pay purpose each matches. */
 const POT_PURPOSES = {
   Rent: "rent",

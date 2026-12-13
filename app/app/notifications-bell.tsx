@@ -1,8 +1,9 @@
 "use client";
 
-// The bell in Home's hero card. Tapping it opens a small white panel that
+// The bell in Home's top row. Tapping it opens a small white panel that
 // says there are no notifications yet; tapping again closes it. There is
-// nothing to read: notifications are a later slice.
+// nothing to read: notifications are a later slice, so the bell never
+// shows a dot.
 
 import { useState } from "react";
 
@@ -16,7 +17,7 @@ export function NotificationsBell() {
     <div className={styles.bellWrap}>
       <button
         type="button"
-        className={styles.iconButton}
+        className={styles.bellButton}
         onClick={() => setOpen(!open)}
         aria-expanded={open}
         aria-controls="notifications"

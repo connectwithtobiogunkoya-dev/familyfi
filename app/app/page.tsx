@@ -1,12 +1,18 @@
 // The home screen of the app, at the address /app.
 //
-// A deep teal card at the top, in rows of left | right: the greeting and
-// household name | the members' avatars and a bell; the Family Wallet's
-// balance | an eye to hide it; its test account number | a copy button;
-// the household total | a History pill opening /app/history. A
-// lighter card below holds Add money, Send and Move. The pots are white
-// cards, two per row, each opening its statement. Nothing on this screen
-// moves money by itself.
+// Laid out after the design reference (docs/design-reference.png):
+//   the top row: the members' avatars, the greeting and household name,
+//     and the bell (no dot: there is nothing new yet)
+//   the Family Wallet card on the emerald to teal gradient, in rows of
+//     left | right: the wallet's name; the balance | an eye to hide it;
+//     its test account number | a copy button; the household total | a
+//     History pill opening /app/history
+//   three tiles: Add money (pale mint), Send (lavender), Move (blue)
+//   for an owner on their own, the invite card with the couple drawing
+//   "Your household pots": white cards, two per row (a third pot takes
+//     the full row), each with its share of the household total as a bar
+//     and a percent, and each opening its statement
+// Nothing on this screen moves money by itself.
 //
 // The few parts that react to a tap (the eye, copy and the bell) are
 // small browser components; the rest is built on the server.
@@ -15,11 +21,12 @@
 // the result to the visitor's phone.
 
 import type { Metadata } from "next";
+import Image from "next/image";
 import { connection } from "next/server";
 
 import { errorSentence } from "../../lib/errors";
 import { getProfile } from "../../lib/auth-db";
-import { greeting, householdTotal, potPurpose } from "../../lib/home-core";
+import { greeting, householdTotal, potPurpose, potShare, potShareLabel } from "../../lib/home-core";
 import { readMyHouseholdMembers } from "../../lib/household";
 import { showLoneOwnerBanner } from "../../lib/household-screen";
 import { getHouseholdBalances } from "../../lib/ledger";
@@ -33,24 +40,30 @@ import { MemberAvatars } from "./member-avatars";
 import { NotificationsBell } from "./notifications-bell";
 import styles from "./page.module.css";
 import { PayIcon } from "./pay/pay-icons";
+import couple from "../../public/illustrations/couple.png";
 
 export const metadata: Metadata = {
   title: "FamilyFi",
 };
 
-// What the screen needs for one card: a name and ready-to-read money text.
+// What the screen needs for one card: a name and ready-to-read money text,
+// with the exact balance kept for the pot's share of the total.
 type Card = {
   id: string;
   name: string;
   amount: string;
+  balanceKobo: string;
 };
 
-// The three actions on the lighter card.
-// Add money stands out on a light orange tint; Send and Move stay on the mint.
-const ACTIONS: readonly { href: string; icon: HomeIconName; title: string; hint: string; warm: boolean }[] = [
-  { href: "/app/add-money", icon: "add", title: "Add money", hint: "Bring money in", warm: true },
-  { href: "/app/pay", icon: "send", title: "Send", hint: "Send money out", warm: false },
-  { href: "/app/move-money", icon: "move", title: "Move", hint: "Between your pots", warm: false },
+// A pot's card colour, by the pot it matches (any other pot is teal).
+const POT_TONES = { rent: "rent", school_fees: "school_fees", groceries: "groceries" } as const;
+
+// The three action tiles, each with its own tint: Add money pale mint,
+// Send lavender, Move blue.
+const ACTIONS: readonly { href: string; icon: HomeIconName; title: string; hint: string; tone: "tileAdd" | "tileSend" | "tileMove" }[] = [
+  { href: "/app/add-money", icon: "add", title: "Add money", hint: "Bring money in", tone: "tileAdd" },
+  { href: "/app/pay", icon: "send", title: "Send", hint: "Send money out", tone: "tileSend" },
+  { href: "/app/move-money", icon: "move", title: "Move", hint: "Between your pots", tone: "tileMove" },
 ];
 
 // The address of an account's statement. The id comes from the database,
@@ -88,6 +101,7 @@ export default async function AppHomePage({
   let wallet: Card | null = null;
   let pots: Card[] = [];
   let total: string | null = null;
+  let totalKobo: bigint | null = null;
 
   try {
     const balances = await getHouseholdBalances(person.householdId);
@@ -97,6 +111,7 @@ export default async function AppHomePage({
         id: account.account_id,
         name: account.name,
         amount: formatNaira(account.balance_kobo),
+        balanceKobo: account.balance_kobo,
       };
 
       if (account.kind === "wallet") {
@@ -107,7 +122,7 @@ export default async function AppHomePage({
     }
 
     // The wallet and the pots together. The bank account is never read.
-    const totalKobo = householdTotal(balances);
+    totalKobo = householdTotal(balances);
     total = totalKobo === null ? null : formatNaira(totalKobo);
   } catch {
     // Whatever went wrong, the visitor sees only the calm message below.
@@ -115,6 +130,7 @@ export default async function AppHomePage({
     wallet = null;
     pots = [];
     total = null;
+    totalKobo = null;
   }
 
   // The Family Wallet's 10-digit test account number, read through the
@@ -138,22 +154,28 @@ export default async function AppHomePage({
         </p>
       ) : null}
 
-      {/* The hero card: the greeting with the avatars and the bell, then
-          the Family Wallet's rows (hero-balance.tsx). */}
-      <section className={styles.hero} aria-labelledby="greeting">
-        <div className={styles.heroTop}>
-          <div>
-            <h1 id="greeting" className={styles.greeting}>
-              {greeting(person.fullName)} <span aria-hidden="true">👋</span>
-            </h1>
-            <p className={styles.family}>{person.householdName}</p>
-          </div>
-          <div className={styles.heroTopRight}>
-            {members !== null && members.length > 0 ? <MemberAvatars members={members} /> : null}
-            <NotificationsBell />
-          </div>
+      {/* The top row, on the page: the avatars, the greeting and the
+          household name, and the bell. */}
+      <header className={styles.topBar}>
+        {members !== null && members.length > 0 ? <MemberAvatars members={members} /> : null}
+        <div className={styles.hello}>
+          <h1 className={styles.greeting}>
+            {greeting(person.fullName)} <span aria-hidden="true">👋</span>
+          </h1>
+          <p className={styles.family}>{person.householdName}</p>
         </div>
-        {wallet !== null ? (
+        <NotificationsBell />
+      </header>
+
+      {/* The Family Wallet card (hero-balance.tsx), with a faint drawing of
+          a house on a hill behind it, for decoration only. */}
+      {wallet !== null ? (
+        <section className={styles.hero} aria-label={wallet.name}>
+          <svg className={styles.heroArt} viewBox="0 0 200 160" aria-hidden="true" focusable="false">
+            <path className={styles.heroHill} d="M0 150 C60 140 90 70 200 40 L200 160 L0 160 Z" />
+            <path className={styles.heroHouse} d="M120 80 L150 54 L180 80 M126 76 V104 H174 V76" />
+            <path className={styles.heroHeart} d="M150 92 c-6 -5 -10 -8 -10 -12 a5 5 0 0 1 10 -1 a5 5 0 0 1 10 1 c0 4 -4 7 -10 12 Z" />
+          </svg>
           <HeroBalance
             walletName={wallet.name}
             walletAmount={wallet.amount}
@@ -161,19 +183,19 @@ export default async function AppHomePage({
             accountNumber={walletNumber}
             total={total}
           />
-        ) : null}
-      </section>
+        </section>
+      ) : null}
 
-      {/* The ways to Add money, Send money and Move money, on a lighter
-          card. When money movement is paused, they are replaced by the
-          fixed paused sentence. Send opens the Pay page, where the visitor
-          chooses what the payment is for. */}
+      {/* Add money, Send money and Move money. When money movement is
+          paused, they are replaced by the fixed paused sentence. Send
+          opens the Pay page, where the visitor chooses what the payment
+          is for. */}
       <section className={styles.actions} aria-label="Money actions">
         {canMoveMoney ? (
           <ul className={styles.tiles}>
             {ACTIONS.map((action) => (
               <li key={action.href}>
-                <a href={action.href} className={action.warm ? `${styles.tile} ${styles.tileWarm}` : styles.tile}>
+                <a href={action.href} className={`${styles.tile} ${styles[action.tone]}`}>
                   <span className={styles.tileIcon}>
                     <HomeIcon name={action.icon} />
                   </span>
@@ -189,14 +211,21 @@ export default async function AppHomePage({
       </section>
 
       {/* Only for an owner who is the household's one member. If the
-          members cannot be read, there is no banner and no error. */}
+          members cannot be read, there is no card and no error. */}
       {lonelyOwner ? (
-        <div className={styles.banner}>
-          <p className={styles.bannerText}>{"You're the only one here yet."}</p>
-          <a href="/app/household" className={styles.inviteButton}>
-            Invite your spouse
-          </a>
-        </div>
+        <section className={styles.banner} aria-labelledby="invite-title">
+          <Image src={couple} alt="A couple smiling at a phone together" className={styles.bannerArt} sizes="140px" />
+          <div className={styles.bannerBody}>
+            <p id="invite-title" className={styles.bannerText}>
+              {"You're the only one here yet."}
+            </p>
+            <p className={styles.bannerHint}>Invite your spouse to manage your household finances together.</p>
+            <a href="/app/household" className={styles.inviteButton}>
+              <HomeIcon name="invite" />
+              Invite your spouse
+            </a>
+          </div>
+        </section>
       ) : null}
 
       {wallet === null ? (
@@ -204,23 +233,44 @@ export default async function AppHomePage({
           We could not load the balances right now. Please try again in a moment.
         </p>
       ) : (
-        <ul className={styles.pots}>
-          {/* Two pots per row. Each card is a link to that pot's statement. */}
-          {pots.map((pot) => {
-            const purpose = potPurpose(pot.name);
-            return (
-              <li key={pot.id}>
-                <a href={statementAddress(pot.id)} className={styles.pot}>
-                  <span className={`${styles.potIcon} ${styles[purpose ?? "otherPot"]}`}>
-                    {purpose === null ? <HomeIcon name="pot" /> : <PayIcon tile={purpose} />}
-                  </span>
-                  <span className={styles.potName}>{pot.name}</span>
-                  <span className={styles.potAmount}>{pot.amount}</span>
-                </a>
-              </li>
-            );
-          })}
-        </ul>
+        <section aria-labelledby="pots-title">
+          <h2 id="pots-title" className={styles.sectionTitle}>
+            Your household pots
+          </h2>
+          <ul className={styles.pots}>
+            {/* Two pots per row; an odd last pot takes the whole row. Each
+                card is a link to that pot's statement. */}
+            {pots.map((pot) => {
+              const purpose = potPurpose(pot.name);
+              const tone = purpose === null ? "otherPot" : POT_TONES[purpose];
+              const share = potShare(pot.balanceKobo, totalKobo);
+              return (
+                <li key={pot.id}>
+                  <a href={statementAddress(pot.id)} className={`${styles.pot} ${styles[tone]}`}>
+                    <span className={styles.potTop}>
+                      <span className={styles.potIcon}>
+                        {purpose === null ? <HomeIcon name="pot" /> : <PayIcon tile={purpose} />}
+                      </span>
+                      <span className={styles.potText}>
+                        <span className={styles.potName}>{pot.name}</span>
+                        <span className={styles.potAmount}>{pot.amount}</span>
+                      </span>
+                    </span>
+                    <span className={styles.potShare}>
+                      <span className={styles.potTrack} aria-hidden="true">
+                        <span className={styles.potBar} style={{ width: `${share}%` }} />
+                      </span>
+                      <span className={styles.potPercent} aria-hidden="true">
+                        {share}%
+                      </span>
+                      <span className={styles.srOnly}>{potShareLabel(share)}</span>
+                    </span>
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
       )}
     </div>
   );

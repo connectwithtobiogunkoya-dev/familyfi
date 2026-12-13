@@ -1,6 +1,8 @@
 "use client";
 
-// The Family Wallet part of Home's hero card, three rows of left | right:
+// The Family Wallet card on Home: its name (a link to its statement)
+// with "Your shared household balance" under it, then three rows of
+// left | right:
 //
 //   the balance                                  | the eye
 //   the account number and "FamilyFi (test)"     | copy ("Copied")
@@ -58,9 +60,17 @@ export function HeroBalance({
 
   return (
     <>
-      <a href={statementHref} className={styles.walletName}>
-        {walletName} <span aria-hidden="true">›</span>
-      </a>
+      <div className={styles.walletHead}>
+        <span className={styles.walletBadge} aria-hidden="true">
+          <HomeIcon name="people" />
+        </span>
+        <div>
+          <a href={statementHref} className={styles.walletName}>
+            {walletName} <HomeIcon name="chevron" />
+          </a>
+          <p className={styles.walletHint}>Your shared household balance</p>
+        </div>
+      </div>
 
       <div className={styles.heroRow}>
         <p className={styles.balance}>{hidden ? HIDDEN : walletAmount}</p>
@@ -92,7 +102,16 @@ export function HeroBalance({
       ) : null}
 
       <div className={`${styles.heroRow} ${styles.totalRow}`}>
-        <p className={styles.totalLine}>{total !== null ? <>Household total {hidden ? HIDDEN : total}</> : null}</p>
+        <p className={styles.totalLine}>
+          {total !== null ? (
+            <>
+              <HomeIcon name="bars" />
+              <span>
+                Household total <strong className={styles.totalAmount}>{hidden ? HIDDEN : total}</strong>
+              </span>
+            </>
+          ) : null}
+        </p>
         <a href="/app/history" className={styles.historyPill}>
           History <HomeIcon name="chevron" />
         </a>

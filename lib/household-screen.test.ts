@@ -238,7 +238,7 @@ describe("source checks", () => {
     assert.ok(!/className=\{styles\.profileLink\}/.test(app));
     assert.match(code(read("../app/app/profile/page.tsx")), /href="\/app\/household" className=\{styles\.householdLink\}>\s+Household/);
     assert.match(app, /You're the only one here yet\./);
-    assert.match(app, /href="\/app\/household" className=\{styles\.inviteButton\}>\s+Invite your spouse/);
+    assert.match(app, /href="\/app\/household" className=\{styles\.inviteButton\}>\s+<HomeIcon name="invite" \/>\s+Invite your spouse/);
     assert.ok(app.indexOf("await requirePin()") < app.indexOf("readMyHouseholdMembers()", app.indexOf("export default")));
   });
 });

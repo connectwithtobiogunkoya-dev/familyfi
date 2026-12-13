@@ -65,6 +65,32 @@ const PATHS = {
       <path d="M6 12h12" />
     </>
   ),
+  // Two people: the Family Wallet.
+  people: (
+    <>
+      <circle cx="9" cy="8" r="3.2" />
+      <path d="M3.5 19a5.5 5.5 0 0 1 11 0" />
+      <circle cx="17" cy="9" r="2.6" />
+      <path d="M15.5 14.2A4.5 4.5 0 0 1 21 18.5" />
+    </>
+  ),
+  // Three rising bars: the household total.
+  bars: (
+    <>
+      <path d="M6 18v-4" />
+      <path d="M12 18V10" />
+      <path d="M18 18V6" />
+    </>
+  ),
+  // A person with a plus: invite your spouse.
+  invite: (
+    <>
+      <circle cx="9" cy="8" r="3.5" />
+      <path d="M3 20a6 6 0 0 1 12 0" />
+      <path d="M19 8v6" />
+      <path d="M16 11h6" />
+    </>
+  ),
   // A jar: any pot that is not Rent, School fees or Groceries.
   pot: (
     <>
