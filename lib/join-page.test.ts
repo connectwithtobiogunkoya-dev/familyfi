@@ -229,9 +229,9 @@ describe("source checks", () => {
     assert.match(page, /Ask your partner for their invite code\. This is a test environment\. Use test numbers only: 11 digits starting\s+with 000\. A number ending in 99 shows a failed check\./);
   });
 
-  it("the button reads Join household, and Checking your identity... while sending", () => {
+  it("the button reads Join household, and Joining household... while sending", () => {
     const button = read("../app/join/submit-button.tsx");
-    assert.match(button, /pending \? "Checking your identity\.\.\." : "Join household"/);
+    assert.match(button, /pending \? "Joining household\.\.\." : "Join household"/);
     assert.match(button, /disabled=\{pending\}/);
   });
 

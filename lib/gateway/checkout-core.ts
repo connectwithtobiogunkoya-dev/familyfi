@@ -37,6 +37,8 @@ const CHECKOUT_TOKEN = /^ct_[0-9ABCDEFGHJKMNPQRSTVWXYZ]{26}$/;
 /** Every sentence the page may show (section K, and the step 7 answers). */
 export const CHECKOUT_TEXT = Object.freeze({
   name: "Hearth Pay (simulated test payments)",
+  header: "Hearth Pay · test checkout",
+  leftFamilyFi: "You have left FamilyFi to pay with Hearth Pay.",
   intro: "This is a simulated payment company for testing. No real money moves, and no card details are asked for.",
   payee: "Pay FamilyFi",
   pay: "Pay (success)",

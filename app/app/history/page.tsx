@@ -64,7 +64,8 @@ export default async function HistoryPage() {
       ) : (
         <ul className={styles.lines}>
           {lines.map((line, position) => {
-            const amount = describeAmount(line.amount_kobo, formatNaira);
+            // A move stays inside the household: its amount, with no In or Out.
+            const amount = line.isMove ? null : describeAmount(line.amount_kobo, formatNaira);
             // "by <full name>", only when the view gave a name for this line.
             const madeBy = madeByLine(line);
             return (
@@ -74,15 +75,17 @@ export default async function HistoryPage() {
                 <p className={styles.account}>{line.accountName}</p>
                 <div className={styles.row}>
                   <p className={styles.description}>{line.description}</p>
-                  <p className={styles.amount}>{amount.text}</p>
+                  <p className={styles.amount}>{amount === null ? formatNaira(line.amount_kobo) : amount.text}</p>
                 </div>
                 <div className={styles.row}>
                   <time className={styles.date} dateTime={line.created_at}>
                     {formatStatementDate(line.created_at)}
                   </time>
-                  <p className={amount.direction === "In" ? styles.directionIn : styles.directionOut}>
-                    {amount.direction}
-                  </p>
+                  {amount === null ? null : (
+                    <p className={amount.direction === "In" ? styles.directionIn : styles.directionOut}>
+                      {amount.direction}
+                    </p>
+                  )}
                 </div>
                 {madeBy !== null ? <p className={styles.madeBy}>{madeBy}</p> : null}
               </li>

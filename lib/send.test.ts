@@ -16,7 +16,7 @@ import { lookUpTestName, sendRefusalSentence, type PayFromAccount } from "./pay-
 import {
   SEND_DATABASE_CODES,
   SEND_LIMITS,
-  SENT_PATH,
+  receiptPath,
   readSendKey,
   runSend,
   sendOutcomeCode,
@@ -26,6 +26,9 @@ import {
   type SendPaymentResult,
 } from "./send-core.ts";
 import { sendArgsInShape, sendPaymentCall, type Rpc } from "./send-db-core.ts";
+
+// The transaction id a sent payment's answer carries in these tests.
+const SENT_TX = "d4000000-0000-4000-8000-0000000000aa";
 
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
@@ -75,7 +78,7 @@ function harness(options: {
   const sent: SendPaymentArgs[] = [];
   const loadedFor: string[] = [];
   const logs: string[] = [];
-  const answers = [...(options.answers ?? [{ status: "sent", replayed: false }])];
+  const answers = [...(options.answers ?? [{ status: "sent", replayed: false, transactionId: SENT_TX }])];
   const session = options.session === undefined ? { householdId: HOUSEHOLD, customerId: PERSON } : options.session;
   const deps: SendDeps = {
     writesEnabled: () => {
@@ -97,7 +100,7 @@ function harness(options: {
     sendPayment: async (args) => {
       calls.push("sendPayment");
       sent.push(args);
-      const answer = answers.shift() ?? { status: "sent", replayed: false };
+      const answer = answers.shift() ?? { status: "sent", replayed: false, transactionId: SENT_TX };
       if (answer === "throw") {
         throw new Error("network");
       }
@@ -180,8 +183,8 @@ describe("every refusal has its sentence", () => {
 describe("runSend: the order of steps", () => {
   it("a good Confirm: switch, session, accounts, then send_payment_by, and on to Home", async () => {
     const run = harness();
-    assert.deepEqual(await runSend(form(GOOD), run.deps), { kind: "redirect", path: SENT_PATH });
-    assert.equal(SENT_PATH, "/app?notice=sent");
+    assert.deepEqual(await runSend(form(GOOD), run.deps), { kind: "redirect", path: receiptPath(SENT_TX) });
+    assert.equal(receiptPath(SENT_TX), `/app/pay/receipt/${SENT_TX}`);
     assert.deepEqual(run.calls, ["writesEnabled", "getSession", "loadAccounts", "sendPayment"]);
     assert.deepEqual(run.sent, [
       {
@@ -200,8 +203,8 @@ describe("runSend: the order of steps", () => {
   });
 
   it("a replay goes to Home with the same notice", async () => {
-    const run = harness({ answers: [{ status: "sent", replayed: true }] });
-    assert.deepEqual(await runSend(form(GOOD), run.deps), { kind: "redirect", path: SENT_PATH });
+    const run = harness({ answers: [{ status: "sent", replayed: true, transactionId: SENT_TX }] });
+    assert.deepEqual(await runSend(form(GOOD), run.deps), { kind: "redirect", path: receiptPath(SENT_TX) });
   });
 
   it("writes off: nothing else is called, not even the session", async () => {
@@ -303,20 +306,20 @@ describe("runSend: household, person and name come only from the server", () => 
 
 describe("runSend: no answer, then once more with the same key", () => {
   it("no answer, then sent: two calls with the same key, and on to Home", async () => {
-    const run = harness({ answers: [{ status: "no_answer" }, { status: "sent", replayed: true }] });
-    assert.deepEqual(await runSend(form(GOOD), run.deps), { kind: "redirect", path: SENT_PATH });
+    const run = harness({ answers: [{ status: "no_answer" }, { status: "sent", replayed: true, transactionId: SENT_TX }] });
+    assert.deepEqual(await runSend(form(GOOD), run.deps), { kind: "redirect", path: receiptPath(SENT_TX) });
     assert.equal(run.sent.length, 2);
     assert.equal(run.sent[0].idempotencyKey, run.sent[1].idempotencyKey);
   });
 
   it("a thrown call counts as no answer", async () => {
-    const run = harness({ answers: ["throw", { status: "sent", replayed: false }] });
-    assert.deepEqual(await runSend(form(GOOD), run.deps), { kind: "redirect", path: SENT_PATH });
+    const run = harness({ answers: ["throw", { status: "sent", replayed: false, transactionId: SENT_TX }] });
+    assert.deepEqual(await runSend(form(GOOD), run.deps), { kind: "redirect", path: receiptPath(SENT_TX) });
     assert.equal(run.sent.length, 2);
   });
 
   it("no answer twice: refused, and never a third try", async () => {
-    const run = harness({ answers: [{ status: "no_answer" }, { status: "no_answer" }, { status: "sent", replayed: false }] });
+    const run = harness({ answers: [{ status: "no_answer" }, { status: "no_answer" }, { status: "sent", replayed: false, transactionId: SENT_TX }] });
     assert.deepEqual(await runSend(form(GOOD), run.deps), { kind: "refused", message: sendRefusalSentence("unknown") });
     assert.equal(run.sent.length, 2);
   });
@@ -372,7 +375,7 @@ describe("sendPaymentCall: the arguments and every answer checked", () => {
 
   it("calls send_payment_by with the person, the details and SEND_LIMITS, and no household", async () => {
     const { rpc, asked } = stand({ data: { transaction_id: TX, payment_id: PAY, replayed: false }, error: null, status: 200 });
-    assert.deepEqual(await sendPaymentCall(ARGS, rpc), { status: "sent", replayed: false });
+    assert.deepEqual(await sendPaymentCall(ARGS, rpc), { status: "sent", replayed: false, transactionId: TX });
     assert.deepEqual(asked, [
       {
         name: "send_payment_by",
@@ -397,7 +400,7 @@ describe("sendPaymentCall: the arguments and every answer checked", () => {
 
   it("a replayed answer is sent, replayed", async () => {
     const { rpc } = stand({ data: { transaction_id: TX, payment_id: PAY, replayed: true }, error: null, status: 200 });
-    assert.deepEqual(await sendPaymentCall(ARGS, rpc), { status: "sent", replayed: true });
+    assert.deepEqual(await sendPaymentCall(ARGS, rpc), { status: "sent", replayed: true, transactionId: TX });
   });
 
   it("arguments out of shape are refused, and the database is not asked", async () => {

@@ -109,5 +109,5 @@ export async function sendPaymentCall(args: SendPaymentArgs, rpc: Rpc): Promise<
     // safe to say whether anything was sent, so this is refused.
     return UNKNOWN;
   }
-  return { status: "sent", replayed };
+  return { status: "sent", replayed, transactionId: normaliseAccountId(transactionId) as string };
 }

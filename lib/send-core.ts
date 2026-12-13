@@ -157,7 +157,7 @@ export type SendPaymentArgs = {
 
 export type SendPaymentResult =
   // Sent just now, or earlier under the same key (replayed).
-  | { status: "sent"; replayed: boolean }
+  | { status: "sent"; replayed: boolean; transactionId: string }
   // The database answered and refused, or the answer was not in the
   // expected form ("unknown").
   | { status: "refused"; code: SendDatabaseCode | "unknown" }
@@ -176,8 +176,14 @@ export const INITIAL_CONFIRM_STATE: ConfirmState = { kind: "idle" };
 /** What runSend ends with: an address to go to, or a refusal to show. */
 export type SendOutcome = { kind: "redirect"; path: string } | SendRefused;
 
-/** Where a sent (or replayed) payment goes: Home, with "Payment sent." */
-export const SENT_PATH = "/app?notice=sent";
+/**
+ * Where a sent (or replayed) payment goes: its receipt. The transaction id
+ * came from the database's answer; the receipt page reads it back only for
+ * the signed-in person's own household.
+ */
+export function receiptPath(transactionId: string): string {
+  return `/app/pay/receipt/${encodeURIComponent(transactionId)}`;
+}
 
 export type SendDeps = {
   writesEnabled: () => boolean;
@@ -267,7 +273,7 @@ export async function runSend(form: SendFormSource, deps: SendDeps): Promise<Sen
     }
 
     if (result.status === "sent") {
-      return { kind: "redirect", path: SENT_PATH };
+      return { kind: "redirect", path: receiptPath(result.transactionId) };
     }
     if (result.status === "no_answer") {
       deps.logError("sendPayment failed: no answer from the database on the second try either.");

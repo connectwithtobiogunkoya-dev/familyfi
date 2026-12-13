@@ -2,8 +2,13 @@
  *
  * Mobile first: one column for a phone about 400 px wide, centred and
  * never wider than 480 px. Every button and link is at least 52 px tall.
- * The colours are the payment company's own (a deep blue), so it does not
- * look like a FamilyFi screen.
+ * The colours are the payment company's own (a deep blue on a pale blue
+ * page, with a sky-blue mark), so it never looks like a FamilyFi screen.
+ * None of FamilyFi's colour variables is used here.
+ *
+ * Contrast: white on #1e3a8a 10.36; #111827 on #eff6ff 16.30; #374151 on
+ * #eff6ff 9.47; #1e3a8a on #eff6ff 9.52 and on #dbeafe 8.49; the mark's
+ * letter, #0c1a3d on #38bdf8, 7.96.
  */
 
 .screen {
@@ -12,12 +17,58 @@
   color: #111827;
 }
 
+/* Hearth Pay's own page colour, behind everything on this page. */
+.screen::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: #eff6ff;
+}
+
+/* The header band: "Hearth Pay · test checkout", white on deep blue. */
+.band {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 16px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: #1e3a8a;
+  color: #ffffff;
+}
+
+.logo {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: #38bdf8;
+  color: #0c1a3d;
+  font-size: 1.125rem;
+  font-weight: 800;
+}
+
 .brand {
-  margin: 0 0 8px;
+  margin: 0;
   font-size: 1.125rem;
   line-height: 1.4;
   font-weight: 700;
+}
+
+/* "You have left FamilyFi to pay with Hearth Pay." */
+.left {
+  margin: 0 0 8px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #dbeafe;
   color: #1e3a8a;
+  font-size: 1rem;
+  line-height: 1.5;
+  font-weight: 600;
 }
 
 .intro {

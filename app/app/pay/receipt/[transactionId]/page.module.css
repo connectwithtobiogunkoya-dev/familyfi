@@ -1,0 +1,132 @@
+/* The receipt after a send: a white sheet, centred, mobile first.
+ *
+ * The tick: a mustard ring (decoration only) and a green tick, which
+ * carries the meaning. The amount is deep teal on white (10.05 to 1); the
+ * labels are the muted grey (7.56), the values ink (17.74). "Done" is
+ * white on green (4.75).
+ */
+
+.screen {
+  max-width: 480px;
+  margin: 16px auto 0;
+  padding: 28px 20px 24px;
+  border-radius: 24px;
+  background: var(--ff-card);
+  box-shadow: var(--ff-shadow-raised);
+  box-sizing: border-box;
+  color: var(--ff-ink);
+  text-align: center;
+}
+
+.tick {
+  display: block;
+  margin: 0 auto 16px;
+}
+
+.tickCircle,
+.tickMark {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 0;
+}
+
+.tickCircle {
+  stroke: var(--ff-mustard);
+  stroke-width: 5;
+  animation: tick-draw 0.6s ease-out both;
+}
+
+.tickMark {
+  stroke: var(--ff-primary);
+  stroke-width: 7;
+  animation: tick-draw 0.4s ease-out 0.5s both;
+}
+
+@keyframes tick-draw {
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tickCircle,
+  .tickMark {
+    animation: none;
+  }
+}
+
+.title {
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 1.3;
+  font-weight: 700;
+  color: var(--ff-primary-deep);
+}
+
+.amount {
+  margin: 6px 0 20px;
+  font-size: 2rem;
+  line-height: 1.2;
+  font-weight: 800;
+  color: var(--ff-primary-deep);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+/* The details: label on the left, value on the right. */
+.rows {
+  margin: 0 0 24px;
+  padding: 0;
+  text-align: left;
+}
+
+.row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 0;
+  border-top: 1px solid var(--ff-tint);
+}
+
+.row dt {
+  flex: none;
+  font-size: 0.9375rem;
+  color: var(--ff-muted);
+}
+
+.row dd {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  border-radius: 999px;
+  background: var(--ff-primary);
+  color: var(--ff-card);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.button:focus-visible {
+  outline: 3px solid var(--ff-primary-deep);
+  outline-offset: 3px;
+}
+
+.notice {
+  margin: 0 0 20px;
+  font-size: 1rem;
+  line-height: 1.5;
+}

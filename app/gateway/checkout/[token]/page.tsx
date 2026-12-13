@@ -42,9 +42,17 @@ export default async function CheckoutPage({
   // One fixed word from the address, put there by a button's action.
   const result = readActionResult((await searchParams).result);
 
+  // Hearth Pay's own header band, then a line saying the visitor has left
+  // FamilyFi, then what this page is.
   const header = (
     <>
-      <p className={styles.brand}>{CHECKOUT_TEXT.name}</p>
+      <header className={styles.band}>
+        <span className={styles.logo} aria-hidden="true">
+          {CHECKOUT_TEXT.header.charAt(0)}
+        </span>
+        <p className={styles.brand}>{CHECKOUT_TEXT.header}</p>
+      </header>
+      <p className={styles.left}>{CHECKOUT_TEXT.leftFamilyFi}</p>
       <p className={styles.intro}>{CHECKOUT_TEXT.intro}</p>
     </>
   );

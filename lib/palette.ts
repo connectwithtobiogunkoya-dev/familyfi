@@ -12,6 +12,14 @@
 //   muted        #4B5563  hints and quieter text
 //   line         #6B7280  the outline of an input box (not of cards)
 //   danger       #9A3412  refusals and errors
+//   secondary    #C2410C  deep orange, the second colour: badges and
+//                         buttons that stand out, always with white text
+//   secondaryTint #FFEDD5 light orange: the Add money tile on Home
+//   secondaryLight #FED7AA light orange text on the deep teal: the
+//                         greeting on Home's hero card
+//   mustard      #D4A017  an accent for shapes only (the active tab's bar,
+//                         the success tick's ring); never text, and never
+//                         the only sign of anything
 // and five soft tile tints for the Pay page, each with a dark icon colour.
 //
 // Contrast (WCAG 2; text needs 4.5 to 1, icons and input outlines 3 to 1):
@@ -25,6 +33,12 @@
 //   line on card 4.83, on page 4.29 (outlines only)
 //   primary on tint 4.12 (the active tab's icon in its pill)
 //   each tile's icon on its tint: 6.37 to 7.57
+//   white on secondary 5.18; secondary on white 5.18
+//   primaryDeep on secondaryTint 8.77; muted on secondaryTint 6.60
+//   secondaryLight on primaryDeep 7.43, and 5.06 halfway along the
+//     gradient; the greeting sits in the gradient's first half
+//   mustard on white 2.38: too low for text, so it is used for shapes
+//     only, beside a colour that does carry the meaning
 //
 // Screens read these as CSS variables (paletteCss, written once by the
 // root layout); the manifest and the icons, which cannot read CSS, use
@@ -41,6 +55,10 @@ export const PALETTE = {
   muted: "#4B5563",
   line: "#6B7280",
   danger: "#9A3412",
+  secondary: "#C2410C",
+  secondaryTint: "#FFEDD5",
+  secondaryLight: "#FED7AA",
+  mustard: "#D4A017",
   amberTint: "#FEF3C7",
   amberIcon: "#92400E",
   pinkTint: "#FCE7F3",

@@ -12,7 +12,7 @@ export function SubmitButton({ className }: { className: string }) {
 
   return (
     <button type="submit" className={className} disabled={pending} aria-disabled={pending}>
-      {pending ? "Checking your identity..." : "Join household"}
+      {pending ? "Joining household..." : "Join household"}
     </button>
   );
 }

@@ -76,8 +76,24 @@
   color: var(--ff-primary);
 }
 
+/* The current tab: the mint pill, with a short mustard bar under it as an
+ * accent. The bar is decoration only; the green icon and the bold label
+ * already show which tab is current. */
 .current .pill {
+  position: relative;
   background: var(--ff-tint);
+}
+
+.current .pill::after {
+  content: "";
+  position: absolute;
+  bottom: -5px;
+  left: 50%;
+  width: 16px;
+  height: 3px;
+  margin-left: -8px;
+  border-radius: 999px;
+  background: var(--ff-mustard);
 }
 
 .current .label {

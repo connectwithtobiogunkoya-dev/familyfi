@@ -293,7 +293,7 @@ describe("Pay, Send and the coming-soon pages (source checks)", () => {
     assert.match(home, /\{ href: "\/app\/add-money", icon: "add", title: "Add money"/);
     assert.match(home, /\{ href: "\/app\/pay", icon: "send", title: "Send"/);
     assert.match(home, /\{ href: "\/app\/move-money", icon: "move", title: "Move"/);
-    assert.match(home, /<a href=\{action\.href\} className=\{styles\.tile\}>/);
+    assert.match(home, /<a href=\{action\.href\} className=\{action\.warm \? `\$\{styles\.tile\} \$\{styles\.tileWarm\}` : styles\.tile\}>/);
   });
 
   it("Pay is one white card of six tiles in three columns; Holm App is marked Soon and has no link", () => {

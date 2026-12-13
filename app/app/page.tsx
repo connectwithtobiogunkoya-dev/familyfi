@@ -46,10 +46,11 @@ type Card = {
 };
 
 // The three actions on the lighter card.
-const ACTIONS: readonly { href: string; icon: HomeIconName; title: string; hint: string }[] = [
-  { href: "/app/add-money", icon: "add", title: "Add money", hint: "Bring money in" },
-  { href: "/app/pay", icon: "send", title: "Send", hint: "Send money out" },
-  { href: "/app/move-money", icon: "move", title: "Move", hint: "Between your pots" },
+// Add money stands out on a light orange tint; Send and Move stay on the mint.
+const ACTIONS: readonly { href: string; icon: HomeIconName; title: string; hint: string; warm: boolean }[] = [
+  { href: "/app/add-money", icon: "add", title: "Add money", hint: "Bring money in", warm: true },
+  { href: "/app/pay", icon: "send", title: "Send", hint: "Send money out", warm: false },
+  { href: "/app/move-money", icon: "move", title: "Move", hint: "Between your pots", warm: false },
 ];
 
 // The address of an account's statement. The id comes from the database,
@@ -143,7 +144,7 @@ export default async function AppHomePage({
         <div className={styles.heroTop}>
           <div>
             <h1 id="greeting" className={styles.greeting}>
-              {greeting(person.fullName)}
+              {greeting(person.fullName)} <span aria-hidden="true">👋</span>
             </h1>
             <p className={styles.family}>{person.householdName}</p>
           </div>
@@ -172,7 +173,7 @@ export default async function AppHomePage({
           <ul className={styles.tiles}>
             {ACTIONS.map((action) => (
               <li key={action.href}>
-                <a href={action.href} className={styles.tile}>
+                <a href={action.href} className={action.warm ? `${styles.tile} ${styles.tileWarm}` : styles.tile}>
                   <span className={styles.tileIcon}>
                     <HomeIcon name={action.icon} />
                   </span>

@@ -37,6 +37,10 @@ describe("the palette", () => {
       muted: "#4B5563",
       line: "#6B7280",
       danger: "#9A3412",
+      secondary: "#C2410C",
+      secondaryTint: "#FFEDD5",
+      secondaryLight: "#FED7AA",
+      mustard: "#D4A017",
       amberTint: "#FEF3C7",
       amberIcon: "#92400E",
       pinkTint: "#FCE7F3",
@@ -68,6 +72,9 @@ describe("the palette", () => {
       ["ink", "card"], ["ink", "page"], ["ink", "tint"],
       ["muted", "card"], ["muted", "page"], ["muted", "tint"],
       ["danger", "card"], ["danger", "page"],
+      ["card", "secondary"], ["secondary", "card"],
+      ["primaryDeep", "secondaryTint"], ["muted", "secondaryTint"], ["ink", "secondaryTint"],
+      ["secondaryLight", "primaryDeep"],
       ["amberIcon", "amberTint"], ["pinkIcon", "pinkTint"], ["purpleIcon", "purpleTint"],
       ["blueIcon", "blueTint"], ["greenIcon", "greenTint"],
     ];
@@ -76,6 +83,18 @@ describe("the palette", () => {
       assert.ok(ratio >= 4.5, `${fore} on ${back}: ${ratio.toFixed(2)}`);
     }
     assert.equal(contrast(PALETTE.card, PALETTE.primary).toFixed(2), "4.75");
+  });
+
+  it("the greeting's light orange still passes halfway along the teal gradient", () => {
+    // Halfway between primaryDeep #044955 and primary #0B8178.
+    assert.ok(contrast(PALETTE.secondaryLight, "#086567") >= 4.5);
+  });
+
+  it("mustard is too low for text on white, so it is only ever a shape", () => {
+    assert.ok(contrast(PALETTE.mustard, PALETTE.card) < 4.5);
+    for (const path of ["app/app/bottom-nav.module.css", "app/welcome/page.module.css", "app/app/pay/receipt/[transactionId]/page.module.css"]) {
+      assert.doesNotMatch(read(path), /(^|[^-])color:\s*var\(--ff-mustard\)/m, path);
+    }
   });
 
   it("green text is too low on the page and on mint, so it is kept to white cards", () => {

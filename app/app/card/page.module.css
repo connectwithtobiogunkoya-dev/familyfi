@@ -173,23 +173,26 @@
   z-index: 1;
 }
 
-/* "Request" on the available card: a white pill, deep teal text. */
-.cardFoot {
+/* "Request", centred under the cards: a deep orange pill with white text
+ * (5.18 to 1), and the line it shows under it. */
+.requestBelow {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  margin: 4px 0 16px;
+  text-align: center;
 }
 
 .cardRequest {
-  flex: none;
-  min-height: 44px;
+  min-height: 48px;
+  min-width: 160px;
   margin: 0;
-  padding: 8px 20px;
+  padding: 10px 28px;
   border: none;
   border-radius: 999px;
-  background: var(--ff-card);
-  color: var(--ff-primary-deep);
+  background: var(--ff-secondary);
+  box-shadow: var(--ff-shadow);
+  color: var(--ff-card);
   font-size: 1rem;
   font-weight: 700;
   font-family: inherit;
@@ -197,15 +200,16 @@
 }
 
 .cardRequest:focus-visible {
-  outline: 3px solid var(--ff-card);
+  outline: 3px solid var(--ff-primary-deep);
   outline-offset: 2px;
 }
 
-/* "Card requests open soon.": white on the card's gradient. */
+/* "Card requests open soon.": deep teal on the page (8.92 to 1). */
 .cardSoon {
-  margin: 6px 0 0;
-  font-size: 0.875rem;
+  min-height: 1.4em;
+  margin: 8px 0 0;
+  font-size: 0.9375rem;
   line-height: 1.4;
   font-weight: 600;
-  color: var(--ff-card);
+  color: var(--ff-primary-deep);
 }
