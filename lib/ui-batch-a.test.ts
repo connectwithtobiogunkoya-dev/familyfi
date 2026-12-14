@@ -56,7 +56,8 @@ describe("the account-created screen", () => {
   it("says Account created successfully, with the sandbox note and one button home", () => {
     assert.match(page, /Account created successfully/);
     assert.match(page, /<InfoNote>\{INTRO_TEXT\.sandboxNote\}<\/InfoNote>/);
-    assert.match(page, /<a href="\/app" className=\{styles\.button\}>\s*Proceed to home\s*<\/a>/);
+    // It opens Home with the guide ("Let me show you around").
+    assert.match(page, /<a href=\{GUIDE_START_HREF\} className=\{styles\.button\}>\s*Proceed to home\s*<\/a>/);
     assert.equal((page.match(/<a /g) ?? []).length, 1);
   });
 

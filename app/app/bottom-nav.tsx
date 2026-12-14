@@ -16,7 +16,7 @@ export function BottomNav() {
   const current = activeTab(usePathname());
 
   return (
-    <nav className={styles.bar} aria-label="Main">
+    <nav className={styles.bar} aria-label="Main" data-guide="nav">
       <ul className={styles.list}>
         {TABS.map((tab) => {
           const isCurrent = tab.id === current;

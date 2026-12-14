@@ -7,6 +7,7 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
 
+import { GUIDE_AGAIN_HREF, GUIDE_TEXT } from "../../../../lib/guide-core";
 import { FAQS, HELP_TITLE } from "../../../../lib/settings-screen";
 import { requirePin } from "../../../../lib/session";
 import { BackButton } from "../../back-button";
@@ -33,6 +34,9 @@ export default async function HelpPage() {
           <p className={styles.answer}>{faq.answer}</p>
         </section>
       ))}
+      <a href={GUIDE_AGAIN_HREF} className={styles.guideLink}>
+        {GUIDE_TEXT.again}
+      </a>
     </div>
   );
 }

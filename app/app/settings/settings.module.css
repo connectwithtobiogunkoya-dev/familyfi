@@ -195,3 +195,24 @@
   outline: 3px solid var(--ff-primary-deep);
   outline-offset: 2px;
 }
+
+/* Help and FAQs: "Show the guide again", a pale pill under the questions. */
+.guideLink {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  margin: 8px 0 0;
+  padding: 12px 20px;
+  border-radius: 999px;
+  background: var(--ff-tint);
+  color: var(--ff-primary-deep);
+  font-size: var(--ff-text-body);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.guideLink:focus-visible {
+  outline: 3px solid var(--ff-primary-deep);
+  outline-offset: 2px;
+}

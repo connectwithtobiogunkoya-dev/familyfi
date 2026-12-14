@@ -17,6 +17,7 @@ import { connection } from "next/server";
 
 import { getProfile } from "../../lib/auth-db";
 import { INTRO_TEXT } from "../../lib/intro-core";
+import { GUIDE_START_HREF } from "../../lib/guide-core";
 import { profileDisplay } from "../../lib/profile-core";
 import { requirePin } from "../../lib/session";
 import { TEST_EMAIL_LABEL } from "../../lib/test-contact-core";
@@ -65,7 +66,7 @@ export default async function WelcomePage() {
 
         <InfoNote>{INTRO_TEXT.sandboxNote}</InfoNote>
 
-        <a href="/app" className={styles.button}>
+        <a href={GUIDE_START_HREF} className={styles.button}>
           Proceed to home
         </a>
       </div>

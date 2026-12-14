@@ -1,0 +1,144 @@
+/* "Let me show you around": the ring round each part of Home, and the
+ * small card beside it. The card is a modal dialog; its backdrop dims
+ * the page lightly. Movement only without a reduced-motion request. */
+
+.ring {
+  position: fixed;
+  z-index: 2147483646;
+  border: 3px solid var(--ff-mint);
+  border-radius: 24px;
+  /* Everything outside the ring is dimmed, so the part stands out. */
+  box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--ff-ink) 45%, transparent);
+  pointer-events: none;
+}
+
+.card {
+  position: fixed;
+  left: 50%;
+  width: min(100% - 32px, 400px);
+  margin: 0;
+  padding: 20px;
+  border: none;
+  border-radius: 20px;
+  background: var(--ff-card);
+  color: var(--ff-ink);
+  box-shadow: var(--ff-shadow-raised);
+  box-sizing: border-box;
+  transform: translateX(-50%);
+}
+
+/* The ring does the dimming, so the dialog's own backdrop is clear. */
+.card::backdrop {
+  background: transparent;
+}
+
+.below {
+  bottom: auto;
+}
+
+.above {
+  top: auto;
+}
+
+.middle {
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ring {
+    transition:
+      top 200ms ease,
+      left 200ms ease,
+      width 200ms ease,
+      height 200ms ease;
+  }
+}
+
+.title {
+  margin: 0 0 8px;
+  font-size: var(--ff-text-card);
+  line-height: var(--ff-line-card);
+  font-weight: 800;
+}
+
+.sentence {
+  margin: 0;
+  font-size: var(--ff-text-body);
+  line-height: var(--ff-line-body);
+}
+
+.dots {
+  display: flex;
+  gap: 6px;
+  margin: 16px 0 0;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ff-divider);
+}
+
+.dotOn {
+  background: var(--ff-primary);
+}
+
+.buttons {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 16px 0 0;
+}
+
+.move {
+  display: flex;
+  gap: 8px;
+}
+
+.skip,
+.back,
+.next {
+  min-height: 44px;
+  padding: 10px 16px;
+  border: none;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: var(--ff-text-body);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.skip {
+  padding-left: 0;
+  background: none;
+  color: var(--ff-muted);
+}
+
+.back {
+  background: var(--ff-tint);
+  color: var(--ff-primary-deep);
+}
+
+.next {
+  background: var(--ff-primary);
+  color: var(--ff-card);
+}
+
+.skip:focus-visible,
+.back:focus-visible,
+.next:focus-visible {
+  outline: 3px solid var(--ff-primary-deep);
+  outline-offset: 2px;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

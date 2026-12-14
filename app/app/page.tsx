@@ -24,10 +24,12 @@
 
 import type { Metadata } from "next";
 import Image from "next/image";
+import { cookies } from "next/headers";
 import { connection } from "next/server";
 
 import { errorSentence } from "../../lib/errors";
 import { getProfile } from "../../lib/auth-db";
+import { GUIDE_COOKIE, shouldShowGuide } from "../../lib/guide-core";
 import { greeting, householdTotal, potPurpose, potShare, potShareLabel } from "../../lib/home-core";
 import { atPotLimit, POT_TEXT } from "../../lib/pots-core";
 import { readMyHouseholdMembers } from "../../lib/household";
@@ -39,6 +41,7 @@ import { requirePin } from "../../lib/session";
 import { writesEnabled } from "../../lib/settings";
 import { AddPotCard } from "./add-pot-card";
 import { HeroBalance } from "./hero-balance";
+import { HomeGuide } from "./home-guide";
 import { HomeIcon, type HomeIconName } from "./home-icons";
 import { MemberAvatars } from "./member-avatars";
 import { NotificationsBell } from "./notifications-bell";
@@ -99,7 +102,12 @@ export default async function AppHomePage({
 
   // A confirmation from the address, such as ?notice=moved. Only the exact
   // codes "moved" and "replayed" are accepted, each as a fixed sentence.
-  const notice = readNotice((await searchParams).notice);
+  const params = await searchParams;
+  const notice = readNotice(params.notice);
+
+  // "Let me show you around": after the success screen (?guide=start, once
+  // per browser) or from Help and FAQs (?guide=again).
+  const showGuide = shouldShowGuide(params.guide, (await cookies()).get(GUIDE_COOKIE)?.value);
   const canMoveMoney = writesEnabled();
 
   let wallet: Card | null = null;
@@ -174,7 +182,7 @@ export default async function AppHomePage({
       {/* The Family Wallet card (hero-balance.tsx), with a faint drawing of
           a house on a hill behind it, for decoration only. */}
       {wallet !== null ? (
-        <section className={styles.hero} aria-label={wallet.name}>
+        <section className={styles.hero} aria-label={wallet.name} data-guide="wallet">
           <svg className={styles.heroArt} viewBox="0 0 200 160" aria-hidden="true" focusable="false">
             <path className={styles.heroHill} d="M0 150 C60 140 90 70 200 40 L200 160 L0 160 Z" />
             <path className={styles.heroHouse} d="M120 80 L150 54 L180 80 M126 76 V104 H174 V76" />
@@ -194,7 +202,7 @@ export default async function AppHomePage({
           paused, they are replaced by the fixed paused sentence. Send
           opens the Pay page, where the visitor chooses what the payment
           is for. */}
-      <section className={styles.actions} aria-label="Money actions">
+      <section className={styles.actions} aria-label="Money actions" data-guide="actions">
         {canMoveMoney ? (
           <ul className={styles.tiles}>
             {ACTIONS.map((action) => (
@@ -237,7 +245,7 @@ export default async function AppHomePage({
           We could not load the balances right now. Please try again in a moment.
         </p>
       ) : (
-        <section aria-labelledby="pots-title">
+        <section aria-labelledby="pots-title" data-guide="pots">
           <h2 id="pots-title" className={styles.sectionTitle}>
             Your household pots
           </h2>
@@ -287,6 +295,8 @@ export default async function AppHomePage({
           </ul>
         </section>
       )}
+
+      {showGuide ? <HomeGuide /> : null}
     </div>
   );
 }
