@@ -127,7 +127,7 @@
 .roleChosen {
   border-color: var(--ff-primary);
   background: var(--ff-primary);
-  color: var(--ff-card);
+  color: var(--ff-on-primary);
 }
 
 /* The radio itself is hidden from sight but still reachable by keyboard. */
@@ -190,7 +190,7 @@
   margin: 20px 0 0;
   border: none;
   background: var(--ff-primary);
-  color: var(--ff-card);
+  color: var(--ff-on-primary);
   border-radius: 999px;
   width: 100%;
 }

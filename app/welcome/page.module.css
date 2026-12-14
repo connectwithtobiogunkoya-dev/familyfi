@@ -38,7 +38,7 @@
   padding: 20px;
   border-radius: 20px;
   background: var(--ff-gradient);
-  color: var(--ff-card);
+  color: var(--ff-on-primary);
   display: grid;
   gap: 16px;
   box-shadow: var(--ff-shadow-raised);
@@ -81,7 +81,7 @@
   padding: 12px 20px;
   border-radius: 999px;
   background: var(--ff-primary);
-  color: var(--ff-card);
+  color: var(--ff-on-primary);
   font-size: var(--ff-text-section);
   font-weight: 700;
   text-decoration: none;
@@ -91,7 +91,7 @@
 
 /* "Copy" sits on the teal card, so its focus ring is white. */
 .copy:focus-visible {
-  outline: 3px solid var(--ff-card);
+  outline: 3px solid var(--ff-on-primary);
   outline-offset: 2px;
 }
 

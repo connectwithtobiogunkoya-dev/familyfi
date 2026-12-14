@@ -176,7 +176,7 @@
   border: none;
   border-radius: 999px;
   background: var(--ff-primary);
-  color: var(--ff-card);
+  color: var(--ff-on-primary);
   font-size: var(--ff-text-section);
   font-weight: 700;
   font-family: inherit;
@@ -215,4 +215,48 @@
 .guideLink:focus-visible {
   outline: 3px solid var(--ff-primary-deep);
   outline-offset: 2px;
+}
+
+/* Themes: the three choices, each a white row with a round radio. */
+.choices {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 0 16px;
+  border-radius: 16px;
+  background: var(--ff-card);
+  color: var(--ff-ink);
+  font-size: var(--ff-text-body);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.radio {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--ff-primary);
+}
+
+.radio:focus-visible {
+  outline: 3px solid var(--ff-primary-deep);
+  outline-offset: 2px;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }

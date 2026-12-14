@@ -98,7 +98,7 @@ describe("Home's hero rows", () => {
     assert.match(hero, /href="\/app\/history"/);
     const css = read("app/app/page.module.css");
     assert.match(css, /\.heroRow \{[^}]*justify-content: space-between;/);
-    assert.match(css, /\.historyPill \{[^}]*border: 1\.5px solid var\(--ff-card\);[^}]*border-radius: 999px;/);
+    assert.match(css, /\.historyPill \{[^}]*border: 1\.5px solid var\(--ff-on-primary\);[^}]*border-radius: 999px;/);
     assert.doesNotMatch(css.match(/\.historyPill \{[^}]*\}/)?.[0] ?? "", /background/);
   });
 });

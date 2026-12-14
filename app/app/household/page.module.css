@@ -86,7 +86,7 @@
   padding: 20px;
   border-radius: 20px;
   background: var(--ff-gradient);
-  color: var(--ff-card);
+  color: var(--ff-on-primary);
   box-shadow: var(--ff-shadow-raised);
 }
 
@@ -151,7 +151,7 @@
   border: none;
   border-radius: 999px;
   background: var(--ff-primary);
-  color: var(--ff-card);
+  color: var(--ff-on-primary);
   font-size: var(--ff-text-section);
   font-weight: 700;
   font-family: inherit;

@@ -56,7 +56,7 @@
 .primary {
   border: none;
   background: var(--ff-primary);
-  color: var(--ff-card);
+  color: var(--ff-on-primary);
 }
 
 /* "Back to my household": outlined. */

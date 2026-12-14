@@ -37,7 +37,7 @@ export default async function OpsPaymentsPage() {
 
   if (getOpsKey() === null) {
     return (
-      <main className={styles.page}>
+      <main className={styles.page} data-ff-own-look="">
         <h1 className={styles.title}>{OPS_TEXT.title}</h1>
         <p className={styles.notice}>{OPS_TEXT.notSetUp}</p>
       </main>
@@ -46,7 +46,7 @@ export default async function OpsPaymentsPage() {
 
   if (!(await opsSignedIn())) {
     return (
-      <main className={styles.page}>
+      <main className={styles.page} data-ff-own-look="">
         <h1 className={styles.title}>{OPS_TEXT.title}</h1>
         <KeyForm />
       </main>
@@ -56,7 +56,7 @@ export default async function OpsPaymentsPage() {
   const flow = await readOpsPaymentFlow();
 
   return (
-    <main className={styles.page}>
+    <main className={styles.page} data-ff-own-look="">
       <div className={styles.top}>
         <h1 className={styles.title}>{OPS_TEXT.title}</h1>
         <form action={opsSignOutAction}>

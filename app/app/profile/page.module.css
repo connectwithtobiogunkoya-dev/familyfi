@@ -230,8 +230,7 @@ ul.list {
 }
 
 .dialog::backdrop {
-  background: var(--ff-ink);
-  opacity: 0.45;
+  background: var(--ff-scrim);
 }
 
 .dialogTitle {
@@ -246,7 +245,7 @@ ul.list {
   padding: 20px;
   border-radius: 20px;
   background: var(--ff-gradient);
-  color: var(--ff-card);
+  color: var(--ff-on-primary);
 }
 
 .code {
@@ -289,7 +288,7 @@ ul.list {
   border: none;
   border-radius: 999px;
   background: var(--ff-primary);
-  color: var(--ff-card);
+  color: var(--ff-on-primary);
   font-size: var(--ff-text-body);
   font-weight: 700;
   font-family: inherit;
@@ -304,7 +303,7 @@ ul.list {
   border: none;
   border-radius: 999px;
   background: var(--ff-primary);
-  color: var(--ff-card);
+  color: var(--ff-on-primary);
   font-size: var(--ff-text-body);
   font-weight: 700;
   font-family: inherit;

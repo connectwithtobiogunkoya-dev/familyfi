@@ -60,7 +60,7 @@ describe("Settings and Help: the approved words", () => {
         ["Transaction PIN", "/app/settings/pin"],
         ["Access code", null],
         ["Pots and wallet limits", null],
-        ["Themes", null],
+        ["Themes", "/app/settings/themes"],
         ["Security centre", null],
         ["Close account", null],
         ["Help and FAQs", "/app/settings/help"],

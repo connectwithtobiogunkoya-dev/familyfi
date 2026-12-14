@@ -388,7 +388,7 @@ describe("Pay, Send and the coming-soon pages (source checks)", () => {
     }
     assert.match(offers, /<InfoNote>All cards here are simulated: this is product thinking\.<\/InfoNote>/);
     assert.equal((offers.match(/<FamilyFiMark \/>/g) ?? []).length, 1);
-    assert.match(css, /\.requestButton \{[^}]*border-radius: 50%;[^}]*background: var\(--ff-primary\);[^}]*color: var\(--ff-card\);/);
+    assert.match(css, /\.requestButton \{[^}]*border-radius: 50%;[^}]*background: var\(--ff-primary\);[^}]*color: var\(--ff-on-primary\);/);
     assert.match(css, /\.cards \{[^}]*overflow-x: auto;[^}]*scroll-snap-type: x mandatory;/);
     assert.match(css, /\.card \{[^}]*scroll-snap-align: start;/);
   });

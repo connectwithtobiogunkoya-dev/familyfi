@@ -116,7 +116,7 @@
   border: none;
   border-radius: 999px;
   background: var(--ff-primary);
-  color: var(--ff-card);
+  color: var(--ff-on-primary);
   font-size: var(--ff-text-section);
   font-weight: 700;
   cursor: pointer;

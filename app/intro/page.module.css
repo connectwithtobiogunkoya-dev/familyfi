@@ -81,7 +81,7 @@
   border: none;
   border-radius: 999px;
   background: var(--ff-primary);
-  color: var(--ff-card);
+  color: var(--ff-on-primary);
 }
 
 /* "Skip": a quieter text button, still 52 px. */
@@ -116,7 +116,7 @@
   justify-content: center;
   padding: 24px;
   background: var(--ff-gradient);
-  color: var(--ff-card);
+  color: var(--ff-on-primary);
   text-align: center;
   animation: splash-away 0.4s ease-in 1.2s forwards;
 }

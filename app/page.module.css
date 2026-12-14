@@ -59,7 +59,7 @@
 /* "Create your household": full width, emerald. */
 .primary {
   background: var(--ff-primary);
-  color: var(--ff-card);
+  color: var(--ff-on-primary);
 }
 
 /* "Sign in": outlined. */

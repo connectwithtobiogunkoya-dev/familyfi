@@ -144,7 +144,7 @@
 /* White on green: 4.91 to 1. */
 .button {
   background: var(--ff-primary);
-  color: var(--ff-card);
+  color: var(--ff-on-primary);
 }
 
 .button:disabled {

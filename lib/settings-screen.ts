@@ -18,7 +18,7 @@ export const SETTINGS_ROWS: readonly SettingsRow[] = [
   { label: "Transaction PIN", href: "/app/settings/pin" },
   { label: "Access code", href: null },
   { label: "Pots and wallet limits", href: null },
-  { label: "Themes", href: null },
+  { label: "Themes", href: "/app/settings/themes" },
   { label: "Security centre", href: null },
   { label: "Close account", href: null },
   { label: "Help and FAQs", href: "/app/settings/help" },

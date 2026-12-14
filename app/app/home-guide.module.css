@@ -8,7 +8,7 @@
   border: 3px solid var(--ff-mint);
   border-radius: 24px;
   /* Everything outside the ring is dimmed, so the part stands out. */
-  box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--ff-ink) 45%, transparent);
+  box-shadow: 0 0 0 100vmax var(--ff-scrim);
   pointer-events: none;
 }
 
@@ -124,7 +124,7 @@
 
 .next {
   background: var(--ff-primary);
-  color: var(--ff-card);
+  color: var(--ff-on-primary);
 }
 
 .skip:focus-visible,

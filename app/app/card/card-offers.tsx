@@ -27,9 +27,9 @@ const CARDS = [
 function FamilyFiMark() {
   return (
     <svg className={styles.mark} viewBox="0 0 100 100" width="36" height="36" aria-hidden="true" focusable="false">
-      <rect x="30" y="22" width="14" height="56" fill="var(--ff-card)" />
-      <rect x="30" y="22" width="42" height="13" fill="var(--ff-card)" />
-      <rect x="30" y="45" width="32" height="12" fill="var(--ff-card)" />
+      <rect x="30" y="22" width="14" height="56" fill="var(--ff-on-primary)" />
+      <rect x="30" y="22" width="42" height="13" fill="var(--ff-on-primary)" />
+      <rect x="30" y="45" width="32" height="12" fill="var(--ff-on-primary)" />
       <circle cx="66.5" cy="70.5" r="6.5" fill="var(--ff-tint)" />
     </svg>
   );

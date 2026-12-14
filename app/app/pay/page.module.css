@@ -121,7 +121,7 @@ a.tile:focus-visible {
   padding: 2px 10px;
   border-radius: 999px;
   background: var(--ff-violet);
-  color: var(--ff-card);
+  color: var(--ff-on-primary);
   font-size: var(--ff-text-caption);
   line-height: var(--ff-line-caption);
   font-weight: 700;

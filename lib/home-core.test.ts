@@ -100,7 +100,7 @@ describe("the Home page (source checks)", () => {
     assert.match(home, /<Image src=\{couple\} alt="A couple smiling at a phone together"/);
     assert.match(home, /Invite your spouse to manage your household finances together\./);
     assert.match(home, /<a href="\/app\/household" className=\{styles\.inviteButton\}>\s*<HomeIcon name="invite" \/>\s*Invite your spouse\s*<\/a>/);
-    assert.match(css, /\.inviteButton \{[^}]*background: var\(--ff-primary-deep\);[^}]*color: var\(--ff-card\);/);
+    assert.match(css, /\.inviteButton \{[^}]*background: var\(--ff-primary-deep\);[^}]*color: var\(--ff-on-primary\);/);
   });
 
   it("the actions give way to the paused sentence when money movement is paused", () => {

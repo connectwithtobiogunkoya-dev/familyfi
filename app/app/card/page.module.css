@@ -42,7 +42,7 @@
   border-radius: 50%;
   background: var(--ff-primary);
   box-shadow: var(--ff-shadow-raised);
-  color: var(--ff-card);
+  color: var(--ff-on-primary);
   font-size: var(--ff-text-section);
   font-weight: 700;
   line-height: 1.3;
@@ -84,7 +84,7 @@
   padding: 18px 20px;
   border-radius: 20px;
   box-shadow: var(--ff-shadow-raised);
-  color: var(--ff-card);
+  color: var(--ff-on-primary);
   scroll-snap-align: start;
   box-sizing: border-box;
 }
@@ -194,7 +194,7 @@
   border-radius: 999px;
   background: var(--ff-violet);
   box-shadow: var(--ff-shadow);
-  color: var(--ff-card);
+  color: var(--ff-on-primary);
   font-size: var(--ff-text-body);
   font-weight: 700;
   font-family: inherit;

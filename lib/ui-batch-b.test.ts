@@ -243,11 +243,11 @@ describe("the other Batch B screens", () => {
     assert.ok(offers.indexOf("<div className={styles.requestBelow}>") > offers.indexOf("</ul>"));
     assert.equal((offers.match(/>\s*Request\s*</g) ?? []).length, 1);
     assert.match(css, /\.requestBelow \{[^}]*align-items: center;/);
-    assert.match(css, /\.cardRequest \{[^}]*background: var\(--ff-violet\);[^}]*color: var\(--ff-card\);/);
+    assert.match(css, /\.cardRequest \{[^}]*background: var\(--ff-violet\);[^}]*color: var\(--ff-on-primary\);/);
   });
 
   it("the redesign's colours are used: the violet badge and the mint tick rings", () => {
-    assert.match(read("app/app/pay/page.module.css"), /\.badge \{[^}]*background: var\(--ff-violet\);[^}]*color: var\(--ff-card\);/);
+    assert.match(read("app/app/pay/page.module.css"), /\.badge \{[^}]*background: var\(--ff-violet\);[^}]*color: var\(--ff-on-primary\);/);
     assert.match(read("app/welcome/page.module.css"), /\.tickCircle \{\s*stroke: var\(--ff-mint\);/);
     assert.match(read("app/app/pay/receipt/[transactionId]/page.module.css"), /\.tickCircle \{\s*stroke: var\(--ff-mint\);/);
   });

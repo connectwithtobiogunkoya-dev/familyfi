@@ -24,6 +24,9 @@
 //   blue         #65A9FF  and blueTint #E3EFFF: the Move tile
 //   blueDeep     #1F5FBF  Move's icon circle and title, the Rent bar
 //                         and icon
+//   onPrimary    #FFFFFF  text and icons on emerald, teal, violet, blue
+//                         deep and the wallet gradient (white here, dark
+//                         in the dark theme)
 //
 // Contrast (WCAG 2; text needs 4.5 to 1, icons, bars and input outlines
 // 3 to 1):
@@ -40,6 +43,11 @@
 //   pot bars on the divider track: primary 4.08, violet 5.68, blueDeep 5.06
 //   mint 1.84, lavender 2.12 and blue 2.42 on white: never text, and
 //     never the only sign of anything
+//
+// The dark theme (PALETTE_DARK, below) has the same names. Its brand
+// colours are lighter, so text on them (onPrimary) turns dark, and every
+// pair above passes the same test there too; lib/palette.test.ts checks
+// both themes against one list of pairs.
 //
 // Screens read these as CSS variables (paletteCss, written once by the
 // root layout); the manifest and the icons, which cannot read CSS, use
@@ -65,9 +73,33 @@ export const PALETTE = {
   blue: "#65A9FF",
   blueTint: "#E3EFFF",
   blueDeep: "#1F5FBF",
+  onPrimary: "#FFFFFF",
 } as const;
 
 export type PaletteName = keyof typeof PALETTE;
+
+/** The dark theme: the same names, chosen for a dark page. */
+export const PALETTE_DARK: Record<PaletteName, string> = {
+  primaryDeep: "#7FD8CC",
+  primary: "#4FCBAD",
+  gradientEnd: "#2E9F95",
+  page: "#0E171C",
+  card: "#17232A",
+  tint: "#173A36",
+  ink: "#E7EEF2",
+  muted: "#A6B4BD",
+  line: "#71818B",
+  divider: "#2A3A43",
+  danger: "#FF8A80",
+  mint: "#38D6B0",
+  lavender: "#9D89F0",
+  lavenderTint: "#29244A",
+  violet: "#B9A8FF",
+  blue: "#5C9BEB",
+  blueTint: "#1B2C46",
+  blueDeep: "#8FBAFF",
+  onPrimary: "#0B1A1F",
+};
 
 /**
  * The rest of the look that carries colour: the soft shadows, the wallet
@@ -80,9 +112,22 @@ export const EFFECTS = {
   gradient: `linear-gradient(135deg, ${PALETTE.primary} 0%, ${PALETTE.primaryDeep} 55%, ${PALETTE.gradientEnd} 100%)`,
   glass: "rgba(255, 255, 255, 0.16)",
   glassLine: "rgba(255, 255, 255, 0.35)",
+  // Dims the page behind a dialog or the guide.
+  scrim: "rgba(20, 43, 53, 0.45)",
 } as const;
 
 export type EffectName = keyof typeof EFFECTS;
+
+/** The effects for the dark theme. */
+export const EFFECTS_DARK: Record<EffectName, string> = {
+  shadow: "0 4px 16px rgba(0, 0, 0, 0.35)",
+  shadowRaised: "0 12px 32px rgba(0, 0, 0, 0.5)",
+  shadowNav: "0 -2px 16px rgba(0, 0, 0, 0.4)",
+  gradient: `linear-gradient(135deg, ${PALETTE_DARK.primary} 0%, ${PALETTE_DARK.primaryDeep} 55%, ${PALETTE_DARK.gradientEnd} 100%)`,
+  glass: "rgba(11, 26, 31, 0.14)",
+  glassLine: "rgba(11, 26, 31, 0.3)",
+  scrim: "rgba(0, 0, 0, 0.6)",
+};
 
 // primaryDeep becomes primary-deep, and so on.
 function kebab(name: string): string {
@@ -94,9 +139,31 @@ export function paletteVariable(name: PaletteName | EffectName): string {
   return `--ff-${kebab(name)}`;
 }
 
-/** The palette and the effects as CSS variables on :root, for the root layout. */
+function variables(colours: Record<PaletteName, string>, effects: Record<EffectName, string>): string {
+  const c = (Object.keys(PALETTE) as PaletteName[]).map((name) => `${paletteVariable(name)}:${colours[name]};`);
+  const e = (Object.keys(EFFECTS) as EffectName[]).map((name) => `${paletteVariable(name)}:${effects[name]};`);
+  return [...c, ...e].join("");
+}
+
+/**
+ * Marks a page that keeps its own look in every theme (the payment
+ * company's checkout and the payment flow page): while one is on screen,
+ * the dark values are never applied.
+ */
+export const OWN_LOOK_ATTRIBUTE = "data-ff-own-look";
+
+/**
+ * The palette and the effects as CSS variables, for the root layout.
+ * Light on :root; the dark values when <html data-ff-theme> says "dark",
+ * or says "system" and the phone asks for dark. A browser that cannot
+ * read :has() stays light.
+ */
 export function paletteCss(): string {
-  const colours = (Object.keys(PALETTE) as PaletteName[]).map((name) => `${paletteVariable(name)}:${PALETTE[name]};`);
-  const effects = (Object.keys(EFFECTS) as EffectName[]).map((name) => `${paletteVariable(name)}:${EFFECTS[name]};`);
-  return `:root{${[...colours, ...effects].join("")}}`;
+  const dark = `html:not(:has([${OWN_LOOK_ATTRIBUTE}]))`;
+  const darkBody = `{${variables(PALETTE_DARK, EFFECTS_DARK)}color-scheme:dark;background:var(--ff-page);color:var(--ff-ink);}`;
+  return [
+    `:root{${variables(PALETTE, EFFECTS)}}`,
+    `${dark}[data-ff-theme="dark"]${darkBody}`,
+    `@media (prefers-color-scheme: dark){${dark}[data-ff-theme="system"]${darkBody}}`,
+  ].join("");
 }

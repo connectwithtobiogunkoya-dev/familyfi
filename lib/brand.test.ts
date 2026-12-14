@@ -10,7 +10,7 @@ import { describe, it } from "node:test";
 import { MANIFEST_ICONS, MANIFEST_ICON_PATH, appManifest } from "./app-manifest-core.ts";
 import { MASKABLE_SCALE, brandMark } from "./brand-mark-core.ts";
 import { designScaleCss } from "./design-scale.ts";
-import { PALETTE, paletteCss, paletteVariable } from "./palette.ts";
+import { EFFECTS, EFFECTS_DARK, PALETTE, PALETTE_DARK, paletteCss, paletteVariable } from "./palette.ts";
 
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
@@ -47,6 +47,7 @@ describe("the palette", () => {
       blue: "#65A9FF",
       blueTint: "#E3EFFF",
       blueDeep: "#1F5FBF",
+      onPrimary: "#FFFFFF",
     });
   });
 
@@ -59,9 +60,9 @@ describe("the palette", () => {
     assert.ok(!/secondary|mustard|amber|pink|orange/.test(css));
   });
 
-  it("every text pairing the screens use passes WCAG AA (4.5)", () => {
+  it("every text pairing the screens use passes WCAG AA (4.5), in the light and the dark theme", () => {
     const text: [keyof typeof PALETTE, keyof typeof PALETTE][] = [
-      ["card", "primary"], ["card", "primaryDeep"], ["card", "gradientEnd"], ["card", "violet"], ["card", "blueDeep"],
+      ["onPrimary", "primary"], ["onPrimary", "primaryDeep"], ["onPrimary", "gradientEnd"], ["onPrimary", "violet"], ["onPrimary", "blueDeep"],
       ["primary", "card"], ["primary", "page"],
       ["primaryDeep", "card"], ["primaryDeep", "page"], ["primaryDeep", "tint"], ["primaryDeep", "lavenderTint"], ["primaryDeep", "blueTint"],
       ["ink", "card"], ["ink", "page"], ["ink", "tint"], ["ink", "lavenderTint"], ["ink", "blueTint"], ["ink", "divider"],
@@ -70,9 +71,11 @@ describe("the palette", () => {
       ["violet", "card"], ["violet", "lavenderTint"], ["violet", "divider"],
       ["blueDeep", "card"], ["blueDeep", "blueTint"],
     ];
-    for (const [fore, back] of text) {
-      const ratio = contrast(PALETTE[fore], PALETTE[back]);
-      assert.ok(ratio >= 4.5, `${fore} on ${back}: ${ratio.toFixed(2)}`);
+    for (const [theme, colours] of [["light", PALETTE], ["dark", PALETTE_DARK]] as const) {
+      for (const [fore, back] of text) {
+        const ratio = contrast(colours[fore], colours[back]);
+        assert.ok(ratio >= 4.5, `${theme}: ${fore} on ${back}: ${ratio.toFixed(2)}`);
+      }
     }
     assert.equal(contrast(PALETTE.card, PALETTE.primary).toFixed(2), "4.91");
   });
@@ -92,6 +95,13 @@ describe("the palette", () => {
     assert.ok(css.length > 20);
     for (const path of css) {
       assert.doesNotMatch(read(`app/${path.replace(/\\/g, "/")}`), /(^|[^-])color:\s*var\(--ff-(mint|lavender|blue)\)/m, path);
+    }
+  });
+
+  it("icons, pot bars, input outlines and focus rings pass 3 to 1 in the dark theme too", () => {
+    const d = PALETTE_DARK;
+    for (const [fore, back] of [["primaryDeep", "tint"], ["muted", "card"], ["line", "card"], ["line", "page"], ["primaryDeep", "page"], ["tint", "primaryDeep"], ["primary", "divider"], ["violet", "divider"], ["blueDeep", "divider"]] as const) {
+      assert.ok(contrast(d[fore], d[back]) >= 3, `${fore} on ${back}`);
     }
   });
 
@@ -267,7 +277,7 @@ describe("the restyle: every FamilyFi screen uses the palette (app shell, step D
     const layout = read("app/layout.tsx");
     assert.match(layout, /import \{ Plus_Jakarta_Sans \} from "next\/font\/google";/);
     assert.match(layout, /variable: "--ff-font",/);
-    assert.match(layout, /<html lang="en" className=\{jakarta\.variable\}>/);
+    assert.match(layout, /<html lang="en" className=\{jakarta\.variable\} data-ff-theme=\{theme\}>/);
     assert.match(read("app/app/layout.module.css"), /font-family: var\(--ff-font\), system-ui, sans-serif;/);
     assert.ok(!/--ff-font/.test(read("app/gateway/checkout/[token]/page.module.css")));
   });

@@ -61,7 +61,7 @@ describe("the new look on the signed-in screens", () => {
             .map(([, otherBody]) => otherBody)
             .join("\n");
           assert.match(combined, /border-radius: 999px;/, selector);
-          assert.match(combined, /color: var\(--ff-card\);/, selector);
+          assert.match(combined, /color: var\(--ff-on-primary\);/, selector);
           assert.match(combined, /width: 100%;/, selector);
         }
       }
@@ -101,7 +101,7 @@ describe("the new look before signing in (splash, intro, auth, front page)", () 
 
   it("the splash is the deep teal gradient with white text and a mint dot", () => {
     const css = read("app/intro/page.module.css");
-    assert.match(css, /\.splash \{[^}]*background: var\(--ff-gradient\);[^}]*color: var\(--ff-card\);/);
+    assert.match(css, /\.splash \{[^}]*background: var\(--ff-gradient\);[^}]*color: var\(--ff-on-primary\);/);
     assert.match(css, /\.splashAccent \{[^}]*background: var\(--ff-tint\);/);
   });
 
@@ -120,7 +120,7 @@ describe("the new look before signing in (splash, intro, auth, front page)", () 
             continue;
           }
           assert.match(combined, /border-radius: 999px;/, `${path} ${selector}`);
-          assert.match(combined, /color: var\(--ff-card\);/, `${path} ${selector}`);
+          assert.match(combined, /color: var\(--ff-on-primary\);/, `${path} ${selector}`);
         }
       }
     }

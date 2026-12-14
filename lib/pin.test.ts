@@ -251,7 +251,7 @@ describe("the PIN gate on every /app page and action", () => {
 
   it("every /app page calls requirePin(), never requireSession()", () => {
     const pages = files("app/app/", "page.tsx");
-    assert.equal(pages.length, 18);
+    assert.equal(pages.length, 19);
     for (const path of pages) {
       const source = read(path);
       assert.match(source, /await requirePin\(\);/, path);
@@ -261,7 +261,7 @@ describe("the PIN gate on every /app page and action", () => {
 
   it("every exported /app action calls requirePin() first", () => {
     const actions = files("app/app/", "actions.ts");
-    assert.equal(actions.length, 8);
+    assert.equal(actions.length, 9);
     let count = 0;
     for (const path of actions) {
       const source = read(path).replace(/^\s*\/\/.*$/gm, "");
@@ -270,7 +270,7 @@ describe("the PIN gate on every /app page and action", () => {
         assert.equal(match[1].trim(), "await requirePin();", `${path}: ${match[0].slice(0, 60)}`);
       }
     }
-    assert.equal(count, 10);
+    assert.equal(count, 11);
   });
 
   it("the success page needs a PIN too, and sign-up and Join go to Set your PIN first", () => {

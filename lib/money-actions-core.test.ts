@@ -287,6 +287,7 @@ describe("the page source files", () => {
       "app/app/settings/help/page.tsx",
       "app/app/settings/page.tsx",
       "app/app/settings/pin/page.tsx",
+      "app/app/settings/themes/page.tsx",
     ]);
   });
 

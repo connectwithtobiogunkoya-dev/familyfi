@@ -59,7 +59,7 @@ export default async function CheckoutPage({
 
   if (view.kind === "not_set_up" || view.kind === "unavailable") {
     return (
-      <div className={styles.screen}>
+      <div className={styles.screen} data-ff-own-look="">
         {header}
         <p className={styles.notice} role="status">
           {view.kind === "not_set_up" ? CHECKOUT_TEXT.notSetUp : CHECKOUT_TEXT.unavailable}
@@ -84,7 +84,7 @@ export default async function CheckoutPage({
 
   if (view.kind === "choose") {
     return (
-      <div className={styles.screen}>
+      <div className={styles.screen} data-ff-own-look="">
         {header}
         {amount}
         {unavailableNotice}
@@ -100,7 +100,7 @@ export default async function CheckoutPage({
 
   if (view.kind === "expired") {
     return (
-      <div className={styles.screen}>
+      <div className={styles.screen} data-ff-own-look="">
         {header}
         {amount}
         <p className={styles.notice} role="status">
@@ -126,7 +126,7 @@ export default async function CheckoutPage({
   const showNotDelivered = result === "not_delivered" && view.outcome !== "abandoned";
 
   return (
-    <div className={styles.screen}>
+    <div className={styles.screen} data-ff-own-look="">
       {header}
       {amount}
       <p className={styles.outcome} role="status">
