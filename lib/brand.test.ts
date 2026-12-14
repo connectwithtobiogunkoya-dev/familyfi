@@ -48,6 +48,11 @@ describe("the palette", () => {
       blueTint: "#E3EFFF",
       blueDeep: "#1F5FBF",
       onPrimary: "#FFFFFF",
+      chartRent: "#257DE0",
+      chartSchoolFees: "#F47230",
+      chartGroceries: "#00B894",
+      chartUtility: "#F2A600",
+      chartGiving: "#EE7FAC",
     });
   });
 

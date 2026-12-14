@@ -85,7 +85,7 @@ describe("Home's hero rows", () => {
 
   it("the avatars sit beside the bell, with a + circle to Household when alone", () => {
     const home = read("app/app/page.tsx");
-    assert.match(home, /<MemberAvatars members=\{members\} \/>[\s\S]*<NotificationsBell \/>/);
+    assert.match(home, /<MemberAvatars members=\{members\} \/>[\s\S]*<NotificationsBell notifications=\{notifications\} \/>/);
     const avatars = read("app/app/member-avatars.tsx");
     assert.match(avatars, /members\.length === 1/);
     assert.match(avatars, /href="\/app\/household"/);

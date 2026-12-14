@@ -54,7 +54,7 @@ describe("the Home page (source checks)", () => {
     assert.match(hero, /· FamilyFi \(test\)/);
   });
 
-  it("the eye hides both amounts and says what it will do; the bell opens No notifications yet.", () => {
+  it("the eye hides both amounts and says what it will do; the bell opens its list, or No notifications yet.", () => {
     const hero = read("app/app/hero-balance.tsx");
     assert.match(hero, /^"use client";/);
     assert.match(hero, /aria-pressed=\{hidden\}/);
@@ -62,7 +62,8 @@ describe("the Home page (source checks)", () => {
     assert.match(hero, /\{hidden \? HIDDEN : walletAmount\}/);
     const bell = read("app/app/notifications-bell.tsx");
     assert.match(bell, /aria-expanded=\{open\}/);
-    assert.match(bell, /No notifications yet\./);
+    assert.match(bell, /\{NOTIFY_TEXT\.empty\}/);
+    assert.match(read("lib/notifications-core.ts"), /empty: "No notifications yet\.",/);
   });
 
   it("the wallet number is read after the session, through the person's own profile", () => {

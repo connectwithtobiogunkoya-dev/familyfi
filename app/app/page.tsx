@@ -27,6 +27,7 @@ import Image from "next/image";
 import { cookies } from "next/headers";
 import { connection } from "next/server";
 
+import { readMonthReview, readNotifications } from "../../lib/activity";
 import { errorSentence } from "../../lib/errors";
 import { getProfile } from "../../lib/auth-db";
 import { GUIDE_COOKIE, shouldShowGuide } from "../../lib/guide-core";
@@ -44,6 +45,7 @@ import { HeroBalance } from "./hero-balance";
 import { HomeGuide } from "./home-guide";
 import { HomeIcon, type HomeIconName } from "./home-icons";
 import { MemberAvatars } from "./member-avatars";
+import { MonthReviewSection } from "./month-review";
 import { NotificationsBell } from "./notifications-bell";
 import styles from "./page.module.css";
 import { PayIcon } from "./pay/pay-icons";
@@ -158,6 +160,10 @@ export default async function AppHomePage({
     }
   }
 
+  // The bell's list and the Monthly review, for the person from the
+  // session. Either failing shows the plain load-failed sentence there.
+  const [notifications, review] = await Promise.all([readNotifications(person.customerId), readMonthReview(person.customerId)]);
+
   return (
     <div className={styles.screen}>
       {notice !== null ? (
@@ -176,7 +182,7 @@ export default async function AppHomePage({
           </h1>
           <p className={styles.family}>{person.householdName}</p>
         </div>
-        <NotificationsBell />
+        <NotificationsBell notifications={notifications} />
       </header>
 
       {/* The Family Wallet card (hero-balance.tsx), with a faint drawing of
@@ -295,6 +301,9 @@ export default async function AppHomePage({
           </ul>
         </section>
       )}
+
+      {/* The Monthly review (month-review.tsx), after the pots. */}
+      <MonthReviewSection review={review} />
 
       {showGuide ? <HomeGuide /> : null}
     </div>

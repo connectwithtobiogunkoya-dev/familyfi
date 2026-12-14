@@ -1,0 +1,111 @@
+/* The Monthly review on Home: a white card with the pie, the list of
+ * purposes and the month's totals. */
+
+.review {
+  margin: 24px 0 0;
+  padding: 20px;
+  border-radius: 20px;
+  background: var(--ff-card);
+  box-shadow: var(--ff-shadow);
+  color: var(--ff-ink);
+}
+
+.title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 0 16px;
+  font-size: var(--ff-text-card);
+  line-height: var(--ff-line-card);
+  font-weight: 800;
+}
+
+.month {
+  color: var(--ff-muted);
+  font-size: var(--ff-text-small);
+  line-height: var(--ff-line-small);
+  font-weight: 600;
+}
+
+.note {
+  margin: 0 0 16px;
+  color: var(--ff-muted);
+  font-size: var(--ff-text-body);
+  line-height: var(--ff-line-body);
+}
+
+.figure {
+  margin: 0 0 16px;
+}
+
+.caption {
+  margin: 0 0 12px;
+  color: var(--ff-muted);
+  font-size: var(--ff-text-small);
+  line-height: var(--ff-line-small);
+  font-weight: 600;
+}
+
+.pie {
+  display: block;
+  width: 160px;
+  height: 160px;
+  margin: 0 auto 16px;
+}
+
+/* 2 px gaps between slices, in the card's own colour. */
+.slice {
+  stroke: var(--ff-card);
+  stroke-width: 2px;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: var(--ff-text-body);
+  line-height: var(--ff-line-body);
+}
+
+.swatch {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+}
+
+.totals {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 16px 0 0;
+  border-top: 1px solid var(--ff-divider);
+}
+
+.total {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: var(--ff-text-body);
+  line-height: var(--ff-line-body);
+}
+
+.total dt {
+  color: var(--ff-muted);
+}
+
+.total dd {
+  margin: 0;
+  font-weight: 700;
+}

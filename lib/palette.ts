@@ -27,6 +27,13 @@
 //   onPrimary    #FFFFFF  text and icons on emerald, teal, violet, blue
 //                         deep and the wallet gradient (white here, dark
 //                         in the dark theme)
+//   chartRent, chartSchoolFees, chartGroceries, chartUtility, chartGiving:
+//                         the Monthly review's pie only (approved for the
+//                         chart, 14 December 2026), a standard chart set.
+//                         The slices keep that fixed order, so neighbours
+//                         are always a pair that passes the colour-blind
+//                         checks, in both themes. Shapes only, never text;
+//                         the list under the pie names each purpose.
 //
 // Contrast (WCAG 2; text needs 4.5 to 1, icons, bars and input outlines
 // 3 to 1):
@@ -74,6 +81,11 @@ export const PALETTE = {
   blueTint: "#E3EFFF",
   blueDeep: "#1F5FBF",
   onPrimary: "#FFFFFF",
+  chartRent: "#257DE0",
+  chartSchoolFees: "#F47230",
+  chartGroceries: "#00B894",
+  chartUtility: "#F2A600",
+  chartGiving: "#EE7FAC",
 } as const;
 
 export type PaletteName = keyof typeof PALETTE;
@@ -99,6 +111,11 @@ export const PALETTE_DARK: Record<PaletteName, string> = {
   blueTint: "#1B2C46",
   blueDeep: "#8FBAFF",
   onPrimary: "#0B1A1F",
+  chartRent: "#338CED",
+  chartSchoolFees: "#E76624",
+  chartGroceries: "#00A888",
+  chartUtility: "#D28E05",
+  chartGiving: "#E24D8B",
 };
 
 /**
